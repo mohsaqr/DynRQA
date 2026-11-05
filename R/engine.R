@@ -1,0 +1,344 @@
+# Recurrence engine. A recurrence plot is never materialised: each diagonal
+# (and each column, for vertical lines) is computed as a vector and reduced
+# straight away to its recurrent-point count and run lengths.
+#
+# Layout follows crqa (Coco et al. 2021): RP[i, j] compares y[i] with x[j]
+# (rows = y, columns = x). Diagonal k holds the pairs (x[j], y[j + k]).
+# Vertical lines are runs down a column: runs of y matching a fixed x[j].
+# A Theiler window `theiler` blanks every cell with |i - j| < theiler; the
+# default 0 keeps every cell, including the line of identity.
+
+# ---- series preparation ------------------------------------------------------
+
+.resolve_type <- function(values, type) {
+  if (type != "auto") {
+    return(type)
+  }
+  numeric_input <- vapply(
+    values, \(v) is.numeric(v) && !is.factor(v),
+    logical(1)
+  )
+  if (all(numeric_input)) "continuous" else "categorical"
+}
+
+# Coerce one sequence to a matrix (rows = time, columns = variables).
+.as_series_matrix <- function(v) {
+  if (is.matrix(v)) {
+    return(v)
+  }
+  if (is.data.frame(v)) {
+    return(as.matrix(v))
+  }
+  matrix(v, ncol = 1L)
+}
+
+# Time-delay embedding (crqa / Takens): row r holds
+# (v[r], v[r + delay], ..., v[r + (embed - 1) * delay]) for every column.
+.embed_rows <- function(m, embed, delay, label) {
+  n_out <- nrow(m) - (embed - 1L) * delay
+  .check(n_out >= 1L,
+    sprintf(
+      "Sequence %s has %d positions: too short for embed = %d, delay = %d.",
+      sQuote(label, FALSE), nrow(m), embed, delay
+    ),
+    class = "dynrqa_too_short"
+  )
+  if (embed == 1L) {
+    return(m)
+  }
+  blocks <- lapply(
+    seq_len(embed) - 1L,
+    \(s) m[s * delay + seq_len(n_out), , drop = FALSE]
+  )
+  do.call(cbind, blocks)
+}
+
+.normalize_columns <- function(m, normalize, label) {
+  if (normalize == "none") {
+    return(m)
+  }
+  # Missing positions are not observations: summaries use the observed values.
+  cols <- lapply(seq_len(ncol(m)), \(k) {
+    v <- m[, k]
+    spread <- if (normalize == "unit") {
+      diff(range(v, na.rm = TRUE))
+    } else {
+      stats::sd(v, na.rm = TRUE)
+    }
+    .check(is.finite(spread) && spread > 0,
+      sprintf(
+        "Sequence %s is constant, so normalize = \"%s\" is undefined.",
+        sQuote(label, FALSE), normalize
+      ),
+      class = "dynrqa_constant_series"
+    )
+    if (normalize == "unit") {
+      (v - min(v, na.rm = TRUE)) / spread
+    } else {
+      (v - mean(v, na.rm = TRUE)) / spread
+    }
+  })
+  matrix(unlist(cols), nrow = nrow(m))
+}
+
+# Prepare a set of sequences that will be compared with each other.
+# Categorical: every embedded row becomes one state key; keys share one
+# integer coding across the set, so equal keys are recurrent.
+# Continuous: normalised, embedded numeric matrices.
+.prepare_set <- function(seqs, labels, type, embed, delay, normalize) {
+  if (type == "categorical") {
+    keys <- Map(\(v, lab) {
+      m <- .as_series_matrix(v)
+      m[] <- as.character(m)
+      e <- .embed_rows(m, embed, delay, lab)
+      cols <- lapply(seq_len(ncol(e)), \(k) e[, k])
+      key <- do.call(paste, c(cols, sep = "\r"))
+      key[rowSums(is.na(e)) > 0L] <- NA_character_
+      key
+    }, seqs, labels)
+    levels <- unique(stats::na.omit(unlist(keys, use.names = FALSE)))
+    return(lapply(keys, \(k) {
+      list(
+        kind = "categorical", id = match(k, levels), n = length(k),
+        states = gsub("\r", " > ", levels, fixed = TRUE)
+      )
+    }))
+  }
+  Map(\(v, lab) {
+    m <- .as_series_matrix(v)
+    .check(
+      is.numeric(m),
+      sprintf(
+        "Sequence %s is not numeric; use type = \"categorical\".",
+        sQuote(lab, FALSE)
+      )
+    )
+    storage.mode(m) <- "double"
+    e <- .embed_rows(.normalize_columns(m, normalize, lab), embed, delay, lab)
+    list(kind = "continuous", v = e, n = nrow(e))
+  }, seqs, labels)
+}
+
+# ---- comparisons -------------------------------------------------------------
+
+.row_dist <- function(a, b, metric) {
+  d <- a - b
+  switch(metric,
+    euclidean = sqrt(rowSums(d * d)),
+    manhattan = rowSums(abs(d)),
+    maximum = do.call(pmax, lapply(seq_len(ncol(d)), \(k) abs(d[, k])))
+  )
+}
+
+# Recurrence of the index pairs (x[jx], y[iy]); NA compares as FALSE.
+.rec_idx <- function(px, py, jx, iy, settings) {
+  r <- if (px$kind == "categorical") {
+    px$id[jx] == py$id[iy]
+  } else {
+    .row_dist(
+      px$v[jx, , drop = FALSE], py$v[iy, , drop = FALSE],
+      settings$metric
+    ) / settings$scale <= settings$radius
+  }
+  r[is.na(r)] <- FALSE
+  r
+}
+
+# Rows of index offsets for diagonal k: x index j, y index j + k.
+.diag_index <- function(k, n_x, n_y) {
+  lo <- max(1L, 1L - k)
+  hi <- min(n_x, n_y - k)
+  if (hi < lo) integer(0) else seq.int(lo, hi)
+}
+
+# Distance scale for `rescale` (crqa: the distance matrix divided by its mean
+# or maximum). One pass over all diagonals; missing distances are skipped.
+.distance_scale <- function(px, py, rescale, metric) {
+  if (rescale == "none" || px$kind == "categorical") {
+    return(1)
+  }
+  ks <- seq.int(-(px$n - 1L), py$n - 1L)
+  parts <- vapply(ks, \(k) {
+    j <- .diag_index(k, px$n, py$n)
+    d <- .row_dist(px$v[j, , drop = FALSE], py$v[j + k, , drop = FALSE], metric)
+    c(sum(d, na.rm = TRUE), sum(!is.na(d)), max(c(-Inf, d), na.rm = TRUE))
+  }, numeric(3))
+  scale <- if (rescale == "mean") {
+    sum(parts[1L, ]) / sum(parts[2L, ])
+  } else {
+    max(parts[3L, ])
+  }
+  .check(is.finite(scale) && scale > 0,
+    "All distances are zero, so `rescale` is undefined.",
+    class = "dynrqa_constant_series"
+  )
+  scale
+}
+
+.runs_true <- function(r) {
+  rl <- rle(r)
+  rl$lengths[rl$values]
+}
+
+# ---- one recurrence plot -----------------------------------------------------
+
+# Returns the metrics and the tabulated run lengths of one (cross-)plot.
+.rqa_core <- function(px, py, settings) {
+  n_x <- px$n
+  n_y <- py$n
+  theiler <- settings$theiler
+  ks <- seq.int(-(n_x - 1L), n_y - 1L)
+  ks <- ks[abs(ks) >= theiler]
+  diag_parts <- lapply(ks, \(k) {
+    j <- .diag_index(k, n_x, n_y)
+    r <- .rec_idx(px, py, j, j + k, settings)
+    list(n = sum(r), runs = .runs_true(r))
+  })
+  n_rec <- sum(vapply(diag_parts, `[[`, integer(1), "n"))
+  diag_runs <- unlist(lapply(diag_parts, `[[`, "runs"), use.names = FALSE)
+
+  rows_y <- seq_len(n_y)
+  vert_runs <- unlist(lapply(seq_len(n_x), \(j) {
+    r <- .rec_idx(px, py, rep.int(j, n_y), rows_y, settings)
+    if (theiler > 0L) r[abs(rows_y - j) < theiler] <- FALSE
+    .runs_true(r)
+  }), use.names = FALSE)
+
+  list(
+    metrics = .rqa_metrics(n_rec, n_x, n_y, diag_runs, vert_runs, settings),
+    lines = rbind(
+      .tab_runs(diag_runs, "diagonal", settings$min_diag),
+      .tab_runs(vert_runs, "vertical", settings$min_vert)
+    )
+  )
+}
+
+.tab_runs <- function(runs, type, min_len) {
+  if (length(runs) == 0L) {
+    return(data.frame(
+      type = character(0), length = integer(0),
+      count = integer(0), counted = logical(0)
+    ))
+  }
+  counts <- tabulate(runs)
+  len <- which(counts > 0L)
+  data.frame(
+    type = type, length = len, count = counts[len],
+    counted = len >= min_len, stringsAsFactors = FALSE
+  )
+}
+
+# Metric definitions follow crqa (Coco et al. 2021) and Marwan et al. (2007).
+# RR uses all n_x * n_y cells. With no recurrent point the ratios are NA;
+# with no line the line statistics are NA (never a pseudo-count).
+.rqa_metrics <- function(n_rec, n_x, n_y, diag_runs, vert_runs, settings) {
+  dl <- diag_runs[diag_runs >= settings$min_diag]
+  vl <- vert_runs[vert_runs >= settings$min_vert]
+  has_rec <- n_rec > 0L
+  p <- tabulate(dl)
+  p <- p[p > 0L] / length(dl)
+  entr <- if (length(dl) > 0L) -sum(p * log(p)) else NA_real_
+  c(
+    RR = 100 * n_rec / (n_x * n_y),
+    DET = if (has_rec) 100 * sum(dl) / n_rec else NA_real_,
+    NRLINE = length(dl),
+    maxL = if (length(dl) > 0L) max(dl) else NA_real_,
+    L = if (length(dl) > 0L) mean(dl) else NA_real_,
+    ENTR = entr,
+    rENTR = if (length(p) > 1L) entr / log(length(p)) else NA_real_,
+    LAM = if (has_rec) 100 * sum(vl) / n_rec else NA_real_,
+    TT = if (length(vl) > 0L) mean(vl) else NA_real_,
+    maxV = if (length(vl) > 0L) max(vl) else NA_real_
+  )
+}
+
+# Full logical plot for drawing one unit: z[j, i] = recurrence of x[j], y[i]
+# (graphics::image() puts z[j, i] at x = j, y = i).
+.rp_matrix <- function(px, py, settings) {
+  rows_y <- seq_len(py$n)
+  cols <- lapply(seq_len(px$n), \(j) {
+    r <- .rec_idx(px, py, rep.int(j, py$n), rows_y, settings)
+    if (settings$theiler > 0L) r[abs(rows_y - j) < settings$theiler] <- FALSE
+    r
+  })
+  matrix(unlist(cols), nrow = px$n, byrow = TRUE)
+}
+
+# ---- settings shared by every verb ------------------------------------------
+
+.rqa_settings <- function(type, radius, embed, delay, normalize, rescale,
+                          metric, min_diag, min_vert, theiler) {
+  .check(.is_count(embed), "`embed` must be a single integer >= 1.")
+  .check(.is_count(delay), "`delay` must be a single integer >= 1.")
+  .check(.is_count(min_diag), "`min_diag` must be a single integer >= 1.")
+  .check(.is_count(min_vert), "`min_vert` must be a single integer >= 1.")
+  .check(
+    .is_count(theiler, min = 0),
+    "`theiler` must be a single integer >= 0."
+  )
+  if (type == "categorical") {
+    .check(
+      is.null(radius) || isTRUE(radius == 0),
+      "Categorical recurrence is exact matching: leave `radius` NULL."
+    )
+    .check(
+      normalize == "none" && rescale == "none",
+      "`normalize` and `rescale` apply to continuous data only."
+    )
+  } else {
+    .check(
+      !is.null(radius),
+      paste(
+        "Continuous data need a `radius`:",
+        "the distance within which two points recur."
+      ),
+      class = "dynrqa_missing_radius"
+    )
+    .check(
+      is.numeric(radius) && length(radius) == 1L && is.finite(radius) &&
+        radius >= 0,
+      "`radius` must be a single number >= 0."
+    )
+  }
+  list(
+    type = type, radius = radius %||% 0, embed = as.integer(embed),
+    delay = as.integer(delay), normalize = normalize, rescale = rescale,
+    metric = metric, min_diag = as.integer(min_diag),
+    min_vert = as.integer(min_vert), theiler = as.integer(theiler),
+    scale = 1
+  )
+}
+
+# Run the engine over a list of (px, py) pairs; bind tidy outputs.
+.rqa_batch <- function(pairs, units, settings) {
+  out <- lapply(pairs, \(pp) {
+    s <- settings
+    s$scale <- .distance_scale(pp$px, pp$py, settings$rescale, settings$metric)
+    res <- .rqa_core(pp$px, pp$py, s)
+    res$scale <- s$scale
+    res
+  })
+  metric_rows <- do.call(rbind, lapply(out, \(o) {
+    as.data.frame(as.list(o$metrics))
+  }))
+  int_cols <- c("NRLINE", "maxL", "maxV")
+  metric_rows[int_cols] <- lapply(metric_rows[int_cols], as.integer)
+  lines <- do.call(rbind, Map(\(o, u) {
+    if (nrow(o$lines) == 0L) {
+      return(NULL)
+    }
+    cbind(data.frame(unit = u, stringsAsFactors = FALSE), o$lines)
+  }, out, units$unit))
+  if (is.null(lines)) {
+    lines <- data.frame(
+      unit = character(0), type = character(0),
+      length = integer(0), count = integer(0),
+      counted = logical(0)
+    )
+  }
+  rownames(lines) <- NULL
+  list(
+    metrics = metric_rows, lines = lines,
+    scales = vapply(out, `[[`, numeric(1), "scale")
+  )
+}

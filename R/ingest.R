@@ -1,0 +1,337 @@
+# One resolver turns every supported input into a set of sequences plus a
+# tidy table describing them (the role Nestimate's .as_sequences() plays).
+# Adapted from lagdynamics (R/prepare-long.R, R/ingest-objects.R): objects
+# from tna / Nestimate / TraMineR are read through their plain list, matrix
+# and attribute structure, never through those packages' functions.
+#
+# Missing values: a trailing NA run in wide data is padding and is dropped;
+# an internal NA is a position that recurs with nothing, so it ends lines
+# but keeps the time axis intact. No other value is ever removed.
+
+.seq_object_classes <- c(
+  "tna", "group_tna", "tna_seq_data", "tna_data",
+  "nestimate_data", "netobject", "netobject_group",
+  "stslist"
+)
+
+# Returns list(seqs = <list of vectors or matrices>, units = <data.frame>).
+# `wide_as`: in wide input, are rows sequences ("sequences") or is the
+# whole table one multivariate sequence with variables in columns
+# ("variables", used by md_rqa())?
+.resolve_sequences <- function(data, actor = NULL, action = NULL, time = NULL,
+                               session = NULL, order = NULL, group = NULL,
+                               team = NULL, time_threshold = 900,
+                               wide_as = c("sequences", "variables")) {
+  wide_as <- match.arg(wide_as)
+  .check(!is.null(data), "`data` is NULL.")
+  .check(
+    is.numeric(time_threshold) && length(time_threshold) == 1L &&
+      is.finite(time_threshold) && time_threshold > 0,
+    "`time_threshold` must be a single positive number of seconds."
+  )
+
+  if (inherits(data, .seq_object_classes)) {
+    return(.sequences_from_object(data))
+  }
+  if (is.data.frame(data) && !is.null(action)) {
+    return(.sequences_from_long(
+      data, actor, action, time, session, order,
+      group, team, time_threshold
+    ))
+  }
+  .check(
+    is.null(team),
+    "`team` needs long-format data with `actor` and `action`."
+  )
+  if (wide_as == "variables" && (is.data.frame(data) || is.matrix(data))) {
+    m <- as.matrix(data)
+    .check(ncol(m) >= 1L && nrow(m) >= 1L, "`data` has no rows or columns.")
+    return(list(
+      seqs = list(m),
+      units = data.frame(unit = "1", stringsAsFactors = FALSE)
+    ))
+  }
+  if (is.data.frame(data) || is.matrix(data)) {
+    return(.sequences_from_wide(
+      as.data.frame(data, stringsAsFactors = FALSE),
+      actor, group
+    ))
+  }
+  if (is.list(data)) {
+    return(.sequences_from_list(data))
+  }
+  if (is.atomic(data) || stats::is.ts(data)) {
+    v <- if (is.factor(data)) as.character(data) else as.vector(data)
+    return(list(
+      seqs = list(v),
+      units = data.frame(unit = "1", stringsAsFactors = FALSE)
+    ))
+  }
+  .abort(sprintf(
+    "Unsupported input of class %s.",
+    paste(class(data), collapse = "/")
+  ))
+}
+
+# ---- long event logs --------------------------------------------------------
+.sequences_from_long <- function(data, actor, action, time, session, order,
+                                 group, team, time_threshold) {
+  .check(nrow(data) > 0L, "`data` has no rows.")
+  cols <- c(
+    actor = list(actor), action = list(action), time = list(time),
+    session = list(session), order = list(order),
+    group = list(group), team = list(team)
+  )
+  Map(\(v, nm) if (!is.null(v)) .check_cols(data, v, nm), cols, names(cols))
+  .check(
+    length(actor) <= 1L && length(time) <= 1L && length(session) <= 1L &&
+      length(order) <= 1L && length(group) <= 1L && length(team) <= 1L,
+    paste(
+      "`actor`, `time`, `session`, `order`, `group` and `team`",
+      "each name one column."
+    )
+  )
+  .check(
+    is.null(team) || !is.null(actor),
+    "`team` needs `actor`: a team is a set of actors."
+  )
+
+  tsec <- if (!is.null(time)) .time_seconds(data[[time]]) else NULL
+  ordkey <- if (!is.null(order)) {
+    data[[order]]
+  } else if (!is.null(tsec)) {
+    tsec
+  } else {
+    seq_len(nrow(data))
+  }
+
+  key_cols <- c(actor, session)
+  # Sequences keep the order in which they first appear in the data.
+  key <- if (length(key_cols) > 0L) {
+    do.call(paste, c(lapply(data[key_cols], as.character), sep = "\r"))
+  } else {
+    rep("1", nrow(data))
+  }
+  grp <- factor(key, levels = unique(key))
+  rows_by_grp <- split(seq_len(nrow(data)), grp)
+  split_on_gap <- !is.null(tsec) && is.null(session)
+
+  pieces <- lapply(rows_by_grp, \(ix) {
+    o <- ix[order(ordkey[ix], ix)]
+    if (split_on_gap) {
+      cut <- cumsum(c(0, diff(tsec[o])) > time_threshold)
+      unname(split(o, cut))
+    } else {
+      list(o)
+    }
+  })
+  n_pieces <- vapply(pieces, length, integer(1))
+  rows <- unlist(pieces, recursive = FALSE, use.names = FALSE)
+
+  first_row <- vapply(rows, `[`, integer(1), 1L)
+  units <- data.frame(row.names = seq_along(rows))
+  if (!is.null(team)) units$team <- .constant_within(data, team, rows, "team")
+  if (!is.null(actor)) units$actor <- as.character(data[[actor]][first_row])
+  if (!is.null(session)) {
+    units$session <- as.character(data[[session]][first_row])
+  } else if (split_on_gap && any(n_pieces > 1L)) {
+    units$session <- as.character(unlist(lapply(n_pieces, seq_len)))
+  }
+  if (!is.null(group)) {
+    units$group <- .constant_within(data, group, rows, "group")
+  }
+
+  label_parts <- units[intersect(c("actor", "session"), names(units))]
+  unit <- if (ncol(label_parts) > 0L) {
+    do.call(paste, c(label_parts, sep = " / "))
+  } else {
+    rep("1", length(rows))
+  }
+  units <- cbind(
+    data.frame(unit = make.unique(unit), stringsAsFactors = FALSE),
+    units
+  )
+  rownames(units) <- NULL
+
+  seqs <- lapply(rows, \(ix) .long_values(data, action, ix))
+  list(seqs = seqs, units = units)
+}
+
+.long_values <- function(data, action, ix) {
+  if (length(action) == 1L) {
+    v <- data[[action]][ix]
+    if (is.factor(v)) as.character(v) else v
+  } else {
+    as.matrix(data[ix, action, drop = FALSE])
+  }
+}
+
+.check_cols <- function(data, cols, arg) {
+  .check(
+    is.character(cols) && length(cols) >= 1L,
+    sprintf("`%s` must name column(s) of `data`.", arg)
+  )
+  missing_cols <- setdiff(cols, names(data))
+  .check(length(missing_cols) == 0L,
+    sprintf(
+      "`%s`: column(s) %s not found in `data`.", arg,
+      paste(sQuote(missing_cols, FALSE), collapse = ", ")
+    ),
+    class = "dynrqa_missing_column"
+  )
+}
+
+# A sequence-level attribute (group, team) must be constant within each
+# recovered sequence; otherwise a sequence would belong to two groups.
+.constant_within <- function(data, col, rows, arg) {
+  vals <- lapply(rows, \(ix) unique(as.character(data[[col]][ix])))
+  bad <- vapply(vals, length, integer(1)) != 1L
+  .check(!any(bad),
+    sprintf(
+      paste0(
+        "`%s` column %s is not constant within a sequence: ",
+        "one sequence spans %s."
+      ), arg, sQuote(col, FALSE),
+      paste(sQuote(vals[[which(bad)[1L]]], FALSE), collapse = ", ")
+    ),
+    class = "dynrqa_bad_grouping"
+  )
+  vapply(vals, `[`, character(1), 1L)
+}
+
+.time_seconds <- function(v) {
+  if (inherits(v, "POSIXt")) {
+    return(as.numeric(as.POSIXct(v)))
+  }
+  if (inherits(v, "Date")) {
+    return(as.numeric(v) * 86400)
+  }
+  if (is.numeric(v)) {
+    return(as.numeric(v))
+  }
+  parsed <- as.POSIXct(as.character(v),
+    tz = "UTC",
+    tryFormats = c(
+      "%Y-%m-%d %H:%M:%OS", "%Y/%m/%d %H:%M:%OS",
+      "%Y-%m-%d %H:%M", "%Y-%m-%d"
+    ),
+    optional = TRUE
+  )
+  .check(!all(is.na(parsed)) && sum(is.na(parsed)) == sum(is.na(v)),
+    paste0(
+      "`time` could not be read as date-times. Convert it to POSIXct ",
+      "(or numeric seconds) before the call."
+    ),
+    class = "dynrqa_bad_time"
+  )
+  as.numeric(parsed)
+}
+
+# ---- wide tables, lists, objects -------------------------------------------
+.drop_trailing_na <- function(v) {
+  observed <- which(!is.na(v))
+  if (length(observed) == 0L) {
+    return(v[0L])
+  }
+  v[seq_len(max(observed))]
+}
+
+.sequences_from_wide <- function(df, actor, group) {
+  id_cols <- c(actor, group)
+  if (length(id_cols) > 0L) .check_cols(df, id_cols, "actor/group")
+  state_cols <- setdiff(names(df), id_cols)
+  .check(length(state_cols) >= 1L, "Wide `data` has no state columns.")
+  states <- df[state_cols]
+  states[] <- lapply(states, \(v) if (is.factor(v)) as.character(v) else v)
+  seqs <- lapply(
+    seq_len(nrow(states)),
+    \(i) .drop_trailing_na(unlist(states[i, ], use.names = FALSE))
+  )
+  unit <- if (!is.null(actor)) {
+    as.character(df[[actor]])
+  } else {
+    as.character(seq_len(nrow(df)))
+  }
+  units <- data.frame(unit = make.unique(unit), stringsAsFactors = FALSE)
+  if (!is.null(group)) units$group <- as.character(df[[group]])
+  list(seqs = seqs, units = units)
+}
+
+.sequences_from_list <- function(x) {
+  .check(length(x) >= 1L, "`data` is an empty list.")
+  ok <- vapply(x, \(v) is.atomic(v) && !is.null(v), logical(1))
+  .check(all(ok), "A list `data` must hold one atomic vector per sequence.")
+  seqs <- lapply(x, \(v) if (is.factor(v)) as.character(v) else as.vector(v))
+  unit <- names(x) %||% as.character(seq_along(x))
+  unit[!nzchar(unit)] <- as.character(seq_along(x))[!nzchar(unit)]
+  list(
+    seqs = unname(seqs),
+    units = data.frame(unit = make.unique(unit), stringsAsFactors = FALSE)
+  )
+}
+
+.sequences_from_object <- function(x) {
+  if (inherits(x, c("group_tna", "netobject_group"))) {
+    parts <- lapply(unclass(x), .sequences_from_object)
+    labels <- names(x) %||% as.character(seq_along(parts))
+    units <- do.call(rbind, Map(\(p, g) {
+      cbind(p$units, group = g, stringsAsFactors = FALSE)
+    }, parts, labels))
+    units$unit <- make.unique(paste(units$group, units$unit, sep = " / "))
+    rownames(units) <- NULL
+    return(list(
+      seqs = unlist(lapply(parts, `[[`, "seqs"),
+        recursive = FALSE,
+        use.names = FALSE
+      ),
+      units = units
+    ))
+  }
+  if (inherits(x, "tna")) {
+    .check(!is.null(x$data),
+      paste0(
+        "This tna object carries no sequence data (it was built ",
+        "from a matrix). Pass the sequences instead."
+      ),
+      class = "dynrqa_no_sequences"
+    )
+    return(.sequences_from_code_matrix(x$data))
+  }
+  if (inherits(x, "tna_seq_data")) {
+    return(.sequences_from_code_matrix(x))
+  }
+  if (inherits(x, c("tna_data", "nestimate_data"))) {
+    .check(is.data.frame(x$sequence_data),
+      sprintf("This %s object has no $sequence_data.", class(x)[1L]),
+      class = "dynrqa_no_sequences"
+    )
+    return(.sequences_from_wide(x$sequence_data, NULL, NULL))
+  }
+  if (inherits(x, "netobject")) {
+    .check(is.data.frame(x$data),
+      "This netobject carries no wide sequence data in $data.",
+      class = "dynrqa_no_sequences"
+    )
+    return(.sequences_from_wide(x$data, NULL, NULL))
+  }
+  # stslist (TraMineR): factor-coded states; void / missing codes are padding
+  m <- as.matrix(as.data.frame(x, stringsAsFactors = FALSE))
+  void <- as.character(c(attr(x, "void"), attr(x, "nr")))
+  m[m %in% void | !nzchar(m)] <- NA
+  .sequences_from_wide(as.data.frame(m, stringsAsFactors = FALSE), NULL, NULL)
+}
+
+# tna_seq_data: integer codes (rows = sequences), labels in attr "alphabet".
+.sequences_from_code_matrix <- function(d) {
+  alphabet <- attr(d, "alphabet")
+  codes <- matrix(as.integer(d), nrow = nrow(d))
+  states <- if (!is.null(alphabet)) {
+    matrix(alphabet[codes], nrow = nrow(codes))
+  } else {
+    codes
+  }
+  .sequences_from_wide(
+    as.data.frame(states, stringsAsFactors = FALSE),
+    NULL, NULL
+  )
+}

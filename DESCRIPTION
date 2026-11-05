@@ -1,0 +1,34 @@
+Package: DynRQA
+Type: Package
+Title: Recurrence Quantification Analysis of Sequences, Dyads and Teams
+Version: 0.1.1
+Authors@R:
+    person("Mohammed", "Saqr", email = "saqr@saqr.me",
+           role = c("aut", "cre", "cph"))
+Description: Recurrence quantification analysis (RQA) for categorical and
+    continuous sequences: auto-RQA of single sequences, cross-RQA of pairs
+    and multidimensional RQA of teams or several variables (Webber and
+    Zbilut 1994 <doi:10.1152/jappl.1994.76.2.965>; Marwan, Romano, Thiel
+    and Kurths 2007 <doi:10.1016/j.physrep.2006.11.001>; Wallot and Leonardi
+    2018 <doi:10.3389/fpsyg.2018.02232>). Diagonal recurrence profiles
+    measure lead and lag between two sequences, and synchrony networks
+    turn them into directed team networks with surrogate tests. Data enter
+    in the same long-format grammar (actor, action, time, session, order)
+    as the transition network packages, and results are tidy data frames.
+    Computation is base R and never builds the full recurrence matrix.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.4.0)
+Imports:
+    graphics,
+    grDevices,
+    stats,
+    utils
+Suggests:
+    cograph,
+    testthat (>= 3.0.0),
+    tna
+Config/testthat/edition: 3
+LazyData: true
+RoxygenNote: 7.3.3

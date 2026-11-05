@@ -1,0 +1,237 @@
+---
+title: "Reproducing the RQA chapter with DynRQA"
+subtitle: "Learning Analytics Methods and Tutorials, chapter 14 (Dever)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 6.5,
+                      fig.height = 6, comment = "")
+library(DynRQA)
+```
+
+The chapter runs three recurrence quantification analyses with the `crqa`
+package: auto-RQA of two gaze sequences, cross-RQA of the pair, and
+multidimensional RQA of three simulated learners. This document runs the same
+analyses with DynRQA and reports where the results agree. It then adds the
+tests that the chapter's interpretations need.
+
+## The data
+
+What do the sequences look like? The chapter uses `eyemovement` from `crqa`:
+the objects fixated by a narrator and a listener (Richardson & Dale, 2005),
+2000 samples each, coded as integers.
+
+```{r data}
+data("crqa", package = "crqa")
+gaze <- stack(eyemovement)
+head(gaze)
+```
+
+`stack()` puts the two columns into one long table. `values` is the fixated
+object and `ind` the participant.
+
+## Auto-RQA
+
+How repetitive is each participant's gaze? The chapter's settings are exact
+matching (categorical data), no embedding, minimum line length 2 and no
+Theiler window.
+
+```{r auto}
+auto <- rqa(gaze, actor = "ind", action = "values", type = "categorical")
+auto
+```
+
+These are the chapter's values. Narrator: RR = 19.98, DET = 98.58,
+NRLINE = 54541, maxL = 2000, L = 14.45, ENTR = 3.35, rENTR = 0.63, LAM = 99.39,
+TT = 26.13. Listener: RR = 15.13, DET = 95.91.
+
+RR is the percentage of recurrent points and DET the percentage of those on
+diagonal lines (Marwan et al., 2007). The narrator returns to the same objects
+more often than the listener (RR 19.98 against 15.13). The narrator's
+repetitions also come more often as repeated sequences (DET 98.58 against
+95.91). The chapter's `catH` (block entropy of categorical plots) is not
+computed by DynRQA.
+
+```{r auto-plots, fig.show = "hold", out.width = "50%"}
+plot(auto, unit = "listener")
+plot(auto, unit = "narrator")
+```
+
+The recurrence plots are the chapter's Figure 14.2.
+
+## The line of identity
+
+Why is `maxL` 2000? With no Theiler window, the main diagonal counts as a
+line. Every point recurs with itself, so that line is as long as the sequence.
+Marwan et al. (2007) define the line measures without it; a Theiler window of
+1 leaves it out.
+
+```{r theiler}
+summary(rqa(gaze, actor = "ind", action = "values", type = "categorical",
+            theiler = 1))
+```
+
+The longest line falls to 123 (listener) and 199 (narrator). RR and DET change
+by less than 0.1, because the 2000 identity points are few among the
+recurrent ones.
+
+## Cross-RQA
+
+How alike are the two gaze sequences, position by position?
+
+```{r cross}
+pair <- cross_rqa(gaze, actor = "ind", action = "values",
+                  type = "categorical")
+pair
+```
+
+RR = 12.52 and DET = 98.96, as in the chapter. The cross-recurrence plot is
+the chapter's Figure 14.3.
+
+```{r cross-plot}
+plot(pair)
+```
+
+## Is the cross determinism coordination?
+
+Does DET = 98.96 show that the two participants look at the same things in
+the same order? A circular-shift surrogate keeps each gaze sequence intact
+and breaks the alignment between them (Theiler et al., 1992). If the
+determinism came from coordination, it would drop when the alignment is
+broken.
+
+```{r cross-shift}
+shifted <- surrogate_rqa(pair, method = "shift", iter = 199, seed = 1)
+summary(shifted, measures = c("RR", "DET", "LAM"))
+```
+
+RR is identical in every shifted pair (12.52, SD 0). A categorical
+cross-recurrence rate depends only on how often each participant fixates each
+object, not on the order. DET is 98.96 against a mean of 98.95 for shifted
+pairs (SD 0.02, p = 0.195). The cross determinism does not depend on how the
+two sequences are aligned, so it is not evidence of coordination.
+
+## Who leads?
+
+Does the listener look at what the narrator looked at, and how much later?
+The diagonal recurrence profile measures recurrence at each lag (Wallot &
+Leonardi, 2018). The chance level is the recurrence rate of the whole plot.
+
+```{r profile}
+lead <- diagonal_profile(gaze, actor = "ind", action = "values",
+                         type = "categorical", max_lag = 100, iter = 199,
+                         seed = 1)
+lead
+plot(lead)
+```
+
+Recurrence peaks at lag -25 with 21.40 percentage points above chance
+(circular-shift test, p = 0.005). At that lag, the listener fixates the object
+the narrator fixated 25 samples earlier. The narrator leads. Richardson and
+Dale (2005) report that listeners' eye movements follow speakers' with a lag.
+The coordination is visible at specific lags and absent from the global
+cross-RQA.
+
+## Is the repetition beyond first-order dynamics?
+
+Is each participant's gaze more structured than a first-order Markov chain
+with the same transitions? The Markov surrogate shuffles the sequence while
+keeping every transition count and both end points (Altschul & Erickson,
+1985; Kandel et al., 1996).
+
+```{r markov}
+first_order <- surrogate_rqa(auto, method = "markov", iter = 99, seed = 1)
+summary(first_order, measures = c("DET", "L", "LAM", "TT"))
+```
+
+The listener's gaze departs from first-order dynamics. Its repeated sequences
+are longer (L 10.83 against 9.35, z = 7.79) and its dwells longer (TT 19.66
+against 15.98, z = 8.64). Fewer of its recurrences lie on lines (DET 95.91
+against 97.48, z = -6.67). All four have p = 0.01, the smallest value 99
+surrogates allow.
+
+The narrator's gaze does not depart from first-order dynamics: DET p = 0.52,
+L p = 0.53, LAM p = 0.07, TT p = 0.06.
+
+## Multidimensional RQA
+
+The chapter's third example draws three learners' strategies at random,
+independently and uniformly from six strategies. The chapter sets no seed;
+this run uses `2026`.
+
+```{r md-data}
+set.seed(2026)
+strategies <- c("planning", "monitoring", "goalsetting",
+                "contentevaluation", "notetaking", "rereading")
+dataset <- data.frame(
+  ParticipantA = sample(strategies, 2000, replace = TRUE),
+  ParticipantB = sample(strategies, 2000, replace = TRUE),
+  ParticipantC = sample(strategies, 2000, replace = TRUE)
+)
+team <- md_rqa(dataset)
+team
+```
+
+Two time points recur when all three learners use the same strategies at
+both. For independent uniform draws, the probability is (1/6)^3 = 0.46%. The
+2000 identity points add 0.05%, giving 0.51%, which is what DynRQA reports
+(RR = 0.51). Of the 20,548 recurrent points, the 2000 on the line of identity
+give almost all of DET = 10.53; off that line, recurrences are nearly all
+isolated points. The chapter reports RR = 10.05 and DET = 19.48 for data drawn
+this way, which these data cannot produce.
+
+```{r md-plot}
+plot(team)
+```
+
+## When to use which
+
+| Question | Function |
+|---|---|
+| How repetitive is one sequence? | `rqa()` |
+| How alike are two sequences overall? | `cross_rqa()`, read with a shift surrogate |
+| Who repeats whom, and with what lag? | `diagonal_profile()`, `sync_network()` for teams |
+| Is a measure beyond chance? | `surrogate_rqa()`: shuffle (order), markov (first-order dynamics), shift (alignment) |
+| Do several variables or members recur together? | `md_rqa()` |
+| Do groups differ? | `compare_rqa()` |
+
+The cross-RQA measures and the lag profile answer different questions. A
+global cross measure mixes every alignment of the two sequences. A claim
+about coordination needs the shift surrogate or the lag profile.
+
+## References
+
+Altschul, S. F., & Erickson, B. W. (1985). Significance of nucleotide
+sequence alignments. *Molecular Biology and Evolution, 2*(6), 526-538.
+
+Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+Unidimensional and multidimensional methods for recurrence quantification
+analysis with crqa. *The R Journal, 13*(1), 145-163.
+
+Dever, D. Detecting nonlinear patterns in education research: A tutorial on
+recurrence quantification analysis. In *Learning analytics methods and
+tutorials*, chapter 14.
+<https://lamethods.org/book2/chapters/ch14-rqa/ch14-rqa.html>
+
+Kandel, D., Matias, Y., Unger, R., & Winkler, P. (1996). Shuffling
+biological sequences. *Discrete Applied Mathematics, 71*(1-3), 171-185.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling
+between speakers' and listeners' eye movements and its relationship to
+discourse comprehension. *Cognitive Science, 29*(6), 1045-1060.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA). *Frontiers in Psychology, 9*, 2232.

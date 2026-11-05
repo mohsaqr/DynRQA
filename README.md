@@ -1,0 +1,130 @@
+# DynRQA
+
+Recurrence quantification analysis (RQA) of categorical and continuous
+sequences, dyads and teams, for the Dynalytics packages (Nestimate,
+lagdynamics, tna, cograph). Base R only. Results are tidy data frames from
+`summary()` or from verbs named after what they return.
+
+## Installation
+
+Not yet published. From a local clone:
+
+```r
+devtools::install()
+```
+
+## Analyses
+
+| Question | Verb |
+|---|---|
+| How repetitive is each sequence? | `rqa()` |
+| How alike are two sequences, position by position? | `cross_rqa()` |
+| Do several variables or team members recur together? | `md_rqa()` |
+| Who repeats whom, and how many steps later? | `diagonal_profile()` |
+| What is the lead-lag network of a team? | `sync_network()`, `team_network()` |
+| How do the measures change along a sequence? | `window_rqa()` |
+| Is a measure beyond chance (shuffle, Markov, shift)? | `surrogate_rqa()` |
+| Do groups differ? | `compare_rqa()` |
+| Does a result depend on the settings? | `sensitivity_rqa()` |
+| Which states carry the recurrence? | `state_recurrence()`, `recurrence_times()` |
+
+```r
+library(DynRQA)
+students <- subset(group_regulation_long, Group <= 10 | Group > 190)
+fit <- rqa(students, actor = "Actor", action = "Action", time = "Time",
+           group = "Achiever")
+summary(fit)
+compare_rqa(fit)
+surrogate_rqa(fit, method = "markov")
+
+teams <- subset(group_regulation_long, Group <= 2)
+sync <- sync_network(teams, actor = "Actor", action = "Action", time = "Time",
+                     team = "Group", max_lag = 3)
+plot(sync, team = "1")
+```
+
+## Validation
+
+Every estimator and test has two kinds of check:
+- an oracle: hand-computed values, exact enumeration or identities on tiny
+  data, shipped in `tests/testthat`;
+- value-by-value equivalence with reference implementations, in a local
+  suite that is not shipped.
+
+The tolerance is 1e-10 unless stated.
+
+| Function | Reference | Configurations | Largest difference |
+|---|---|---|---|
+| `rqa()`, `cross_rqa()` categorical | crqa 2.0.7 | 80 (632 values) | 3.6e-14 |
+| `rqa()`, `cross_rqa()` continuous | crqa 2.0.7 | 80 (672 values) | 7.1e-15 |
+| `md_rqa()` | crqa 2.0.7 `mdcrqa` | 40 (360 values) | 1.5e-14 |
+| `rqa()` continuous, maximum norm | nonlinearTseries 0.3.1 | 25 (200 values) | 1.4e-14 |
+| `rqa()` continuous, Euclidean | casnet 0.5.0 | 25 (200 values) | 1.4e-14 |
+| `rqa()` continuous | PyRQA (Python, float32; tolerance 1e-5) | 25 (275 values) | 7.4e-9 |
+| `rqa()`, `cross_rqa()` continuous | pyunicorn 1.0.0 (Python; averages and entropy at 1e-8, see note) | 25 (116 values) | 1.6e-9 |
+| `rqa()` categorical DET, NRLINE | Nestimate `path_counts()` (k-gram identity) | 40 | 0 |
+| `window_rqa()` | crqa `wincrqa()` | 30 (4,959 values) | 1.4e-14 |
+| `diagonal_profile()`, `sync_network()` weights | crqa `drpfromts()` | 30 | 1.4e-14 |
+| `compare_rqa()`: Hedges' g / exact p / bootstrap / CI | effsize / coin / boot | 40 | 2.2e-16 |
+| `compare_rqa()` blocked exact p | brute-force cluster enumeration | 20 | 0 |
+| `surrogate_rqa()` exact p | brute-force enumeration | 20 | 0 |
+| `surrogate_rqa(method = "markov")` | brute-force transition class | 8 (incl. persistent) | same support; uniform (GOF p >= 0.36) |
+| `state_recurrence()`, `recurrence_times()`, `sensitivity_rqa()` | brute force | 25 | 0 |
+| `recurrence_times()` | Nestimate `passage_time()` (Kac) | n = 20,000 | < 0.003 |
+
+pyunicorn returns its mean line lengths and entropy slightly off the exact
+value. For example, a mean diagonal line of exactly 335/126 = 2.658730158730159
+comes back as 2.658730158677406, although its line histograms are exact. DynRQA
+returns the exact value.
+
+Calibration on simulated data with a known truth:
+
+| Function | False-positive rate (nominal .05) | Power |
+|---|---|---|
+| `sync_network()`, cross edges | .049–.055 | .85 (fidelity .3, n = 60) to 1.00 |
+| `surrogate_rqa(method = "markov")`, DET | .050 | 1.00 (second-order chains) |
+| `compare_rqa()` | .03 | — (95% CI coverage .92–.94) |
+
+## Related RQA software
+
+The recurrence-plot directory at <https://www.recurrence-plot.tk/programmes.php>
+lists 63 programs. These are the ones closest to DynRQA. The last column says
+how DynRQA relates to each.
+
+| Software | Language | Reference | Role for DynRQA |
+|---|---|---|---|
+| crqa | R | Coco et al. (2021), *R Journal* 13(1), doi:10.32614/RJ-2021-062 | equivalence (RQA, cross, md, windows, diagonal profiles) |
+| nonlinearTseries | R | Garcia (2024), doi:10.32614/CRAN.package.nonlinearTseries | equivalence (RQA); also offers `surrogateTest()` |
+| casnet | R | Hasselman, Olthof & Cui (2022), <https://github.com/FredHasselman/casnet> | equivalence (RQA); `rp_diagProfile()` has a shuffled baseline |
+| RHRV | R | Rodriguez-Linares et al. | RQA of heart-rate variability (uses nonlinearTseries) |
+| mdRQA | R, MATLAB | Wallot, Roepstorff & Mønster (2016), *Frontiers in Psychology* 7, 1835 | cited; `md_rqa()` checked against crqa's `mdcrqa` |
+| PyRQA | Python | Rawald, Sips & Marwan (2017), *Computers & Geosciences* 104, 101-108 | equivalence (RQA, float32) |
+| pyunicorn | Python | Donges et al. (2015), *Chaos* 25, 113101 | equivalence (RQA; cross plots on RR, as it has no cross line distributions) |
+| rqaCI | Python | Schinkel, Marwan, Dimigen & Kurths (2009), *Physics Letters A* 373, 2245-2250 | cited; confidence bounds for RQA measures |
+| RecurrenceAnalysis.jl / DynamicalSystems.jl | Julia | Datseris (2018), *JOSS* 3(23), 598 | cited; v2.1.4 fails on Julia 1.12.6 here |
+| CRP Toolbox | MATLAB | Marwan et al. (2007), *Physics Reports* 438, 237-329 | cited; MATLAB not available here |
+| RQA / CRQA toolboxes | MATLAB | Richardson; Hui Yang; Ouyang | cited |
+| AccRQA | Python, R, C/C++ | Adamek et al. (2025) | cited |
+
+None of crqa, nonlinearTseries, casnet or PyRQA compares groups on RQA
+measures. `compare_rqa()` therefore uses general resampling methods and is
+checked against `boot`, `coin` and `effsize`.
+
+## Reproducing the RQA chapter
+
+`Tutorial_docs/ch14-rqa-reproduction.Rmd` reruns chapter 14 of *Learning
+Analytics Methods and Tutorials* (Dever) with DynRQA. The auto-RQA and
+cross-RQA values match the chapter. It then adds:
+- a shift surrogate for the cross determinism;
+- the narrator-leads-by-25-samples lag profile;
+- a Markov surrogate for each gaze sequence;
+- the expected recurrence rate of the chapter's random MdRQA example.
+
+## Rules
+
+The package follows the Nestimate conventions:
+- no `as.data.frame()` methods;
+- one help page per function;
+- p-values are never rounded;
+- data are never filtered: the default `theiler = 0` keeps the line of
+  identity.

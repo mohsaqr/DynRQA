@@ -1,0 +1,17 @@
+.Rproj.user
+.Rhistory
+.RData
+.DS_Store
+Rplots.pdf
+*.Rcheck/
+*.tar.gz
+tmp/
+local_testing_and_equivalence/
+CLAUDE.md
+HANDOFF.md
+LEARNINGS.md
+CHANGES.md
+AGENT-NOTE-*.md
+codex_docs/
+cran-comments.md
+README.html
