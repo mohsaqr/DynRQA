@@ -102,7 +102,11 @@ both the neighbour search and the separation in d + 1 dimensions
 (`metric = "euclidean"` uses Euclidean distance for both).
 nonlinearTseries (0.3.1) searches neighbours by Euclidean distance but
 measures the separation with the maximum norm, so its E agrees with
-this function only at d = 1.
+this function only at d = 1. E and E* equal NeuroKit2's
+`complexity_dimension(method = "afn")` statistics with no Theiler
+window. When two neighbours are equally near (frequent under the maximum
+norm, because delay vectors share coordinates), the earlier point is
+used; other implementations may pick the other one.
 }
 \examples{
 dims <- estimate_embedding(sunspot.year, delay = 3, dim_max = 8)

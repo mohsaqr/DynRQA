@@ -227,7 +227,11 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
 #' (`metric = "euclidean"` uses Euclidean distance for both).
 #' nonlinearTseries (0.3.1) searches neighbours by Euclidean distance but
 #' measures the separation with the maximum norm, so its E agrees with
-#' this function only at d = 1.
+#' this function only at d = 1. E and E* equal NeuroKit2's
+#' `complexity_dimension(method = "afn")` statistics with no Theiler
+#' window. When two neighbours are equally near (frequent under the maximum
+#' norm, because delay vectors share coordinates), the earlier point is
+#' used; other implementations may pick the other one.
 #'
 #' @inheritParams estimate_delay
 #' @param delay Embedding delay (e.g. from [estimate_delay()]; default 1).
@@ -347,7 +351,9 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, time = NULL,
 
 # E(m) and E*(m) of Cao (1997) as in nonlinearTseries:::getCaoParameters():
 # nearest neighbour (self excluded) among the first n - m * delay points in
-# m dimensions; pairs closer than 1e-15 are dropped from E.
+# m dimensions; pairs closer than 1e-15 are dropped from E. When two
+# neighbours are equally near (common under the maximum norm, as delay
+# vectors share coordinates), the earliest point is taken.
 .cao_parameters <- function(z, m, delay, metric) {
   zm <- matrix(z, ncol = 1L)
   low <- .embed_rows(zm, m, delay, "x")

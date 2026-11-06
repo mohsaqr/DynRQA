@@ -1,20 +1,111 @@
 # Base-graphics drawing helpers. Okabe-Ito colours; every distinction is also
 # carried by shape or line type plus a direct label, never by colour alone.
 
-# Recurrence plot: black recurrent points on white, x along columns.
-.plot_recurrence <- function(z, main, xlab, ylab, caption) {
-  old <- graphics::par(mar = c(5, 4.5, 3, 1))
-  on.exit(graphics::par(old), add = TRUE, after = FALSE)
-  graphics::image(
-    x = seq_len(nrow(z)), y = seq_len(ncol(z)), z = z * 1L,
-    col = c("white", "black"), zlim = c(0, 1), asp = 1,
-    useRaster = TRUE, xlab = xlab, ylab = ylab, main = main,
-    axes = FALSE
+# Recurrence plot; z[j, i] is the recurrence of x[j] (columns, horizontal)
+# and y[i] (rows, vertical). Styles:
+# - "clean" (default): one colour, square, cells fill the frame, white gaps
+#   between cells for short series, measures under the title;
+# - "sequence": the sequences along both axes (state tiles named by their
+#   first letters up to 40 positions, or the series as a line);
+# - "states": "sequence" with each recurrent cell coloured by the state that
+#   recurs there, named in the axis tiles.
+.plot_recurrence <- function(z, px, py, style, main, subtitle, xlab, ylab) {
+  n_x <- nrow(z)
+  n_y <- ncol(z)
+  k <- if (px$kind == "categorical") length(px$states) else 1L
+  pal <- .rp_palette(k)
+  strips <- style != "clean"
+  if (strips) {
+    graphics::layout(matrix(c(2, 1, 0, 3), 2, byrow = TRUE),
+                     widths = c(0.09, 1), heights = c(1, 0.09))
+    on.exit(graphics::layout(1), add = TRUE)
+  }
+  old <- graphics::par(
+    mar = if (strips) c(0.4, 0.4, 3.4, 1) else c(4, 4, 3.4, 1),
+    pty = "s", mgp = c(2.2, 0.6, 0)
   )
-  graphics::axis(1)
-  graphics::axis(2, las = 1)
-  graphics::box()
-  graphics::mtext(caption, side = 1, line = 3.8, cex = 0.85)
+  on.exit(graphics::par(old), add = TRUE, after = FALSE)
+  raster <- max(n_x, n_y) > 80
+  if (style == "states") {
+    cells <- matrix(NA_integer_, n_x, n_y)
+    hit <- which(z)
+    cells[hit] <- px$id[row(z)[hit]]
+    graphics::image(seq_len(n_x), seq_len(n_y), cells,
+      col = pal, zlim = c(1, k), axes = FALSE, xlab = "", ylab = "",
+      xaxs = "i", yaxs = "i", useRaster = raster
+    )
+  } else {
+    graphics::image(seq_len(n_x), seq_len(n_y), z * 1L,
+                    col = c("white", "#0072B2"), zlim = c(0, 1), axes = FALSE,
+                    xlab = "", ylab = "", xaxs = "i", yaxs = "i",
+                    useRaster = raster)
+  }
+  if (max(n_x, n_y) <= 60) {
+    graphics::abline(v = 0.5 + 0:n_x, h = 0.5 + 0:n_y, col = "white", lwd = 1.2)
+  }
+  graphics::box(col = "grey40")
+  if (!strips) {
+    graphics::axis(1, col = "grey40", tck = -0.015)
+    graphics::axis(2, las = 1, col = "grey40", tck = -0.015)
+    graphics::mtext(xlab, side = 1, line = 2.4, cex = 0.85)
+    graphics::mtext(ylab, side = 2, line = 2.4, cex = 0.85)
+  }
+  graphics::title(main = main, line = 1.9, cex.main = 1.05, font.main = 1)
+  graphics::mtext(subtitle, side = 3, line = 0.6, cex = 0.8, col = "grey30")
+  if (strips) {
+    .rp_strip(py, n_y, vertical = TRUE, pal = pal, k = k)
+    .rp_strip(px, n_x, vertical = FALSE, pal = pal, k = k)
+  }
+  invisible(NULL)
+}
+
+# Okabe-Ito colours for states, blue first.
+.rp_palette <- function(k) {
+  rep(.okabe_ito[c(5, 6, 3, 1, 7, 2, 4, 8)], length.out = k)
+}
+
+# Black text on light fills, white on dark.
+.ink_for <- function(fill) {
+  rgb <- grDevices::col2rgb(fill) / 255
+  luminance <- 0.299 * rgb[1L, ] + 0.587 * rgb[2L, ] + 0.114 * rgb[3L, ]
+  ifelse(luminance > 0.6, "black", "white")
+}
+
+# One axis strip: state tiles (named up to 40 positions) or the series.
+.rp_strip <- function(p, n, vertical, pal, k) {
+  margins <- if (vertical) c(0.4, 0.4, 3.4, 0.4) else c(0.4, 0.4, 0.4, 1)
+  graphics::par(mar = margins, pty = "m")
+  at <- seq_len(n)
+  if (p$kind == "categorical") {
+    ids <- p$id
+    if (vertical) {
+      graphics::image(1, at, t(ids), col = pal, zlim = c(1, k), axes = FALSE,
+                      xlab = "", ylab = "", yaxs = "i")
+    } else {
+      graphics::image(at, 1, matrix(ids), col = pal, zlim = c(1, k),
+                      axes = FALSE, xlab = "", ylab = "", xaxs = "i")
+    }
+    if (n <= 40) {
+      lab <- substr(p$states[ids], 1L, 3L)
+      lab[is.na(lab)] <- ""
+      ink <- .ink_for(ifelse(is.na(ids), "white", pal[ids]))
+      if (vertical) {
+        graphics::text(1, at, lab, cex = 0.55, col = ink, font = 2)
+      } else {
+        graphics::text(at, 1, lab, cex = 0.55, col = ink, font = 2, srt = 90)
+      }
+    }
+    return(invisible(NULL))
+  }
+  v <- p$v[, 1L]
+  if (vertical) {
+    graphics::plot(v, at, type = "l", axes = FALSE, xlab = "", ylab = "",
+                   yaxs = "i", col = "grey30")
+  } else {
+    graphics::plot(at, v, type = "l", axes = FALSE, xlab = "", ylab = "",
+                   xaxs = "i", col = "grey30")
+  }
+  invisible(NULL)
 }
 
 # Line-length distribution: diagonal (solid, circles) and vertical (dashed,

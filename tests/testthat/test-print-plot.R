@@ -52,3 +52,18 @@ test_that("the network view draws through cograph", {
   )
   expect_no_error(plot(sync))
 })
+
+test_that("recurrence plot styles draw, and states need categorical data", {
+  skip_on_cran()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  fit <- rqa(c("a", "b", "a", "c", "a", "b", "b", "a"))
+  expect_no_error(plot(fit))
+  expect_no_error(plot(fit, style = "sequence"))
+  expect_no_error(plot(fit, style = "states"))
+  pair <- cross_rqa(c("a", "b", "a", "c"), y = c("b", "a", "c", "a"))
+  expect_no_error(plot(pair, style = "states"))
+  sun <- rqa(as.numeric(sunspot.year), radius = 0.3, normalize = "zscore")
+  expect_no_error(plot(sun, style = "sequence"))
+  expect_error(plot(sun, style = "states"), class = "dynrqa_bad_input")
+})

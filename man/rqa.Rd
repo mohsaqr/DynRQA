@@ -41,6 +41,7 @@ rqa(
   type = c("recurrence", "lines", "metrics"),
   unit = NULL,
   measure = "DET",
+  style = c("clean", "sequence", "states"),
   digits = 2L,
   ...
 )
@@ -113,6 +114,12 @@ vertical line.}
 `summary()`, or its row number) to draw. Default: the first.}
 
 \item{measure}{For `plot(type = "metrics")`: the measure to show.}
+
+\item{style}{For `plot(type = "recurrence")`: `"clean"` (default; one
+colour, square cells), `"sequence"` (adds the sequence along both axes:
+state tiles named by their first letters up to 40 positions, or the
+series as a line) or `"states"` (as `"sequence"`, with each recurrent
+cell coloured by the state that recurs there; categorical data).}
 }
 \value{
 `rqa()`, [cross_rqa()] and [md_rqa()] return an object of class

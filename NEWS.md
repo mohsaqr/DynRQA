@@ -1,3 +1,9 @@
+# DynRQA 0.1.3
+
+* `recurrence_network()` and `recurrence_nodes()`: recurrence networks of continuous results (Marwan et al. 2009; Donner et al. 2010): density, transitivity, clustering, path length, assortativity, components, and degree and local clustering per time point.
+* Recurrence plots redrawn: a clean default, plus `style = "sequence"` (the sequence along both axes) and `style = "states"` (cells coloured by the recurring state).
+* `estimate_embedding()` documents its tie rule (earlier point) and is checked against NeuroKit2.
+
 # DynRQA 0.1.2
 
 * Choosing settings:

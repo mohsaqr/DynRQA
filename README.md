@@ -28,6 +28,7 @@ devtools::install()
 | Does a result depend on the settings? | `sensitivity_rqa()` |
 | Which states carry the recurrence? | `state_recurrence()`, `recurrence_times()` |
 | Which delay, dimension and radius? | `estimate_delay()`, `estimate_embedding()`, `choose_radius()` or `target_rr =` |
+| What is the geometry of the state space? | `recurrence_network()`, `recurrence_nodes()` |
 
 ```r
 library(DynRQA)
@@ -74,8 +75,10 @@ The tolerance is 1e-10 unless stated.
 | `recurrence_times()` | Nestimate `passage_time()` (Kac) | n = 20,000 | < 0.003 |
 | `estimate_delay()` (AMI values and delay) | tseriesChaos `mutual()`, nonlinearTseries `mutualInformation()`, `timeLag()` | 40 (1,144 values) | 1.6e-14; same delays |
 | `estimate_embedding()` (Cao E, E*) | brute force (all d); nonlinearTseries (d = 1, see note) | 16 | 1.1e-13 |
+| `estimate_embedding()` (Cao E, E*) | NeuroKit2 0.3.0 (`complexity_dimension(method = "afn")`, no Theiler window) | 20 (208 values) | 6.8e-13 |
 | `choose_radius()`, `target_rr` | `stats::quantile(type = 1)`; brute-force order statistic | 40 | 6.1e-16 |
 | `joint_rqa()` | pyunicorn `JointRecurrencePlot` (averages at 1e-7) | 20 (160 values) | 3e-8 |
+| `recurrence_network()`, `recurrence_nodes()` | pyunicorn `RecurrenceNetwork`; igraph | 20 (220 values) | 8.4e-14 |
 
 pyunicorn returns its mean line lengths and entropy slightly off the exact
 value. For example, a mean diagonal line of exactly 335/126 = 2.658730158730159
@@ -86,6 +89,11 @@ nonlinearTseries 0.3.1 finds Cao's nearest neighbours by Euclidean
 distance but measures the next-dimension separation with the maximum norm.
 Cao (1997) uses the maximum norm for both, as `estimate_embedding()` does by
 default. The two agree only at dimension 1.
+
+Cao's method does not say which neighbour to take when two are equally near
+(frequent under the maximum norm, because delay vectors share coordinates).
+DynRQA takes the earlier point, so the NeuroKit2 comparison covers
+dimensions where every nearest neighbour is unique.
 
 When a plot has no line of the minimum length, DynRQA reports the line
 measures as `NA`. pyunicorn reports 0 for L, ENTR and TT, and for maxL and

@@ -76,6 +76,11 @@
 #' @param unit For `plot()`: the unit (a label from the `unit` column of
 #'   `summary()`, or its row number) to draw. Default: the first.
 #' @param measure For `plot(type = "metrics")`: the measure to show.
+#' @param style For `plot(type = "recurrence")`: `"clean"` (default; one
+#'   colour, square cells), `"sequence"` (adds the sequence along both axes:
+#'   state tiles named by their first letters up to 40 positions, or the
+#'   series as a line) or `"states"` (as `"sequence"`, with each recurrent
+#'   cell coloured by the state that recurs there; categorical data).
 #' @param ... Ignored.
 #'
 #' @return `rqa()`, [cross_rqa()] and [md_rqa()] return an object of class
@@ -590,8 +595,11 @@ summary.dynrqa <- function(object, digits = 2L, ...) {
 #' @rdname rqa
 #' @export
 plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
-                        unit = NULL, measure = "DET", digits = 2L, ...) {
+                        unit = NULL, measure = "DET",
+                        style = c("clean", "sequence", "states"),
+                        digits = 2L, ...) {
   type <- match.arg(type)
+  style <- match.arg(style)
   digits <- .check_digits(digits)
   switch(type,
     recurrence = {
@@ -602,15 +610,30 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
       s$radius <- s$radii[idx]
       row <- x$metrics[idx, , drop = FALSE]
       labels <- .axis_labels(x, idx)
-      .plot_recurrence(.rp_matrix(pp$px, pp$py, s),
-        main = sprintf("%s: %s", .kind_label(x$kind), row$unit),
-        xlab = labels[1L], ylab = labels[2L],
-        caption = sprintf(
-          "RR = %s   DET = %s   LAM = %s",
+      .check(style != "states" || pp$px$kind == "categorical",
+        "style = \"states\" colours cells by state: it needs categorical data.",
+        class = "dynrqa_bad_input"
+      )
+      .check(
+        style != "sequence" || pp$px$kind == "categorical" ||
+          (pp$px$kind == "continuous" && x$kind %in% c("auto", "cross")),
+        paste(
+          "style = \"sequence\" draws one sequence per axis;",
+          "use \"clean\" for several variables."
+        ),
+        class = "dynrqa_bad_input"
+      )
+      .plot_recurrence(.rp_matrix(pp$px, pp$py, s), pp$px, pp$py, style,
+        main = sprintf(
+          "Recurrence plot (%s): %s", .kind_label(x$kind), row$unit
+        ),
+        subtitle = sprintf(
+          "RR %s%%   DET %s%%   LAM %s%%",
           .fmt_num(row$RR, digits),
           .fmt_num(row$DET, digits),
           .fmt_num(row$LAM, digits)
-        )
+        ),
+        xlab = labels[1L], ylab = labels[2L]
       )
     },
     lines = {
@@ -650,9 +673,12 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
 .axis_labels <- function(x, idx) {
   if (x$kind == "cross") {
     row <- x$metrics[idx, , drop = FALSE]
-    c(sprintf("x: %s (position)", row$x), sprintf("y: %s (position)", row$y))
+    c(
+      sprintf("x: %s (time point)", row$x),
+      sprintf("y: %s (time point)", row$y)
+    )
   } else {
-    c("position", "position")
+    c("time point", "time point")
   }
 }
 
