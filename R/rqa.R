@@ -54,6 +54,9 @@
 #' @param radius Recurrence threshold for continuous data: two points recur
 #'   when their distance is at most `radius`. Leave `NULL` for categorical
 #'   data.
+#' @param target_rr Continuous data, instead of `radius`: a recurrence rate
+#'   in percent. Each unit gets the smallest radius that reaches it (see
+#'   [choose_radius()]); the radius used is reported in a `radius` column.
 #' @param embed,delay Embedding dimension and delay of the time-delay
 #'   embedding. With `embed > 1`, a categorical point is the run of `embed`
 #'   states spaced `delay` apart.
@@ -120,7 +123,7 @@
 rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
                 order = NULL, group = NULL, time_threshold = 900,
                 type = c("auto", "categorical", "continuous"),
-                radius = NULL, embed = 1L, delay = 1L,
+                radius = NULL, target_rr = NULL, embed = 1L, delay = 1L,
                 normalize = c("none", "unit", "zscore"),
                 rescale = c("none", "mean", "max"),
                 metric = c("euclidean", "maximum", "manhattan"),
@@ -137,10 +140,12 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
   settings <- .rqa_settings(
     .resolve_type(input$seqs, type), radius, embed,
     delay, normalize, rescale, metric, min_diag,
-    min_vert, theiler
+    min_vert, theiler, target_rr
   )
-  raw <- Map(\(s, lab) list(x = s, y = NULL, labels = lab),
-             input$seqs, input$units$unit)
+  raw <- Map(
+    \(s, lab) list(x = s, y = NULL, labels = lab),
+    input$seqs, input$units$unit
+  )
   .new_dynrqa(raw, input$units, settings, kind = "auto", call = match.call())
 }
 
@@ -188,13 +193,14 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
 #'
 #' # Two sequences given directly
 #' cross_rqa(c("a", "b", "a", "c", "a", "b"),
-#'           y = c("b", "a", "b", "a", "c", "a"))
+#'   y = c("b", "a", "b", "a", "c", "a")
+#' )
 #' @export
 cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
                       session = NULL, order = NULL, group = NULL, team = NULL,
                       time_threshold = 900,
                       type = c("auto", "categorical", "continuous"),
-                      radius = NULL, embed = 1L, delay = 1L,
+                      radius = NULL, target_rr = NULL, embed = 1L, delay = 1L,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
@@ -210,12 +216,14 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
   settings <- .rqa_settings(
     .resolve_type(set$seqs, type), radius, embed,
     delay, normalize, rescale, metric, min_diag,
-    min_vert, theiler
+    min_vert, theiler, target_rr
   )
   raw <- lapply(seq_len(nrow(set$pairs$units)), \(r) {
     ij <- c(set$pairs$i[r], set$pairs$j[r])
-    list(x = set$seqs[[ij[1L]]], y = set$seqs[[ij[2L]]],
-         labels = set$labels[ij])
+    list(
+      x = set$seqs[[ij[1L]]], y = set$seqs[[ij[2L]]],
+      labels = set$labels[ij]
+    )
   })
   .new_dynrqa(raw, set$pairs$units, settings,
     kind = "cross",
@@ -263,7 +271,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
                    session = NULL, order = NULL, group = NULL, team = NULL,
                    time_threshold = 900,
                    type = c("auto", "categorical", "continuous"),
-                   radius = NULL, embed = 1L, delay = 1L,
+                   radius = NULL, target_rr = NULL, embed = 1L, delay = 1L,
                    normalize = c("none", "unit", "zscore"),
                    rescale = c("none", "mean", "max"),
                    metric = c("euclidean", "maximum", "manhattan"),
@@ -295,10 +303,12 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
   settings <- .rqa_settings(
     .resolve_type(set$seqs, type), radius, embed,
     delay, normalize, rescale, metric, min_diag,
-    min_vert, theiler
+    min_vert, theiler, target_rr
   )
-  raw <- Map(\(s, lab) list(x = s, y = NULL, labels = lab),
-             set$seqs, set$units$unit)
+  raw <- Map(
+    \(s, lab) list(x = s, y = NULL, labels = lab),
+    set$seqs, set$units$unit
+  )
   .new_dynrqa(raw, set$units, settings, kind = "md", call = match.call())
 }
 
@@ -442,10 +452,18 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
 
 # raw: one list(x, y, labels) per unit; y = NULL for auto and md analyses.
 .prepare_pairs <- function(raw, settings) {
+  if (isTRUE(settings$joint)) {
+    return(lapply(raw, \(r) {
+      p <- .prepare_joint(r$x, r$labels, settings)
+      list(px = p, py = p)
+    }))
+  }
   lapply(raw, \(r) {
     seqs <- if (is.null(r$y)) list(r$x) else list(r$x, r$y)
-    p <- .prepare_set(seqs, r$labels, settings$type, settings$embed,
-                      settings$delay, settings$normalize)
+    p <- .prepare_set(
+      seqs, r$labels, settings$type, settings$embed,
+      settings$delay, settings$normalize
+    )
     list(px = p[[1L]], py = p[[length(p)]])
   })
 }
@@ -462,8 +480,12 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
     data.frame(n = vapply(pairs, \(p) p$px$n, integer(1)))
   }
   metrics <- cbind(units, sizes, res$metrics)
+  if (!is.null(settings$target_rr)) {
+    metrics <- cbind(units, sizes, radius = res$radii, res$metrics)
+  }
   rownames(metrics) <- NULL
   settings$scales <- res$scales
+  settings$radii <- res$radii
   structure(
     list(
       metrics = metrics, lines = res$lines, pairs = pairs, raw = raw,
@@ -475,6 +497,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
 
 .kind_label <- function(kind) {
   switch(kind,
+    joint = "Joint RQA",
     auto = "Auto-RQA",
     cross = "Cross-RQA",
     md = "Multidimensional RQA"
@@ -484,9 +507,30 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
 .settings_line <- function(s) {
   rad <- if (s$type == "categorical") {
     "exact match"
+  } else if (isTRUE(s$joint)) {
+    sprintf(
+      "%s (%s%s%s)",
+      if (!is.null(s$joint_target)) {
+        sprintf("radius per variable for RR %s%%", format(s$joint_target))
+      } else {
+        paste(
+          "radius per variable",
+          paste(format(s$joint_radius), collapse = ", ")
+        )
+      },
+      s$metric,
+      if (s$normalize != "none") paste(", normalize", s$normalize) else "",
+      if (s$rescale != "none") paste(", rescale", s$rescale) else ""
+    )
   } else {
     sprintf(
-      "radius %s (%s%s%s)", format(s$radius), s$metric,
+      "%s (%s%s%s)",
+      if (!is.null(s$target_rr)) {
+        sprintf("radius per unit for RR %s%%", format(s$target_rr))
+      } else {
+        paste("radius", format(s$radius))
+      },
+      s$metric,
       if (s$normalize != "none") paste(", normalize", s$normalize) else "",
       if (s$rescale != "none") paste(", rescale", s$rescale) else ""
     )
@@ -505,6 +549,7 @@ print.dynrqa <- function(x, digits = 2L, ...) {
   what <- switch(x$kind,
     cross = "pair",
     md = "unit",
+    joint = "unit",
     "sequence"
   )
   cat(sprintf(
@@ -554,6 +599,7 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
       pp <- x$pairs[[idx]]
       s <- x$settings
       s$scale <- s$scales[idx]
+      s$radius <- s$radii[idx]
       row <- x$metrics[idx, , drop = FALSE]
       labels <- .axis_labels(x, idx)
       .plot_recurrence(.rp_matrix(pp$px, pp$py, s),

@@ -10,6 +10,7 @@
 sensitivity_rqa(
   x,
   radius = NULL,
+  target_rr = NULL,
   embed = NULL,
   delay = NULL,
   min_diag = NULL,
@@ -27,8 +28,10 @@ sensitivity_rqa(
 \item{x}{For `sensitivity_rqa()`: a `dynrqa` result. For the methods: a
 `dynrqa_sensitivity` result.}
 
-\item{radius, embed, delay, min_diag, min_vert, theiler}{Values to try. `NULL`
-keeps the value used in `x`.}
+\item{radius, target_rr, embed, delay, min_diag, min_vert, theiler}{Values to
+try. `NULL` keeps the value used in `x`. Varying `radius` fixes the
+radius; varying `target_rr` (or a result fitted with `target_rr`)
+chooses each unit's radius for that recurrence rate.}
 
 \item{digits}{Decimals shown (default 2).}
 
@@ -50,9 +53,10 @@ An object of class `dynrqa_sensitivity`.
 \description{
 `sensitivity_rqa()` reruns a [rqa()], [cross_rqa()] or [md_rqa()] result
 over a grid of alternative settings: every combination of the values
-given for `radius`, `embed`, `delay`, `min_diag`, `min_vert` and
-`theiler`, with the other settings as in `x`. It shows whether a result
-depends on an arbitrary choice (Marwan et al. 2007; Wallot 2017).
+given for `radius` or `target_rr`, `embed`, `delay`, `min_diag`,
+`min_vert` and `theiler`, with the other settings as in `x`. It shows
+whether a result depends on an arbitrary choice (Marwan et al. 2007;
+Wallot 2017).
 }
 \examples{
 sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")

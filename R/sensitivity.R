@@ -2,14 +2,17 @@
 #'
 #' `sensitivity_rqa()` reruns a [rqa()], [cross_rqa()] or [md_rqa()] result
 #' over a grid of alternative settings: every combination of the values
-#' given for `radius`, `embed`, `delay`, `min_diag`, `min_vert` and
-#' `theiler`, with the other settings as in `x`. It shows whether a result
-#' depends on an arbitrary choice (Marwan et al. 2007; Wallot 2017).
+#' given for `radius` or `target_rr`, `embed`, `delay`, `min_diag`,
+#' `min_vert` and `theiler`, with the other settings as in `x`. It shows
+#' whether a result depends on an arbitrary choice (Marwan et al. 2007;
+#' Wallot 2017).
 #'
 #' @param x For `sensitivity_rqa()`: a `dynrqa` result. For the methods: a
 #'   `dynrqa_sensitivity` result.
-#' @param radius,embed,delay,min_diag,min_vert,theiler Values to try. `NULL`
-#'   keeps the value used in `x`.
+#' @param radius,target_rr,embed,delay,min_diag,min_vert,theiler Values to
+#'   try. `NULL` keeps the value used in `x`. Varying `radius` fixes the
+#'   radius; varying `target_rr` (or a result fitted with `target_rr`)
+#'   chooses each unit's radius for that recurrence rate.
 #' @param object A `dynrqa_sensitivity` result.
 #' @param measure For `plot()`: the measure to draw (default `"DET"`).
 #' @param digits Decimals shown (default 2).
@@ -43,14 +46,20 @@
 #' grid
 #' plot(grid, measure = "DET")
 #' @export
-sensitivity_rqa <- function(x, radius = NULL, embed = NULL, delay = NULL,
-                            min_diag = NULL, min_vert = NULL, theiler = NULL) {
+sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
+                            delay = NULL, min_diag = NULL, min_vert = NULL,
+                            theiler = NULL) {
   .check(
     inherits(x, "dynrqa"),
     "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
   )
+  .check(
+    is.null(radius) || is.null(target_rr),
+    "Vary `radius` or `target_rr`, not both."
+  )
   varied <- Filter(Negate(is.null), list(
-    radius = radius, embed = embed, delay = delay, min_diag = min_diag,
+    radius = radius, target_rr = target_rr, embed = embed, delay = delay,
+    min_diag = min_diag,
     min_vert = min_vert, theiler = theiler
   ))
   .check(
@@ -58,8 +67,8 @@ sensitivity_rqa <- function(x, radius = NULL, embed = NULL, delay = NULL,
     "Give at least one setting to vary, e.g. `radius = c(0.1, 0.2)`."
   )
   .check(
-    is.null(radius) || x$settings$type == "continuous",
-    "`radius` applies to continuous data only."
+    (is.null(radius) && is.null(target_rr)) || x$settings$type == "continuous",
+    "`radius` and `target_rr` apply to continuous data only."
   )
   grid <- do.call(expand.grid, c(varied, stringsAsFactors = FALSE))
   int_settings <- intersect(
@@ -71,10 +80,14 @@ sensitivity_rqa <- function(x, radius = NULL, embed = NULL, delay = NULL,
 
   rows <- lapply(seq_len(nrow(grid)), \(g) {
     value <- \(nm) if (nm %in% names(grid)) grid[[nm]][g] else s0[[nm]]
+    continuous <- s0$type == "continuous"
+    by_target <- continuous && !("radius" %in% names(grid)) &&
+      ("target_rr" %in% names(grid) || !is.null(s0$target_rr))
     s <- .rqa_settings(
-      s0$type, if (s0$type == "continuous") value("radius") else NULL,
+      s0$type, if (continuous && !by_target) value("radius") else NULL,
       value("embed"), value("delay"), s0$normalize, s0$rescale, s0$metric,
-      value("min_diag"), value("min_vert"), value("theiler")
+      value("min_diag"), value("min_vert"), value("theiler"),
+      if (by_target) value("target_rr") else NULL
     )
     reprepare <- !identical(c(s$embed, s$delay), c(s0$embed, s0$delay))
     pairs <- if (reprepare) .prepare_pairs(x$raw, s) else x$pairs

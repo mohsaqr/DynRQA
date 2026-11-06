@@ -242,3 +242,21 @@
   )
   invisible(NULL)
 }
+
+# A curve against an integer axis with one marked point (e.g. the chosen
+# delay or embedding dimension), labelled directly.
+.plot_curve_with_mark <- function(at, value, mark, xlab, ylab, main,
+                                  mark_label, digits) {
+  old <- graphics::par(mar = c(4.5, 4.5, 3, 1))
+  on.exit(graphics::par(old), add = TRUE, after = FALSE)
+  graphics::plot(at, value, type = "b", pch = 16, col = .okabe_ito[5],
+                 xlab = xlab, ylab = ylab, main = main, las = 1)
+  if (!is.na(mark)) {
+    y <- value[match(mark, at)]
+    graphics::points(mark, y, pch = 1, cex = 2.2, col = .okabe_ito[6], lwd = 2)
+    graphics::text(mark, y, pos = 3, col = .okabe_ito[6], cex = 0.85,
+                   labels = sprintf("%s %d (%s)", mark_label, mark,
+                                    .fmt_num(y, digits)))
+  }
+  invisible(NULL)
+}

@@ -77,7 +77,8 @@ sync_network <- function(data, actor = NULL, action = NULL, time = NULL,
                          session = NULL, order = NULL, team = NULL,
                          time_threshold = 900,
                          type = c("auto", "categorical", "continuous"),
-                         radius = NULL, embed = 1L, delay = 1L,
+                         radius = NULL, target_rr = NULL,
+                         embed = 1L, delay = 1L,
                          normalize = c("none", "unit", "zscore"),
                          rescale = c("none", "mean", "max"),
                          metric = c("euclidean", "maximum", "manhattan"),
@@ -96,7 +97,7 @@ sync_network <- function(data, actor = NULL, action = NULL, time = NULL,
   )
   settings <- .rqa_settings(
     .resolve_type(input$seqs, type), radius, embed,
-    delay, normalize, rescale, metric, 2L, 2L, 0L
+    delay, normalize, rescale, metric, 2L, 2L, 0L, target_rr
   )
   units <- input$units
   team_key <- if ("team" %in% names(units)) {
@@ -117,10 +118,7 @@ sync_network <- function(data, actor = NULL, action = NULL, time = NULL,
     rows <- lapply(seq_len(nrow(grid)), \(r) {
       a <- grid$from[r]
       b <- grid$to[r]
-      s <- settings
-      s$scale <- .distance_scale(
-        p[[a]], p[[b]], settings$rescale, settings$metric
-      )
+      s <- .pair_settings(p[[a]], p[[b]], settings)
       rec <- .lag_rec(p[[a]], p[[b]], lags, s)
       chance <- .overall_rec(p[[a]], p[[b]], s)
       peak <- .peak(lags, rec - chance)
@@ -190,8 +188,10 @@ sync_network <- function(data, actor = NULL, action = NULL, time = NULL,
     edges$surrogates <- NULL
   }
   team_levels <- factor(edges$team, levels = names(by_team))
-  networks <- Map(.team_cograph_network, split(edges, team_levels),
-                  split(nodes, factor(nodes$team, levels = names(by_team))))
+  networks <- Map(
+    .team_cograph_network, split(edges, team_levels),
+    split(nodes, factor(nodes$team, levels = names(by_team)))
+  )
   if (is.null(team)) {
     edges$team <- NULL
     nodes$team <- NULL
@@ -330,8 +330,10 @@ print.dynrqa_team_network <- function(x, ...) {
     "Synchrony network of team %s: %d members, %d directed edges%s\n",
     x$team, x$n_nodes, x$n_edges,
     if (tested) {
-      sprintf(", %d significant (BH p < .05)",
-              sum(x$edges$p_adjusted < 0.05, na.rm = TRUE))
+      sprintf(
+        ", %d significant (BH p < .05)",
+        sum(x$edges$p_adjusted < 0.05, na.rm = TRUE)
+      )
     } else {
       ""
     }
@@ -351,24 +353,35 @@ print.dynrqa_team_network <- function(x, ...) {
   from <- match(te$from, members)
   to <- match(te$to, members)
   w <- matrix(0, length(members), length(members),
-              dimnames = list(members, members))
+    dimnames = list(members, members)
+  )
   w[cbind(from, to)] <- te$weight
-  extra <- intersect(c("lag", "recurrence", "chance", "surrogates", "p",
-                       "p_adjusted"), names(te))
-  edges <- cbind(data.frame(from = from, to = to, weight = te$weight),
-                 te[extra])
+  extra <- intersect(c(
+    "lag", "recurrence", "chance", "surrogates", "p",
+    "p_adjusted"
+  ), names(te))
+  edges <- cbind(
+    data.frame(from = from, to = to, weight = te$weight),
+    te[extra]
+  )
   rownames(edges) <- NULL
   structure(
     list(
       weights = w,
-      nodes = data.frame(id = seq_along(members), label = members,
-                         name = members, x = NA_real_, y = NA_real_,
-                         n = tn$n, RR = tn$RR, stringsAsFactors = FALSE),
+      nodes = data.frame(
+        id = seq_along(members), label = members,
+        name = members, x = NA_real_, y = NA_real_,
+        n = tn$n, RR = tn$RR, stringsAsFactors = FALSE
+      ),
       edges = edges, directed = TRUE, n_nodes = length(members),
       n_edges = nrow(edges), team = te$team[1L],
-      meta = list(source = "DynRQA", layout = NULL,
-                  splot = list(renderer = "network",
-                               defaults = .rqa_splot_style(edges, tn$RR))),
+      meta = list(
+        source = "DynRQA", layout = NULL,
+        splot = list(
+          renderer = "network",
+          defaults = .rqa_splot_style(edges, tn$RR)
+        )
+      ),
       node_groups = NULL
     ),
     class = c("dynrqa_team_network", "cograph_network")

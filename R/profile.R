@@ -189,7 +189,8 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
                              time = NULL, session = NULL, order = NULL,
                              group = NULL, team = NULL, time_threshold = 900,
                              type = c("auto", "categorical", "continuous"),
-                             radius = NULL, embed = 1L, delay = 1L,
+                             radius = NULL, target_rr = NULL,
+                             embed = 1L, delay = 1L,
                              normalize = c("none", "unit", "zscore"),
                              rescale = c("none", "mean", "max"),
                              metric = c("euclidean", "maximum", "manhattan"),
@@ -210,7 +211,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
   )
   settings <- .rqa_settings(
     .resolve_type(set$seqs, type), radius, embed,
-    delay, normalize, rescale, metric, 2L, 2L, 0L
+    delay, normalize, rescale, metric, 2L, 2L, 0L, target_rr
   )
   lags <- seq.int(-max_lag, max_lag)
   units <- set$pairs$units
@@ -221,10 +222,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
       set$seqs[ij], set$labels[ij], settings$type,
       settings$embed, settings$delay, settings$normalize
     )
-    s <- settings
-    s$scale <- .distance_scale(
-      p[[1L]], p[[2L]], settings$rescale, settings$metric
-    )
+    s <- .pair_settings(p[[1L]], p[[2L]], settings)
     rec <- .lag_rec(p[[1L]], p[[2L]], lags, s)
     chance <- .overall_rec(p[[1L]], p[[2L]], s)
     peak <- .peak(lags, rec - chance)

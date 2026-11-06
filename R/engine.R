@@ -131,7 +131,17 @@
 }
 
 # Recurrence of the index pairs (x[jx], y[iy]); NA compares as FALSE.
+# A joint series recurs where every one of its variables recurs, each with
+# its own radius and distance scale (Romano et al. 2004).
 .rec_idx <- function(px, py, jx, iy, settings) {
+  if (px$kind == "joint") {
+    return(Reduce(`&`, Map(\(a, b) {
+      .rec_idx(a, b, jx, iy, list(
+        metric = a$metric, scale = a$scale,
+        radius = a$radius
+      ))
+    }, px$parts, py$parts)))
+  }
   r <- if (px$kind == "categorical") {
     px$id[jx] == py$id[iy]
   } else {
@@ -154,7 +164,7 @@
 # Distance scale for `rescale` (crqa: the distance matrix divided by its mean
 # or maximum). One pass over all diagonals; missing distances are skipped.
 .distance_scale <- function(px, py, rescale, metric) {
-  if (rescale == "none" || px$kind == "categorical") {
+  if (rescale == "none" || px$kind != "continuous") {
     return(1)
   }
   ks <- seq.int(-(px$n - 1L), py$n - 1L)
@@ -267,7 +277,8 @@
 # ---- settings shared by every verb ------------------------------------------
 
 .rqa_settings <- function(type, radius, embed, delay, normalize, rescale,
-                          metric, min_diag, min_vert, theiler) {
+                          metric, min_diag, min_vert, theiler,
+                          target_rr = NULL) {
   .check(.is_count(embed), "`embed` must be a single integer >= 1.")
   .check(.is_count(delay), "`delay` must be a single integer >= 1.")
   .check(.is_count(min_diag), "`min_diag` must be a single integer >= 1.")
@@ -285,23 +296,32 @@
       normalize == "none" && rescale == "none",
       "`normalize` and `rescale` apply to continuous data only."
     )
+    .check(
+      is.null(target_rr),
+      "`target_rr` applies to continuous data only."
+    )
   } else {
     .check(
-      !is.null(radius),
+      xor(is.null(radius), is.null(target_rr)),
       paste(
-        "Continuous data need a `radius`:",
-        "the distance within which two points recur."
+        "Continuous data need either a `radius` (the distance within which",
+        "two points recur) or a `target_rr` (a recurrence rate to reach)."
       ),
       class = "dynrqa_missing_radius"
     )
-    .check(
-      is.numeric(radius) && length(radius) == 1L && is.finite(radius) &&
-        radius >= 0,
-      "`radius` must be a single number >= 0."
-    )
+    if (!is.null(radius)) {
+      .check(
+        is.numeric(radius) && length(radius) == 1L && is.finite(radius) &&
+          radius >= 0,
+        "`radius` must be a single number >= 0."
+      )
+    } else {
+      .check_target(target_rr)
+    }
   }
   list(
-    type = type, radius = radius %||% 0, embed = as.integer(embed),
+    type = type, radius = radius %||% 0, target_rr = target_rr,
+    embed = as.integer(embed),
     delay = as.integer(delay), normalize = normalize, rescale = rescale,
     metric = metric, min_diag = as.integer(min_diag),
     min_vert = as.integer(min_vert), theiler = as.integer(theiler),
@@ -309,13 +329,27 @@
   )
 }
 
+# Settings for one pair: its distance scale and, with `target_rr`, the
+# radius that reaches that recurrence rate in this pair's plot.
+.pair_settings <- function(px, py, settings) {
+  s <- settings
+  s$scale <- .distance_scale(px, py, settings$rescale, settings$metric)
+  if (!is.null(settings$target_rr) && px$kind == "continuous") {
+    s$radius <- .radius_for_rr(
+      .all_distances(px, py, s), px$n * py$n,
+      settings$target_rr
+    )
+  }
+  s
+}
+
 # Run the engine over a list of (px, py) pairs; bind tidy outputs.
 .rqa_batch <- function(pairs, units, settings) {
   out <- lapply(pairs, \(pp) {
-    s <- settings
-    s$scale <- .distance_scale(pp$px, pp$py, settings$rescale, settings$metric)
+    s <- .pair_settings(pp$px, pp$py, settings)
     res <- .rqa_core(pp$px, pp$py, s)
     res$scale <- s$scale
+    res$radius <- s$radius
     res
   })
   metric_rows <- do.call(rbind, lapply(out, \(o) {
@@ -339,6 +373,7 @@
   rownames(lines) <- NULL
   list(
     metrics = metric_rows, lines = lines,
-    scales = vapply(out, `[[`, numeric(1), "scale")
+    scales = vapply(out, `[[`, numeric(1), "scale"),
+    radii = vapply(out, `[[`, numeric(1), "radius")
   )
 }

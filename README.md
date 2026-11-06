@@ -19,7 +19,7 @@ devtools::install()
 |---|---|
 | How repetitive is each sequence? | `rqa()` |
 | How alike are two sequences, position by position? | `cross_rqa()` |
-| Do several variables or team members recur together? | `md_rqa()` |
+| Do several variables or team members recur together? | `md_rqa()` (one joint distance), `joint_rqa()` (each variable its own radius) |
 | Who repeats whom, and how many steps later? | `diagonal_profile()` |
 | What is the lead-lag network of a team? | `sync_network()`, `team_network()` |
 | How do the measures change along a sequence? | `window_rqa()` |
@@ -27,6 +27,7 @@ devtools::install()
 | Do groups differ? | `compare_rqa()` |
 | Does a result depend on the settings? | `sensitivity_rqa()` |
 | Which states carry the recurrence? | `state_recurrence()`, `recurrence_times()` |
+| Which delay, dimension and radius? | `estimate_delay()`, `estimate_embedding()`, `choose_radius()` or `target_rr =` |
 
 ```r
 library(DynRQA)
@@ -71,11 +72,24 @@ The tolerance is 1e-10 unless stated.
 | `surrogate_rqa(method = "markov")` | brute-force transition class | 8 (incl. persistent) | same support; uniform (GOF p >= 0.36) |
 | `state_recurrence()`, `recurrence_times()`, `sensitivity_rqa()` | brute force | 25 | 0 |
 | `recurrence_times()` | Nestimate `passage_time()` (Kac) | n = 20,000 | < 0.003 |
+| `estimate_delay()` (AMI values and delay) | tseriesChaos `mutual()`, nonlinearTseries `mutualInformation()`, `timeLag()` | 40 (1,144 values) | 1.6e-14; same delays |
+| `estimate_embedding()` (Cao E, E*) | brute force (all d); nonlinearTseries (d = 1, see note) | 16 | 1.1e-13 |
+| `choose_radius()`, `target_rr` | `stats::quantile(type = 1)`; brute-force order statistic | 40 | 6.1e-16 |
+| `joint_rqa()` | pyunicorn `JointRecurrencePlot` (averages at 1e-7) | 20 (160 values) | 3e-8 |
 
 pyunicorn returns its mean line lengths and entropy slightly off the exact
 value. For example, a mean diagonal line of exactly 335/126 = 2.658730158730159
 comes back as 2.658730158677406, although its line histograms are exact. DynRQA
 returns the exact value.
+
+nonlinearTseries 0.3.1 finds Cao's nearest neighbours by Euclidean
+distance but measures the next-dimension separation with the maximum norm.
+Cao (1997) uses the maximum norm for both, as `estimate_embedding()` does by
+default. The two agree only at dimension 1.
+
+When a plot has no line of the minimum length, DynRQA reports the line
+measures as `NA`. pyunicorn reports 0 for L, ENTR and TT, and for maxL and
+maxV the longest line of any length.
 
 Calibration on simulated data with a known truth:
 

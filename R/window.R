@@ -70,6 +70,7 @@ window_rqa <- function(x, window = 50L, step = NULL) {
       sy <- .subset_series(pp$py, idx)
       s <- x$settings
       s$scale <- .distance_scale(sx, sy, s$rescale, s$metric)
+      s$radius <- x$settings$radii[u]
       m <- .rqa_core(sx, sy, s)$metrics
       cbind(
         data.frame(

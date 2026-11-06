@@ -1,3 +1,11 @@
+# DynRQA 0.1.2
+
+* Choosing settings:
+  - `estimate_delay()` and `mutual_information()`: average mutual information, delay at the first minimum (Fraser & Swinney 1986).
+  - `estimate_embedding()` and `cao_statistics()`: Cao's (1997) method, maximum norm.
+  - `choose_radius()` and the `target_rr =` argument of every verb that takes a radius: a fixed recurrence rate (Kraemer et al. 2018).
+* `joint_rqa()`: joint recurrence plots with a radius per variable (Romano et al. 2004).
+
 # DynRQA 0.1.1
 
 * First version.

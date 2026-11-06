@@ -120,6 +120,7 @@ surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
       pp <- .prepare_pairs(list(rr), x$settings)[[1L]]
       s <- x$settings
       s$scale <- .distance_scale(pp$px, pp$py, s$rescale, s$metric)
+      s$radius <- x$settings$radii[u]
       .rqa_core(pp$px, pp$py, s)$metrics
     }))
     observed <- unlist(x$metrics[u, .rqa_measures])
@@ -263,8 +264,10 @@ surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
 # time, so it is sequential by nature: the walk is a bounded `repeat` loop,
 # the one justified exception to the no-loop rule in this file.
 .last_exit_tree <- function(exits, others, last, max_steps = 1e7) {
-  state <- list(in_tree = seq_along(exits) == last,
-                nxt = integer(length(exits)), steps = 0)
+  state <- list(
+    in_tree = seq_along(exits) == last,
+    nxt = integer(length(exits)), steps = 0
+  )
   state <- Reduce(\(st, v) {
     u <- v
     repeat {

@@ -16,6 +16,7 @@ md_rqa(
   time_threshold = 900,
   type = c("auto", "categorical", "continuous"),
   radius = NULL,
+  target_rr = NULL,
   embed = 1L,
   delay = 1L,
   normalize = c("none", "unit", "zscore"),
@@ -62,6 +63,10 @@ units, by group when the data have one).}
 \item{radius}{Recurrence threshold for continuous data: two points recur
 when their distance is at most `radius`. Leave `NULL` for categorical
 data.}
+
+\item{target_rr}{Continuous data, instead of `radius`: a recurrence rate
+in percent. Each unit gets the smallest radius that reaches it (see
+[choose_radius()]); the radius used is reported in a `radius` column.}
 
 \item{embed, delay}{Embedding dimension and delay of the time-delay
 embedding. With `embed > 1`, a categorical point is the run of `embed`
