@@ -207,9 +207,9 @@
   )
   at <- breaks %||% (top * seq_len(6L) / 7)
   .check(
-    is.numeric(at) && length(at) >= 1L && !anyNA(at) && all(at > 0) &&
-      !is.unsorted(at, strictly = TRUE),
-    "With scale = \"linear\", `breaks` are increasing positive values."
+    is.numeric(at) && length(at) >= 1L && all(is.finite(at)) &&
+      all(at > 0) && !is.unsorted(at, strictly = TRUE),
+    "With scale = \"linear\", `breaks` are increasing finite positive values."
   )
   list(at = at, labels = .fmt_num(at, digits), title = "value")
 }
@@ -292,10 +292,11 @@
 # Line-length distribution: diagonal (solid, circles) and vertical (dashed,
 # triangles), each labelled at its last point; the minimum lengths dotted.
 .plot_line_lengths <- function(lines, min_diag, min_vert, main) {
-  pooled <- stats::aggregate(count ~ type + length, data = lines, FUN = sum)
-  .check(nrow(pooled) > 0L, "There are no lines to draw.",
+  # checked before aggregate(), which fails on zero rows with a base error
+  .check(!is.null(lines) && nrow(lines) > 0L, "There are no lines to draw.",
     class = "dynrqa_nothing_to_plot"
   )
+  pooled <- stats::aggregate(count ~ type + length, data = lines, FUN = sum)
   types <- intersect(c("diagonal", "vertical"), unique(pooled$type))
   style <- list(
     diagonal = list(col = .okabe_ito[5], lty = 1, pch = 16),
@@ -366,8 +367,10 @@
 # Heatmap with the value printed in every cell (diverging scale, white at 0).
 .plot_heatmap <- function(w, main, xlab, ylab, digits) {
   n <- nrow(w)
-  lim <- max(abs(w), na.rm = TRUE)
-  lim <- if (lim > 0) lim else 1
+  # Undefined edges (NA weights) are left blank; an all-undefined team gets
+  # a unit scale instead of max() of an empty set.
+  finite_w <- abs(w[is.finite(w)])
+  lim <- if (length(finite_w) && max(finite_w) > 0) max(finite_w) else 1
   ramp <- grDevices::colorRampPalette(c("#D33F6A", "white", "#4A6FE3"))(101)
   old <- graphics::par(mar = c(5, 6, 3, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
@@ -463,18 +466,20 @@
 
 # Null distribution with the observed value marked and labelled.
 .plot_null <- function(null, observed, main, xlab, p, digits) {
-  null <- null[!is.na(null)]
+  null <- null[is.finite(null)]
   .check(length(null) > 0L, "No surrogate defines this measure.",
+    class = "dynrqa_nothing_to_plot"
+  )
+  .check(length(observed) == 1L && is.finite(observed),
+    "The observed value of this measure is not defined: nothing to mark.",
     class = "dynrqa_nothing_to_plot"
   )
   old <- graphics::par(mar = c(4.5, 4.5, 3, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
-  span <- range(c(null, observed), na.rm = TRUE)
-  breaks <- if (diff(span) > 0) {
-    seq(span[1L], span[2L], length.out = 31L)
-  } else {
-    10L
-  }
+  span <- range(c(null, observed))
+  # at floating-point extremes the 31 breaks can collapse into fewer
+  breaks <- unique(seq(span[1L], span[2L], length.out = 31L))
+  if (length(breaks) < 2L) breaks <- 10L
   graphics::hist(null,
     breaks = breaks, col = "#56B4E9", border = "white",
     main = main, xlab = xlab, las = 1, xlim = span
@@ -527,12 +532,19 @@
 # delay or embedding dimension), labelled directly.
 .plot_curve_with_mark <- function(at, value, mark, xlab, ylab, main,
                                   mark_label, digits) {
+  keep <- is.finite(at) & is.finite(value)
+  .check(any(keep),
+    sprintf("%s is not defined anywhere: nothing to draw.", ylab),
+    class = "dynrqa_nothing_to_plot"
+  )
+  at <- at[keep]
+  value <- value[keep]
   old <- graphics::par(mar = c(4.5, 4.5, 3, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
   graphics::plot(at, value, type = "b", pch = 16, col = .okabe_ito[5],
                  xlab = xlab, ylab = ylab, main = main, las = 1)
-  if (!is.na(mark)) {
-    y <- value[match(mark, at)]
+  y <- if (isTRUE(is.finite(mark))) value[match(mark, at)] else NA_real_
+  if (isTRUE(is.finite(y))) {
     graphics::points(mark, y, pch = 1, cex = 2.2, col = .okabe_ito[6], lwd = 2)
     graphics::text(mark, y, pos = 3, col = .okabe_ito[6], cex = 0.85,
                    labels = sprintf("%s %d (%s)", mark_label, mark,

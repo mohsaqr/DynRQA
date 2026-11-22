@@ -88,14 +88,19 @@ given. Varying \code{target_rr} determines the radius of each unit for each
 recurrence rate given. When neither is varied, a result fitted with
 \code{target_rr} has the radius of each unit determined again in every
 setting, and a result fitted with \code{radius} keeps that radius. For a
-joint result, a value of \code{radius} applies to every variable.
+joint result, a value of \code{radius} applies to every variable, and with a
+target the radius of each variable is determined again whenever the
+Theiler window changes. Each row equals a fresh fit with its settings.
 }
 \section{Conditions}{
 
 \describe{
 \item{\code{dynrqa_bad_input}}{\code{x} is not an RQA result, no setting is
-given, the radius and the target recurrence rate are both given, or
-either is given for categorical data.}
+given, the radius and the target recurrence rate are both given,
+either is given for categorical data, or a grid vector holds a value
+that is not valid for its setting (e.g. \code{embed = 1.9}, a negative
+\code{theiler}, a missing value). Every value is checked before the grid
+is built.}
 \item{\code{dynrqa_too_short}}{A sequence is too short for an embedding
 in the grid.}
 }

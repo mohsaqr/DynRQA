@@ -33,7 +33,8 @@
 #'       the first sequence.}
 #'     \item{`points`}{integer: its recurrent points.}
 #'     \item{`share`}{numeric: `points` as a percentage of the recurrent
-#'       points of the unit.}
+#'       points of the unit. It is `NA` when the unit has no recurrent
+#'       point.}
 #'     \item{`DET`, `LAM`}{numeric: the percentage of the recurrent points
 #'       of the state on diagonal and on vertical lines. They are `NA` for
 #'       a state without a recurrent point.}
@@ -43,7 +44,8 @@
 #'
 #' @section Conditions:
 #' \describe{
-#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, or is
+#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, is a
+#'     [joint_rqa()] result, which has no single state per position, or is
 #'     not an RQA result.}
 #' }
 #'
@@ -61,7 +63,7 @@
 #' state_recurrence(fit)
 #' @export
 state_recurrence <- function(x, digits = 2L) {
-  .check_categorical(x)
+  .check_state_fit(x, "state_recurrence")
   rows <- lapply(seq_along(x$pairs), \(u) {
     pp <- x$pairs[[u]]
     tab <- .state_split(pp$px, pp$py, x$settings)
@@ -112,7 +114,7 @@ state_recurrence <- function(x, digits = 2L) {
     state = px$states,
     occurrences = tabulate(px$id, k),
     points = as.integer(points),
-    share = 100 * points / sum(points),
+    share = if (sum(points) > 0) 100 * points / sum(points) else NA_real_,
     DET = ifelse(points > 0, 100 * det_points / points, NA_real_),
     LAM = ifelse(points > 0, 100 * lam_points / points, NA_real_),
     TT = ifelse(n_vlines > 0, lam_points / n_vlines, NA_real_),
@@ -160,8 +162,9 @@ state_recurrence <- function(x, digits = 2L) {
 #'
 #' @section Conditions:
 #' \describe{
-#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, or a
-#'     cross-recurrence result. A state recurs within one sequence.}
+#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, a
+#'     cross-recurrence result (a state recurs within one sequence), or a
+#'     [joint_rqa()] result, which has no single state per position.}
 #' }
 #'
 #' @references
@@ -183,7 +186,7 @@ state_recurrence <- function(x, digits = 2L) {
 #' recurrence_times(fit)
 #' @export
 recurrence_times <- function(x, digits = 2L) {
-  .check_categorical(x)
+  .check_state_fit(x, "recurrence_times")
   .check(x$kind != "cross",
     paste(
       "recurrence_times() needs an rqa() or md_rqa() result:",
@@ -193,25 +196,56 @@ recurrence_times <- function(x, digits = 2L) {
   )
   rows <- lapply(seq_along(x$pairs), \(u) {
     px <- x$pairs[[u]]$px
-    k <- length(px$states)
-    stats <- do.call(rbind, lapply(seq_len(k), \(s) {
-      gaps <- diff(which(px$id == s))
-      has <- length(gaps) > 0L
-      data.frame(
-        occurrences = sum(px$id == s, na.rm = TRUE), returns = length(gaps),
-        mean = if (has) mean(gaps) else NA_real_,
-        median = if (has) stats::median(gaps) else NA_real_,
-        sd = if (length(gaps) > 1L) stats::sd(gaps) else NA_real_,
-        min = if (has) as.integer(min(gaps)) else NA_integer_,
-        max = if (has) as.integer(max(gaps)) else NA_integer_
-      )
-    }))
-    cbind(x$units[rep.int(u, length(px$states)), , drop = FALSE],
-      state = px$states, stats,
-      row.names = NULL
+    stats <- .return_stats(px$id, length(px$states))
+    cbind(x$units[rep.int(u, nrow(stats)), , drop = FALSE],
+      state = as.character(px$states), stats,
+      row.names = NULL, stringsAsFactors = FALSE
     )
   })
-  .tidy_table(do.call(rbind, rows), digits)
+  # zero units, or units without a state: the same typed columns, no row
+  empty <- cbind(x$units[0L, , drop = FALSE],
+    state = character(0), .return_stats(integer(0), 0L),
+    row.names = NULL, stringsAsFactors = FALSE
+  )
+  .tidy_table(do.call(rbind, c(list(empty), rows)), digits)
+}
+
+# Return-time statistics of states 1..k in the integer state codes `id`
+# (NA = missing position). One typed row per state, also when k is 0.
+.return_stats <- function(id, k) {
+  gaps <- lapply(seq_len(k), \(s) diff(which(id == s)))
+  n_gaps <- vapply(gaps, length, integer(1))
+  num <- \(f, need = 1L) vapply(seq_len(k), \(s) {
+    if (n_gaps[s] >= need) as.numeric(f(gaps[[s]])) else NA_real_
+  }, numeric(1))
+  int <- \(f) vapply(seq_len(k), \(s) {
+    if (n_gaps[s] > 0L) as.integer(f(gaps[[s]])) else NA_integer_
+  }, integer(1))
+  data.frame(
+    occurrences = tabulate(id[!is.na(id)], k),
+    returns = n_gaps,
+    mean = num(mean),
+    median = num(stats::median),
+    sd = num(stats::sd, need = 2L),
+    min = int(min),
+    max = int(max)
+  )
+}
+
+# State-only verbs need one state per position: a joint fit has one
+# state per variable and no pooled state identity.
+.check_state_fit <- function(x, verb) {
+  .check_categorical(x)
+  .check(!identical(x$kind, "joint"),
+    sprintf(
+      paste(
+        "%s() needs a result with one state per position: a joint_rqa()",
+        "fit has one state per variable."
+      ),
+      verb
+    ),
+    class = "dynrqa_bad_input"
+  )
 }
 
 .check_categorical <- function(x) {

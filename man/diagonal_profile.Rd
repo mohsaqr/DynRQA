@@ -125,12 +125,14 @@ pair, with the columns
 \item{\code{unit}}{character: the label of the pair.}
 \item{\code{team}, \code{group}}{character: present only when given.}
 \item{\code{x}, \code{y}}{character: the labels of the two sequences.}
-\item{\code{peak_lag}}{integer: the lag with the largest excess.}
+\item{\code{peak_lag}}{integer: the lag with the largest excess. It is
+\code{NA}, with \code{peak_excess}, when no lag has overlap.}
 \item{\code{peak_excess}}{numeric: the excess recurrence at that lag, in
 percentage points.}
 \item{\code{leader}}{character: the sequence that leads at the peak.
 This is \code{x} for a positive lag and \code{y} for a negative one. It is
-\code{"none"} when the peak is at lag 0 or has no excess.}
+\code{"none"} when the peak is at lag 0, has no excess or is
+undefined.}
 \item{\code{surrogates}}{integer: the number of surrogates used. This
 column and the next two are present only when the test is run.}
 \item{\code{p}}{numeric: the p-value of the peak.}
@@ -138,8 +140,9 @@ column and the next two are present only when the test is run.}
 method of Benjamini and Hochberg (1995).}
 }
 
-\code{\link[=lag_recurrence]{lag_recurrence()}} returns the full profile. \code{print()} returns \code{x}
-invisibly. \code{plot()} draws the profile of one pair with its chance
+\code{\link[=lag_recurrence]{lag_recurrence()}} returns the full profile. \code{print()} reports the
+number of surrogates actually used, which is below \code{iter} when fewer
+are admissible, and returns \code{x} invisibly. \code{plot()} draws the profile of one pair with its chance
 level and peak. It returns \code{NULL} invisibly.
 }
 \description{

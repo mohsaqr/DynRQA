@@ -30,10 +30,11 @@ compare_rqa(
 \code{dynrqa_comparison} result.}
 
 \item{group}{Name of the unit column that defines the groups. Default
-\code{"group"}.}
+\code{"group"}. It cannot be \code{unit} or a measure.}
 
 \item{measures}{Names of the measures to compare, from the thirteen of
-\code{\link[=rqa]{rqa()}}. Default \code{RR}, \code{DET}, \code{L}, \code{ENTR}, \code{LAM} and \code{TT}.}
+\code{\link[=rqa]{rqa()}}; at least one, each named once. Default \code{RR}, \code{DET}, \code{L},
+\code{ENTR}, \code{LAM} and \code{TT}.}
 
 \item{iter}{Number of bootstrap resamples and maximum number of
 relabellings; a positive integer. Default 1000.}
@@ -41,8 +42,9 @@ relabellings; a positive integer. Default 1000.}
 \item{ci}{Confidence level of the intervals; between 0 and 1. Default
 0.95.}
 
-\item{block}{Resampling unit: \code{"auto"} (default), \code{"actor"} or
-\code{"none"}. See \emph{Confidence intervals}.}
+\item{block}{Resampling unit: \code{"auto"} (default), \code{"actor"}, \code{"none"}
+or the name of a unit column, such as \code{"team"}. See \emph{Confidence
+intervals}.}
 
 \item{seed}{Optional. Seed for the resamples and relabellings; a single
 number. The random number state of the caller is restored afterwards.}
@@ -68,6 +70,9 @@ measure and pair of groups, with the columns
 alphabetical order.}
 \item{\code{n_a}, \code{n_b}}{integer: the units of each group in which the
 measure is defined.}
+\item{\code{n_blocks_a}, \code{n_blocks_b}}{integer: the independent blocks
+among those units. \code{NA} when pairs share participants and no
+block column is named.}
 \item{\code{mean_a}, \code{mean_b}}{numeric: the group means.}
 \item{\code{difference}}{numeric: the mean of group a minus the mean of
 group b.}
@@ -125,8 +130,12 @@ blocks are drawn with replacement within each group. With
 \code{block = "auto"}, a block is an actor with all of its units when an
 actor has several units, and a single unit otherwise. With \code{"actor"}, a
 block is always an actor, which requires units with an \code{actor} column.
-With \code{"none"}, a block is always a single unit. When actors are blocks,
-the group is required to be constant within an actor. The percentile
+With \code{"none"}, a block is always a single unit. \code{block} can also name a
+unit column, such as \code{"team"}, whose values are then the blocks. The
+group is required to be constant within a block. The columns
+\code{n_blocks_a} and \code{n_blocks_b} report the independent blocks, and the
+interval and the test need at least two blocks in each group: two units
+of one block count once. The percentile
 interval follows the \code{boot.ci()} function of the boot package (Davison
 & Hinkley 1997).
 
@@ -138,6 +147,20 @@ It is \code{NA} when it cannot be computed. This occurs when every bootstrap
 replicate lies on one side of the estimate, when the data do not vary,
 or when leaving one block out leaves a group too small for the
 statistic. Hedges' g requires two units per group.
+}
+
+\section{Pairs that share a participant}{
+
+The pairs of a \code{\link[=cross_rqa]{cross_rqa()}} result are not independent when they share
+a participant, as the pairs within a team do. Under \code{block = "auto"} or
+\code{"none"} the independent unit is then unknown, so that the comparison
+gives the means, the difference and Hedges' g, but no interval and no
+test: \code{ci_lower}, \code{ci_upper}, \code{g_lower}, \code{g_upper}, \code{effect_size}, \code{p},
+\code{p_adjusted}, \code{n_blocks_a} and \code{n_blocks_b} are \code{NA}, with a warning of
+class \code{dynrqa_dependent_units}. Naming a unit column in \code{block}, such as
+\code{block = "team"}, tests at the level of its blocks. The column is taken
+as the caller's statement of the independent unit: its blocks should
+hold every pair of a participant.
 }
 
 \section{Permutation test}{
@@ -155,12 +178,14 @@ rows of the table by the method of Benjamini and Hochberg (1995).
 
 \describe{
 \item{\code{dynrqa_missing_column}}{The units have no column of the name
-given in \code{group}. This is the case for a result fitted without
-groups.}
+given in \code{group} or \code{block}, or the result lacks one of the measures.
+The first is the case for a result fitted without groups.}
 \item{\code{dynrqa_no_pairs}}{That column has fewer than two groups.}
-\item{\code{dynrqa_bad_grouping}}{The group changes within an actor whose
-units are resampled as a block.}
-\item{\code{dynrqa_bad_input}}{Any other invalid argument.}
+\item{\code{dynrqa_bad_grouping}}{The group changes within a block.}
+\item{\code{dynrqa_bad_input}}{Any other invalid argument, including an
+empty or repeated \code{measures}.}
+\item{\code{dynrqa_dependent_units}}{This warning reports that pairs share
+participants and that no interval or test is given.}
 \item{\code{dynrqa_no_interval}}{This warning reports how many of the
 bias-corrected intervals could not be computed.}
 }

@@ -158,7 +158,10 @@
     "`team` needs `actor`: a team is a set of actors."
   )
 
-  tsec <- if (!is.null(time)) .time_seconds(data[[time]]) else NULL
+  # Every event needs a finite timestamp: a missing or infinite one cannot be
+  # placed in time, and gap splitting would lose its row. It is rejected here,
+  # before ordering or splitting, so no observed event is ever dropped.
+  tsec <- if (!is.null(time)) .time_seconds(data[[time]], time) else NULL
   ordkey <- if (!is.null(order)) {
     data[[order]]
   } else if (!is.null(tsec)) {
@@ -168,9 +171,16 @@
   }
 
   key_cols <- c(actor, session)
-  # Sequences keep the order in which they first appear in the data.
+  # Sequences keep the order in which they first appear in the data. The key
+  # joins integer codes, one per distinct value of each column (NA is a value
+  # of its own), so no text in the data can make two sequences look alike:
+  # neither a separator inside an id nor the text "NA" beside a missing id.
   key <- if (length(key_cols) > 0L) {
-    do.call(paste, c(unname(lapply(data[key_cols], as.character)), sep = "\r"))
+    codes <- lapply(data[key_cols], \(v) {
+      v <- as.character(v)
+      match(v, unique(v))
+    })
+    do.call(paste, c(unname(codes), sep = "-"))
   } else {
     rep("1", nrow(data))
   }
@@ -210,6 +220,8 @@
 
   label_cols <- c("actor", "session", if (grouped$split) "group")
   label_parts <- units[intersect(label_cols, names(units))]
+  # A missing id is shown as <NA> in the label, apart from the text "NA".
+  label_parts[] <- lapply(label_parts, \(v) ifelse(is.na(v), "<NA>", v))
   unit <- if (ncol(label_parts) > 0L) {
     do.call(paste, c(label_parts, sep = " / "))
   } else {
@@ -323,7 +335,23 @@
 
 # A sequence-level attribute (group, team) must be constant within each
 # recovered sequence; otherwise a sequence would belong to two groups.
+# A team must also be known: pairs are formed within teams, and a sequence
+# with a missing team would belong to none, so its pairs would vanish. A
+# missing `group` stays a label of its own (NA) and the sequence is kept.
 .constant_within <- function(data, col, rows, arg) {
+  if (identical(arg, "team")) {
+    no_team <- which(is.na(data[[col]]))
+    .check(length(no_team) == 0L,
+      sprintf(
+        paste0(
+          "`team` column %s is missing in %d row(s) (%s). Every actor ",
+          "needs a team: give these rows a team value."
+        ),
+        sQuote(col, FALSE), length(no_team), .row_list(no_team)
+      ),
+      class = "dynrqa_bad_grouping"
+    )
+  }
   vals <- lapply(rows, \(ix) unique(as.character(data[[col]][ix])))
   bad <- vapply(vals, length, integer(1)) != 1L
   .check(!any(bad),
@@ -339,7 +367,35 @@
   vapply(vals, `[`, character(1), 1L)
 }
 
-.time_seconds <- function(v) {
+# Row numbers for a message: the first five, then "...".
+.row_list <- function(rows) {
+  paste0(
+    "row", if (length(rows) > 1L) "s" else "", " ",
+    paste(utils::head(rows, 5L), collapse = ", "),
+    if (length(rows) > 5L) ", ..." else ""
+  )
+}
+
+# Timestamps in seconds. Every value must be finite: a missing or infinite
+# timestamp is a classed error naming the column and the rows.
+.time_seconds <- function(v, col = "time") {
+  tsec <- .time_values(v)
+  bad <- which(!is.finite(tsec))
+  .check(length(bad) == 0L,
+    sprintf(
+      paste0(
+        "`time` column %s has %d missing or infinite value(s) (%s). ",
+        "Every event needs a finite timestamp: fill or remove these ",
+        "rows before the call."
+      ),
+      sQuote(col, FALSE), length(bad), .row_list(bad)
+    ),
+    class = "dynrqa_bad_time"
+  )
+  tsec
+}
+
+.time_values <- function(v) {
   if (inherits(v, "POSIXt")) {
     return(as.numeric(as.POSIXct(v)))
   }

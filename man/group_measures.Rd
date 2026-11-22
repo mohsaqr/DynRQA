@@ -22,10 +22,11 @@ group_measures(
 
 \item{group}{Name of the unit column to summarize by. Default
 \code{"group"}. The columns \code{actor}, \code{session} and \code{team} can also be used
-when the units have them.}
+when the units have them. It cannot be \code{unit} or a measure.}
 
 \item{measures}{Names of the measures to summarize, from the thirteen of
-\code{\link[=rqa]{rqa()}}. Default \code{RR}, \code{DET}, \code{L}, \code{ENTR}, \code{LAM} and \code{TT}.}
+\code{\link[=rqa]{rqa()}}; at least one, each named once. Default \code{RR}, \code{DET}, \code{L},
+\code{ENTR}, \code{LAM} and \code{TT}.}
 
 \item{iter}{Number of bootstrap resamples; a positive integer. Default
 1000.}
@@ -33,8 +34,8 @@ when the units have them.}
 \item{ci}{Confidence level of the interval; between 0 and 1. Default
 0.95.}
 
-\item{block}{Resampling unit: \code{"auto"} (default), \code{"actor"} or
-\code{"none"}. See \emph{Details}.}
+\item{block}{Resampling unit: \code{"auto"} (default), \code{"actor"}, \code{"none"}
+or the name of a unit column, such as \code{"team"}. See \emph{Details}.}
 
 \item{seed}{Optional. Seed for the resamples; a single number. The
 random number state of the caller is restored afterwards.}
@@ -80,7 +81,9 @@ measure, and \code{n} reports the units used. The interval resamples
 independent blocks. With \code{block = "auto"}, a block is a whole actor
 when an actor contributes several units, and a single unit otherwise.
 With \code{"actor"}, a block is always an actor, which requires units with
-an \code{actor} column. With \code{"none"}, every unit is its own block. The
+an \code{actor} column. With \code{"none"}, every unit is its own block. \code{block}
+can also name a unit column, such as \code{"team"}, whose values are then
+the blocks. The
 percentile interval follows the \code{boot.ci()} function of the boot
 package (Davison & Hinkley 1997).
 
@@ -106,8 +109,10 @@ descriptive.
 
 \describe{
 \item{\code{dynrqa_missing_column}}{The units have no column of the name
-given in \code{group}, or the result lacks one of the measures.}
-\item{\code{dynrqa_bad_input}}{Any other invalid argument.}
+given in \code{group} or \code{block}, or the result lacks one of the
+measures.}
+\item{\code{dynrqa_bad_input}}{Any other invalid argument, including an
+empty or repeated \code{measures}.}
 \item{\code{dynrqa_no_interval}}{This warning reports how many of the
 bias-corrected intervals could not be computed. This happens when
 the values do not vary or every bootstrap mean lies on one side of

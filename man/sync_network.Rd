@@ -120,7 +120,10 @@ columns
 who follows.}
 \item{\code{weight}}{numeric: the excess recurrence at the best lag, in
 percentage points.}
-\item{\code{lag}}{integer: that lag, from 1 to \code{max_lag}.}
+\item{\code{lag}}{integer: that lag, from 1 to \code{max_lag}. When no lag
+has overlap, as for a follower with one position, the peak is
+undefined: \code{weight}, \code{lag} and \code{recurrence} are \code{NA} and the edge
+has no test.}
 \item{\code{recurrence}, \code{chance}}{numeric: the recurrence at that lag
 and the recurrence rate of the whole plot, in percent.}
 \item{\code{surrogates}}{integer: the number of surrogates used. All
@@ -131,10 +134,13 @@ adjustment within the team.}
 }
 The table of nodes has one row per member: \code{team} when given,
 \code{member}, \code{n} (the number of points of the series) and \code{RR} (the
-recurrence rate of the member's own sequence, in percent).
+recurrence rate of the member's own sequence, in percent). \code{RR} is
+the \code{chance} of the member's self-loop, so with \code{target_rr} it uses
+the same calibrated radius.
 
-\code{\link[=team_network]{team_network()}} returns the network of one team. \code{print()} returns
-\code{x} invisibly. \code{plot()} draws one team and returns \code{NULL} invisibly.
+\code{\link[=team_network]{team_network()}} returns the network of one team. \code{print()} reports
+the number of surrogates actually used, which is below \code{iter} when
+fewer are admissible, and returns \code{x} invisibly. \code{plot()} draws one team and returns \code{NULL} invisibly.
 }
 \description{
 A synchrony network describes who follows whom in a team. Lagged

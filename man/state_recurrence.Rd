@@ -21,7 +21,8 @@ state occurs. For cross-recurrence results these are positions of
 the first sequence.}
 \item{\code{points}}{integer: its recurrent points.}
 \item{\code{share}}{numeric: \code{points} as a percentage of the recurrent
-points of the unit.}
+points of the unit. It is \code{NA} when the unit has no recurrent
+point.}
 \item{\code{DET}, \code{LAM}}{numeric: the percentage of the recurrent points
 of the state on diagonal and on vertical lines. They are \code{NA} for
 a state without a recurrent point.}
@@ -53,7 +54,8 @@ minimum line lengths and the Theiler window are those of the fit.
 \section{Conditions}{
 
 \describe{
-\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, or is
+\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, is a
+\code{\link[=joint_rqa]{joint_rqa()}} result, which has no single state per position, or is
 not an RQA result.}
 }
 }

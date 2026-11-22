@@ -67,20 +67,50 @@
     } else {
       stats::sd(v, na.rm = TRUE)
     }
-    .check(is.finite(spread) && spread > 0,
-      sprintf(
-        "Sequence %s is constant, so normalize = \"%s\" is undefined.",
-        sQuote(label, FALSE), normalize
-      ),
-      class = "dynrqa_constant_series"
-    )
-    if (normalize == "unit") {
-      (v - min(v, na.rm = TRUE)) / spread
-    } else {
-      (v - mean(v, na.rm = TRUE)) / spread
+    if (is.finite(spread) && spread > 0) {
+      return(if (normalize == "unit") {
+        (v - min(v, na.rm = TRUE)) / spread
+      } else {
+        (v - mean(v, na.rm = TRUE)) / spread
+      })
     }
+    .normalize_extreme(v, normalize, label)
   })
   matrix(unlist(cols), nrow = nrow(m))
+}
+
+# Normalisation of a column whose spread over- or underflows in the direct
+# formula: the range of opposite-signed extremes (-1e308, 1e308) is Inf,
+# and the variance of tiny values (0, 1e-200) is 0. Both normalisations are
+# invariant to the scale of the data, so the column is divided by its
+# largest absolute value first. A column with one observed value is
+# constant and stays an error.
+.normalize_extreme <- function(v, normalize, label) {
+  observed <- v[!is.na(v)]
+  .check(length(unique(observed)) > 1L,
+    sprintf(
+      "Sequence %s is constant, so normalize = \"%s\" is undefined.",
+      sQuote(label, FALSE), normalize
+    ),
+    class = "dynrqa_constant_series"
+  )
+  scaled <- v / max(abs(observed))
+  spread <- if (normalize == "unit") {
+    diff(range(scaled, na.rm = TRUE))
+  } else {
+    stats::sd(scaled, na.rm = TRUE)
+  }
+  .check(is.finite(spread) && spread > 0,
+    sprintf(
+      "Sequence %s has infinite values, so normalize = \"%s\" is undefined.",
+      sQuote(label, FALSE), normalize
+    )
+  )
+  if (normalize == "unit") {
+    (scaled - min(scaled, na.rm = TRUE)) / spread
+  } else {
+    (scaled - mean(scaled, na.rm = TRUE)) / spread
+  }
 }
 
 # Prepare a set of sequences that will be compared with each other.
@@ -143,13 +173,42 @@
 
 # ---- comparisons -------------------------------------------------------------
 
+# Distance between the rows of `a` and `b`. Squaring a difference below
+# about 1e-154 underflows to 0 and one above about 1e154 overflows to Inf,
+# so the plain Euclidean sum of squares would report 0 or Inf for values
+# that are well apart and representable. Such rows are divided by their
+# largest absolute difference before the sum and multiplied back after it
+# (a scaled norm, as in LAPACK's dnrm2). Other rows use the plain formula,
+# so ordinary data give the same bits as before. A difference that itself
+# overflows (values too far apart to subtract) stays Inf; NA stays NA.
+.norm_safe_low <- 1e-150
+.norm_safe_high <- 1e150
+
 .row_dist <- function(a, b, metric) {
   d <- a - b
-  switch(metric,
-    euclidean = sqrt(rowSums(d * d)),
-    manhattan = rowSums(abs(d)),
-    maximum = do.call(pmax, lapply(seq_len(ncol(d)), \(k) abs(d[, k])))
-  )
+  if (metric == "maximum") {
+    return(.row_max_abs(d))
+  }
+  out <- if (metric == "euclidean") rowSums(d * d) else rowSums(abs(d))
+  big <- .row_max_abs(d)
+  rescue <- which(is.finite(big) & big > 0 & (
+    big > .norm_safe_high | (metric == "euclidean" & big < .norm_safe_low)
+  ))
+  if (metric == "euclidean") out <- sqrt(out)
+  if (length(rescue) > 0L) {
+    s <- big[rescue]
+    u <- d[rescue, , drop = FALSE] / s
+    out[rescue] <- s * if (metric == "euclidean") {
+      sqrt(rowSums(u * u))
+    } else {
+      rowSums(abs(u))
+    }
+  }
+  out
+}
+
+.row_max_abs <- function(d) {
+  do.call(pmax, lapply(seq_len(ncol(d)), \(k) abs(d[, k])))
 }
 
 # Recurrence of the index pairs (x[jx], y[iy]); NA compares as FALSE.
@@ -207,16 +266,35 @@
     return(1)
   }
   ks <- seq.int(-(px$n - 1L), py$n - 1L)
+  # Per diagonal: the sum of the distances, their number, their maximum,
+  # and their sum divided by that maximum. The last one rescues the mean
+  # when the plain sum of finite distances overflows.
   parts <- vapply(ks, \(k) {
     j <- .diag_index(k, px$n, py$n)
     d <- .row_dist(px$v[j, , drop = FALSE], py$v[j + k, , drop = FALSE], metric)
-    c(sum(d, na.rm = TRUE), sum(!is.na(d)), max(c(-Inf, d), na.rm = TRUE))
-  }, numeric(3))
-  scale <- if (rescale == "mean") {
-    sum(parts[1L, ]) / sum(parts[2L, ])
+    d <- d[!is.na(d)]
+    top <- max(c(-Inf, d))
+    rel <- if (is.finite(top) && top > 0) sum(d / top) else 0
+    c(sum(d), length(d), top, rel)
+  }, numeric(4))
+  top <- max(parts[3L, ])
+  n_obs <- sum(parts[2L, ])
+  scale <- if (rescale == "max") {
+    top
+  } else if (is.finite(sum(parts[1L, ])) || !is.finite(top)) {
+    sum(parts[1L, ]) / n_obs
   } else {
-    max(parts[3L, ])
+    # (top_k / top) * rel_k <= the number of cells on diagonal k, so the
+    # sum stays finite; divide by the count before multiplying back
+    keep <- parts[3L, ] > 0
+    top * (sum(parts[3L, keep] / top * parts[4L, keep]) / n_obs)
   }
+  .check(!is.infinite(scale),
+    paste(
+      "A distance is infinite (values too far apart to subtract),",
+      "so `rescale` is undefined."
+    )
+  )
   .check(is.finite(scale) && scale > 0,
     "All distances are zero, so `rescale` is undefined.",
     class = "dynrqa_constant_series"
@@ -241,9 +319,10 @@
   diag_parts <- lapply(ks, \(k) {
     j <- .diag_index(k, n_x, n_y)
     r <- .rec_idx(px, py, j, j + k, settings)
-    list(n = sum(r), runs = .runs_true(r))
+    list(n = as.numeric(sum(r)), runs = .runs_true(r))
   })
-  n_rec <- as.integer(sum(vapply(diag_parts, `[[`, integer(1), "n")))
+  # a double: the number of recurrent cells can exceed the integer range
+  n_rec <- sum(vapply(diag_parts, `[[`, numeric(1), "n"))
   diag_runs <- unlist(lapply(diag_parts, `[[`, "runs"), use.names = FALSE)
 
   rows_y <- seq_len(n_y)
@@ -294,7 +373,7 @@
   pv <- pv[pv > 0L] / length(vl)
   # as doubles: the number of cells can exceed the integer range
   rr <- 100 * n_rec / (as.numeric(n_x) * as.numeric(n_y))
-  det <- if (has_rec) 100 * sum(dl) / n_rec else NA_real_
+  det <- if (has_rec) 100 * sum(as.numeric(dl)) / n_rec else NA_real_
   c(
     RR = rr,
     DET = det,
@@ -303,7 +382,7 @@
     L = if (length(dl) > 0L) mean(dl) else NA_real_,
     ENTR = entr,
     rENTR = if (length(p) > 1L) entr / log(length(p)) else NA_real_,
-    LAM = if (has_rec) 100 * sum(vl) / n_rec else NA_real_,
+    LAM = if (has_rec) 100 * sum(as.numeric(vl)) / n_rec else NA_real_,
     TT = if (length(vl) > 0L) mean(vl) else NA_real_,
     maxV = if (length(vl) > 0L) max(vl) else NA_real_,
     # Webber & Zbilut (1994): DET / RR, both as percentages.
@@ -408,7 +487,7 @@
   s$scale <- .distance_scale(px, py, settings$rescale, settings$metric)
   if (!is.null(settings$target_rr) && px$kind == "continuous") {
     s$radius <- .radius_for_rr(
-      .all_distances(px, py, s), px$n * py$n,
+      .all_distances(px, py, s), as.numeric(px$n) * py$n,
       settings$target_rr
     )
   }

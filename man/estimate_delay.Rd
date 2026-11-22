@@ -125,16 +125,23 @@ have become largely independent. A curve that keeps falling up to
 \section{Average mutual information}{
 
 Continuous values are cut into \code{bins} bins of equal width over their
-range, and categorical states serve as their own bins. Let
-\eqn{p_{ij}} be the joint distribution of a value and the value \code{lag}
-steps later, and \eqn{p_i} its marginal. The AMI is
-\deqn{\sum_{i,j} p_{ij} \log p_{ij} - 2 \sum_i p_i \log p_i}{sum_ij p_ij
-  log p_ij - 2 sum_i p_i log p_i}
-with the natural logarithm. This is the stationary form, which the
-tseriesChaos and nonlinearTseries packages also use. The delay is the
-first lag at which the AMI stops decreasing, as in the \code{timeLag()}
-function of nonlinearTseries. Pairs of values with a missing value do
-not enter the distribution.
+range, and categorical states serve as their own bins. At each lag the
+pairs of a value and the value \code{lag} steps later are counted. Let
+\eqn{p_{ij}} be the joint distribution of these pairs, \eqn{p_i} the
+distribution of their first values and \eqn{q_j} that of their second
+values. The AMI is the empirical mutual information
+\deqn{\sum_{i,j} p_{ij} \log \frac{p_{ij}}{p_i q_j}}{sum_ij p_ij
+  log(p_ij / (p_i q_j))}
+with the natural logarithm (Fraser & Swinney 1986). It is never
+negative, and it is 0 when the values at one end of the pairs are all
+in one bin. The tseriesChaos and nonlinearTseries packages use one
+marginal for both ends (a stationary approximation); the two agree
+when the first and last \code{lag} values of the series have the same
+distribution, and differ slightly otherwise. The delay is the first lag
+at which the AMI stops decreasing, as in the \code{timeLag()} function of
+nonlinearTseries. A pair with a missing value is not an observation:
+the joint distribution and both marginals are computed from the same
+complete pairs.
 }
 
 \section{Autocorrelation}{

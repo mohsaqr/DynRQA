@@ -38,14 +38,14 @@
   if (px$kind == "categorical") {
     states <- max(c(px$id, py$id, 0L), na.rm = TRUE)
     shared <- sum(as.numeric(tabulate(px$id, states)) * tabulate(py$id, states))
-    return(100 * shared / (px$n * py$n))
+    return(100 * shared / (as.numeric(px$n) * py$n))
   }
   ks <- seq.int(-(px$n - 1L), py$n - 1L)
   hits <- vapply(ks, \(k) {
     j <- .diag_index(k, px$n, py$n)
     sum(.rec_idx(px, py, j, j + k, settings))
   }, integer(1))
-  100 * sum(hits) / (px$n * py$n)
+  100 * sum(as.numeric(hits)) / (as.numeric(px$n) * py$n)
 }
 
 # Surrogate orders of a series of length n, as an index matrix with one row
@@ -93,22 +93,61 @@
 }
 
 # Peak of a lag profile: largest excess; ties go to the smallest |lag|,
-# then to the negative lag (deterministic).
+# then to the negative lag (deterministic). Lags with no overlap (excess NA)
+# are never the peak. When no lag has overlap the peak is undefined:
+# lag NA and excess NA, so no lag is reported for a quantity that does not
+# exist.
 .peak <- function(lags, excess) {
-  o <- order(-excess, abs(lags), lags)
+  defined <- !is.na(excess)
+  if (!any(defined)) {
+    return(c(lag = NA_real_, excess = NA_real_))
+  }
+  o <- order(-excess, abs(lags), lags, na.last = NA)
   c(lag = lags[o[1L]], excess = excess[o[1L]])
 }
 
+# Null statistic of each surrogate: the largest excess over the lags with
+# overlap, one value per row of the iter x lags matrix `excess`. A row with
+# no defined lag gives NA rather than -Inf.
+.null_peaks <- function(excess) {
+  apply(excess, 1L, \(row) {
+    row <- row[!is.na(row)]
+    if (length(row) == 0L) NA_real_ else max(row)
+  })
+}
+
 # Returns c(p, surrogates): the Monte Carlo / exact p-value (b + 1) / (m + 1)
-# and the number m of surrogates actually used.
+# and the number m of surrogates actually used. An undefined observed peak
+# has no test (p NA, 0 surrogates). Only finite null draws are compared and
+# counted; a draw is undefined only when its plot has no overlap at any lag.
 .surrogate_p <- function(observed, null) {
-  if (is.null(null)) {
+  null <- null[is.finite(null)]
+  if (!is.finite(observed) || length(null) == 0L) {
     return(c(p = NA_real_, surrogates = 0))
   }
   tol <- sqrt(.Machine$double.eps)
   c(
     p = (sum(null >= observed - tol) + 1) / (length(null) + 1),
     surrogates = length(null)
+  )
+}
+
+# Text for the number of surrogates actually used, from the per-unit counts
+# (units without a test, count 0, are left out): "7 surrogates" or
+# "5 to 1000 surrogates". When fewer than `iter` were admissible the
+# requested budget is named as well.
+.surrogate_count_text <- function(used, iter) {
+  used <- used[used > 0L]
+  if (length(used) == 0L) {
+    return(sprintf("none admissible, iter = %d", iter))
+  }
+  lo <- min(used)
+  hi <- max(used)
+  sprintf(
+    "%s surrogate%s%s",
+    if (lo == hi) sprintf("%d", hi) else sprintf("%d to %d", lo, hi),
+    if (hi == 1L) "" else "s",
+    if (hi < iter) sprintf(" (all admissible; iter = %d)", iter) else ""
   )
 }
 
@@ -188,12 +227,14 @@
 #'     \item{`unit`}{character: the label of the pair.}
 #'     \item{`team`, `group`}{character: present only when given.}
 #'     \item{`x`, `y`}{character: the labels of the two sequences.}
-#'     \item{`peak_lag`}{integer: the lag with the largest excess.}
+#'     \item{`peak_lag`}{integer: the lag with the largest excess. It is
+#'       `NA`, with `peak_excess`, when no lag has overlap.}
 #'     \item{`peak_excess`}{numeric: the excess recurrence at that lag, in
 #'       percentage points.}
 #'     \item{`leader`}{character: the sequence that leads at the peak.
 #'       This is `x` for a positive lag and `y` for a negative one. It is
-#'       `"none"` when the peak is at lag 0 or has no excess.}
+#'       `"none"` when the peak is at lag 0, has no excess or is
+#'       undefined.}
 #'     \item{`surrogates`}{integer: the number of surrogates used. This
 #'       column and the next two are present only when the test is run.}
 #'     \item{`p`}{numeric: the p-value of the peak.}
@@ -201,8 +242,9 @@
 #'       method of Benjamini and Hochberg (1995).}
 #'   }
 #'
-#'   [lag_recurrence()] returns the full profile. `print()` returns `x`
-#'   invisibly. `plot()` draws the profile of one pair with its chance
+#'   [lag_recurrence()] returns the full profile. `print()` reports the
+#'   number of surrogates actually used, which is below `iter` when fewer
+#'   are admissible, and returns `x` invisibly. `plot()` draws the profile of one pair with its chance
 #'   level and peak. It returns `NULL` invisibly.
 #'
 #' @section Conditions:
@@ -298,10 +340,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
       null <- if (is.null(idx)) {
         NULL
       } else {
-        apply(.lag_rec_surrogate(p[[1L]], p[[2L]], lags, s, idx) - chance,
-          1L, max,
-          na.rm = TRUE
-        )
+        .null_peaks(.lag_rec_surrogate(p[[1L]], p[[2L]], lags, s, idx) - chance)
       }
       .surrogate_p(peak[["excess"]], null)
     } else {
@@ -322,7 +361,8 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
   peaks <- do.call(rbind, lapply(per_pair, \(pp) {
     as.data.frame(as.list(pp$peak))
   }))
-  leader <- ifelse(peaks$excess <= 0 | peaks$lag == 0, "none",
+  leader <- ifelse(
+    is.na(peaks$excess) | peaks$excess <= 0 | peaks$lag == 0, "none",
     ifelse(peaks$lag > 0, units$x, units$y)
   )
   peak_table <- cbind(units, data.frame(
@@ -370,10 +410,10 @@ print.dynrqa_profile <- function(x, digits = 2L, ...) {
     x$settings$type, n, if (n == 1L) "" else "s", x$max_lag, x$max_lag
   ))
   cat(if (x$iter > 0L) {
-    sprintf(paste0(
-      "Circular-shift surrogate test, %d surrogates, ",
-      "BH-adjusted over pairs\n"
-    ), x$iter)
+    sprintf(
+      "Circular-shift surrogate test, %s, BH-adjusted over pairs\n",
+      .surrogate_count_text(x$peaks$surrogates, x$iter)
+    )
   } else {
     "No surrogate test (iter = 0)\n"
   })

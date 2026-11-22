@@ -26,16 +26,23 @@
 #'
 #' @section Average mutual information:
 #' Continuous values are cut into `bins` bins of equal width over their
-#' range, and categorical states serve as their own bins. Let
-#' \eqn{p_{ij}} be the joint distribution of a value and the value `lag`
-#' steps later, and \eqn{p_i} its marginal. The AMI is
-#' \deqn{\sum_{i,j} p_{ij} \log p_{ij} - 2 \sum_i p_i \log p_i}{sum_ij p_ij
-#'   log p_ij - 2 sum_i p_i log p_i}
-#' with the natural logarithm. This is the stationary form, which the
-#' tseriesChaos and nonlinearTseries packages also use. The delay is the
-#' first lag at which the AMI stops decreasing, as in the `timeLag()`
-#' function of nonlinearTseries. Pairs of values with a missing value do
-#' not enter the distribution.
+#' range, and categorical states serve as their own bins. At each lag the
+#' pairs of a value and the value `lag` steps later are counted. Let
+#' \eqn{p_{ij}} be the joint distribution of these pairs, \eqn{p_i} the
+#' distribution of their first values and \eqn{q_j} that of their second
+#' values. The AMI is the empirical mutual information
+#' \deqn{\sum_{i,j} p_{ij} \log \frac{p_{ij}}{p_i q_j}}{sum_ij p_ij
+#'   log(p_ij / (p_i q_j))}
+#' with the natural logarithm (Fraser & Swinney 1986). It is never
+#' negative, and it is 0 when the values at one end of the pairs are all
+#' in one bin. The tseriesChaos and nonlinearTseries packages use one
+#' marginal for both ends (a stationary approximation); the two agree
+#' when the first and last `lag` values of the series have the same
+#' distribution, and differ slightly otherwise. The delay is the first lag
+#' at which the AMI stops decreasing, as in the `timeLag()` function of
+#' nonlinearTseries. A pair with a missing value is not an observation:
+#' the joint distribution and both marginals are computed from the same
+#' complete pairs.
 #'
 #' @section Autocorrelation:
 #' With `method = "acf"`, the delay is the first lag at which the
@@ -234,8 +241,13 @@ estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
   pmin(floor(u * bins), bins - 1L) + 1L
 }
 
-# Stationary AMI between codes and codes shifted by `lag`; pairs with a
-# missing value are not observations.
+# Empirical mutual information (nats) between codes and codes shifted by
+# `lag` (Fraser & Swinney 1986). The joint table and the two marginals,
+# p(x_t) and p(x_{t+lag}), all come from the same complete pairs, so the
+# value is never negative and a pair with a missing value is not an
+# observation. Only the pairs that occur are counted (no k x k table).
+# Each term is written with counts, n_ab * N / (n_a * n_b), so a constant
+# end gives a ratio of exactly 1 and a value of exactly 0.
 .ami <- function(codes, lag) {
   n <- length(codes)
   if (lag >= n) {
@@ -246,15 +258,20 @@ estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
   keep <- !is.na(a) & !is.na(b)
   a <- a[keep]
   b <- b[keep]
-  if (length(a) == 0L) {
+  n_pairs <- length(a)
+  if (n_pairs == 0L) {
     return(NA_real_)
   }
   k <- max(codes, na.rm = TRUE)
-  joint <- tabulate((a - 1L) * k + b, k * k) / length(a)
-  marginal <- tabulate(a, k) / length(a)
-  joint <- joint[joint > 0]
-  marginal <- marginal[marginal > 0]
-  sum(joint * log(joint)) - 2 * sum(marginal * log(marginal))
+  # a double key: k * k can exceed the integer range
+  key <- (as.numeric(a) - 1) * k + b
+  cell <- match(key, unique(key))
+  n_ab <- tabulate(cell)
+  # the first pair of each cell gives that cell's two codes
+  at <- match(seq_along(n_ab), cell)
+  n_a <- tabulate(a, k)[a[at]]
+  n_b <- tabulate(b, k)[b[at]]
+  sum(n_ab / n_pairs * log(n_ab * n_pairs / (n_a * n_b)))
 }
 
 # First local minimum of a curve indexed from lag 0, as
@@ -882,12 +899,13 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
     s <- settings
     s$scale <- .distance_scale(pp$px, pp$py, s$rescale, s$metric)
     d <- .all_distances(pp$px, pp$py, s)
-    r <- .radius_for_rr(d, pp$px$n * pp$py$n, target)
+    # a double: the number of cells can exceed the integer range
+    cells <- as.numeric(pp$px$n) * pp$py$n
+    r <- .radius_for_rr(d, cells, target)
     list(
       radius = r,
-      RR = 100 * sum(.within_radius(d, r), na.rm = TRUE) /
-        (pp$px$n * pp$py$n),
-      distances = d, cells = pp$px$n * pp$py$n
+      RR = 100 * sum(.within_radius(d, r), na.rm = TRUE) / cells,
+      distances = d, cells = cells
     )
   })
   table <- cbind(input$units,
@@ -926,19 +944,24 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
 }
 
 # Smallest distance whose share of all cells reaches target percent: the
-# k-th order statistic, k = ceiling(target / 100 * cells).
+# k-th order statistic, k = ceiling(target / 100 * cells). Only finite
+# distances are eligible: an infinite one (values too far apart to
+# subtract) never recurs, so it cannot be a radius.
 .radius_for_rr <- function(d, cells, target) {
-  d <- d[!is.na(d)]
+  cells <- as.numeric(cells)
+  d <- d[is.finite(d)]
   # at least one cell: a target below one cell's share asks for the closest
   # pair
   k <- max(1, ceiling(round(target / 100 * cells, 9)))
   .check(k <= length(d),
     sprintf(
       paste0(
-        "A recurrence rate of %s%% is out of reach: only %d of %d ",
-        "cells can recur (Theiler window or missing values)."
+        "A recurrence rate of %s%% is out of reach: only %s of %s ",
+        "cells can recur (Theiler window, missing values or infinite ",
+        "distances)."
       ),
-      format(target), length(d), cells
+      format(target), format(length(d), scientific = FALSE),
+      format(cells, scientific = FALSE)
     ),
     class = "dynrqa_target_unreachable"
   )

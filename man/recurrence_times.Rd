@@ -48,8 +48,9 @@ position counts as time and is not an occurrence.
 \section{Conditions}{
 
 \describe{
-\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, or a
-cross-recurrence result. A state recurs within one sequence.}
+\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, a
+cross-recurrence result (a state recurs within one sequence), or a
+\code{\link[=joint_rqa]{joint_rqa()}} result, which has no single state per position.}
 }
 }
 

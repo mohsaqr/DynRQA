@@ -35,8 +35,12 @@
 #' `block = "auto"`, a block is an actor with all of its units when an
 #' actor has several units, and a single unit otherwise. With `"actor"`, a
 #' block is always an actor, which requires units with an `actor` column.
-#' With `"none"`, a block is always a single unit. When actors are blocks,
-#' the group is required to be constant within an actor. The percentile
+#' With `"none"`, a block is always a single unit. `block` can also name a
+#' unit column, such as `"team"`, whose values are then the blocks. The
+#' group is required to be constant within a block. The columns
+#' `n_blocks_a` and `n_blocks_b` report the independent blocks, and the
+#' interval and the test need at least two blocks in each group: two units
+#' of one block count once. The percentile
 #' interval follows the `boot.ci()` function of the boot package (Davison
 #' & Hinkley 1997).
 #'
@@ -48,6 +52,18 @@
 #' replicate lies on one side of the estimate, when the data do not vary,
 #' or when leaving one block out leaves a group too small for the
 #' statistic. Hedges' g requires two units per group.
+#'
+#' @section Pairs that share a participant:
+#' The pairs of a [cross_rqa()] result are not independent when they share
+#' a participant, as the pairs within a team do. Under `block = "auto"` or
+#' `"none"` the independent unit is then unknown, so that the comparison
+#' gives the means, the difference and Hedges' g, but no interval and no
+#' test: `ci_lower`, `ci_upper`, `g_lower`, `g_upper`, `effect_size`, `p`,
+#' `p_adjusted`, `n_blocks_a` and `n_blocks_b` are `NA`, with a warning of
+#' class `dynrqa_dependent_units`. Naming a unit column in `block`, such as
+#' `block = "team"`, tests at the level of its blocks. The column is taken
+#' as the caller's statement of the independent unit: its blocks should
+#' hold every pair of a participant.
 #'
 #' @section Permutation test:
 #' The test relabels the blocks. Its p-value is two-sided and equals
@@ -62,15 +78,17 @@
 #'   [joint_rqa()] that was fitted with `group`. For the methods: a
 #'   `dynrqa_comparison` result.
 #' @param group Name of the unit column that defines the groups. Default
-#'   `"group"`.
+#'   `"group"`. It cannot be `unit` or a measure.
 #' @param measures Names of the measures to compare, from the thirteen of
-#'   [rqa()]. Default `RR`, `DET`, `L`, `ENTR`, `LAM` and `TT`.
+#'   [rqa()]; at least one, each named once. Default `RR`, `DET`, `L`,
+#'   `ENTR`, `LAM` and `TT`.
 #' @param iter Number of bootstrap resamples and maximum number of
 #'   relabellings; a positive integer. Default 1000.
 #' @param ci Confidence level of the intervals; between 0 and 1. Default
 #'   0.95.
-#' @param block Resampling unit: `"auto"` (default), `"actor"` or
-#'   `"none"`. See *Confidence intervals*.
+#' @param block Resampling unit: `"auto"` (default), `"actor"`, `"none"`
+#'   or the name of a unit column, such as `"team"`. See *Confidence
+#'   intervals*.
 #' @param seed Optional. Seed for the resamples and relabellings; a single
 #'   number. The random number state of the caller is restored afterwards.
 #' @param interval `"percentile"` (default) or `"bca"`, the bias-corrected
@@ -90,6 +108,9 @@
 #'       alphabetical order.}
 #'     \item{`n_a`, `n_b`}{integer: the units of each group in which the
 #'       measure is defined.}
+#'     \item{`n_blocks_a`, `n_blocks_b`}{integer: the independent blocks
+#'       among those units. `NA` when pairs share participants and no
+#'       block column is named.}
 #'     \item{`mean_a`, `mean_b`}{numeric: the group means.}
 #'     \item{`difference`}{numeric: the mean of group a minus the mean of
 #'       group b.}
@@ -114,12 +135,14 @@
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_missing_column`}{The units have no column of the name
-#'     given in `group`. This is the case for a result fitted without
-#'     groups.}
+#'     given in `group` or `block`, or the result lacks one of the measures.
+#'     The first is the case for a result fitted without groups.}
 #'   \item{`dynrqa_no_pairs`}{That column has fewer than two groups.}
-#'   \item{`dynrqa_bad_grouping`}{The group changes within an actor whose
-#'     units are resampled as a block.}
-#'   \item{`dynrqa_bad_input`}{Any other invalid argument.}
+#'   \item{`dynrqa_bad_grouping`}{The group changes within a block.}
+#'   \item{`dynrqa_bad_input`}{Any other invalid argument, including an
+#'     empty or repeated `measures`.}
+#'   \item{`dynrqa_dependent_units`}{This warning reports that pairs share
+#'     participants and that no interval or test is given.}
 #'   \item{`dynrqa_no_interval`}{This warning reports how many of the
 #'     bias-corrected intervals could not be computed.}
 #' }
@@ -165,7 +188,6 @@ compare_rqa <- function(x, group = "group",
     inherits(x, "dynrqa"),
     "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
   )
-  block <- match.arg(block)
   interval <- match.arg(interval)
   iter <- .check_iter(iter)
   .check(iter >= 1L, "`iter` must be at least 1.")
@@ -173,33 +195,36 @@ compare_rqa <- function(x, group = "group",
     is.numeric(ci) && length(ci) == 1L && ci > 0 && ci < 1,
     "`ci` must be a single number between 0 and 1."
   )
-  lapply(measures, .check_measure)
   units <- x$metrics
-  .check(
-    is.character(group) && length(group) == 1L && group %in% names(units),
-    sprintf(paste0(
-      "The units have no %s column. Pass `group =` to rqa() (or name a ",
-      "unit column)."
-    ), sQuote(group, FALSE)),
-    class = "dynrqa_missing_column"
-  )
+  .check_measures(measures, names(units))
+  .check_group_column(group, units)
+  block <- .block_choice(block, units)
   labels <- as.character(units[[group]])
   levels <- sort(unique(labels[!is.na(labels)]))
   .check(length(levels) >= 2L, "Comparison needs at least two groups.",
     class = "dynrqa_no_pairs"
   )
 
-  repeated_actor <- "actor" %in% names(units) && anyDuplicated(units$actor) > 0L
-  .check(
-    block != "actor" || "actor" %in% names(units),
-    "block = \"actor\" needs units with an `actor` column."
-  )
-  blocks <- if (block == "actor" || (block == "auto" && repeated_actor)) {
-    units$actor
-  } else {
-    as.character(seq_len(nrow(units)))
+  blocks <- .unit_blocks(block, units)
+  # units without a group enter no comparison
+  .constant_group_within(labels[!is.na(labels)], blocks[!is.na(labels)])
+  # Pairs that share a participant are dependent. Unless the caller names a
+  # column whose blocks hold them together, the independent unit is unknown
+  # and the comparison stays descriptive.
+  explicit <- !block %in% c("auto", "actor", "none")
+  dependent <- !explicit && .shared_participants(units, blocks, !is.na(labels))
+  if (dependent) {
+    .warn(
+      paste0(
+        "Pairs that share a participant are not independent, so the ",
+        "p-values and intervals are NA. Name a unit column whose blocks ",
+        "hold every pair of a participant, for example block = ",
+        if ("team" %in% names(units)) "\"team\"" else "\"<column>\"",
+        ", to test at the level of those blocks."
+      ),
+      "dynrqa_dependent_units"
+    )
   }
-  .constant_group_within(labels, blocks)
 
   pairs <- utils::combn(levels, 2L, simplify = FALSE)
   grid <- expand.grid(
@@ -212,15 +237,17 @@ compare_rqa <- function(x, group = "group",
     keep <- labels %in% ab & !is.na(units[[m]])
     res <- .compare_two(
       units[[m]][keep], labels[keep] == ab[1L],
-      blocks[keep], iter, ci, interval
+      blocks[keep], iter, ci, interval,
+      inference = !dependent
     )
     cbind(data.frame(measure = m, group_a = ab[1L], group_b = ab[2L]), res)
   }))
   table <- do.call(rbind, rows)
-  lost <- sum(
+  tested <- table$permutations > 0L
+  lost <- sum(tested & (
     (is.na(table$ci_lower) & !is.na(table$difference)) |
       (is.na(table$g_lower) & !is.na(table$g))
-  )
+  ))
   if (interval == "bca" && lost > 0L) {
     .warn(
       sprintf(
@@ -240,41 +267,174 @@ compare_rqa <- function(x, group = "group",
     list(
       comparisons = table, group = group, iter = iter, ci = ci,
       blocked = !identical(blocks, as.character(seq_len(nrow(units)))),
+      block = block, inference = !dependent,
       kind = x$kind, call = match.call()
     ),
     class = "dynrqa_comparison"
   )
 }
 
+# `measures`: a nonempty set of distinct measure names that the result has.
+.check_measures <- function(measures, available) {
+  .check(
+    is.character(measures) && length(measures) >= 1L && !anyNA(measures),
+    "`measures` must name at least one measure."
+  )
+  .check(
+    anyDuplicated(measures) == 0L,
+    sprintf(
+      "`measures` names %s more than once.",
+      paste(sQuote(unique(measures[duplicated(measures)]), FALSE),
+        collapse = ", "
+      )
+    )
+  )
+  unknown <- setdiff(measures, .rqa_measures)
+  .check(
+    length(unknown) == 0L,
+    sprintf(
+      "`measures` must be among %s. Not a measure: %s.",
+      paste(.rqa_measures, collapse = ", "),
+      paste(sQuote(unknown, FALSE), collapse = ", ")
+    )
+  )
+  .check(
+    all(measures %in% available),
+    sprintf(
+      "This result has no measure %s; recompute it with this version.",
+      paste(sQuote(setdiff(measures, available), FALSE), collapse = ", ")
+    ),
+    class = "dynrqa_missing_column"
+  )
+}
+
+# `group`: one unit column that is neither the unit label nor a measure.
+.check_group_column <- function(group, units) {
+  .check(
+    is.character(group) && length(group) == 1L && !is.na(group),
+    "`group` must be the name of one unit column."
+  )
+  .check(
+    !group %in% c("unit", .rqa_measures),
+    sprintf(
+      "`group` names %s, which is not a grouping column.",
+      sQuote(group, FALSE)
+    )
+  )
+  .check(
+    group %in% names(units),
+    sprintf(paste0(
+      "The units have no %s column. Pass `group =` to rqa() (or name a ",
+      "unit column)."
+    ), sQuote(group, FALSE)),
+    class = "dynrqa_missing_column"
+  )
+}
+
+# `block`: "auto", "actor", "none" or the name of a unit column whose values
+# are the independent blocks.
+.block_choice <- function(block, units) {
+  keywords <- c("auto", "actor", "none")
+  if (identical(block, keywords)) {
+    return("auto")
+  }
+  .check(
+    is.character(block) && length(block) == 1L && !is.na(block),
+    "`block` must be \"auto\", \"actor\", \"none\" or one unit column."
+  )
+  if (block %in% keywords) {
+    .check(
+      block != "actor" || "actor" %in% names(units),
+      "block = \"actor\" needs units with an `actor` column."
+    )
+    return(block)
+  }
+  .check(
+    block %in% names(units) && !block %in% c("unit", .rqa_measures),
+    sprintf(
+      "`block` names %s, which is not a unit column.",
+      sQuote(block, FALSE)
+    ),
+    class = "dynrqa_missing_column"
+  )
+  .check(
+    !anyNA(units[[block]]),
+    sprintf("The block column %s has missing values.", sQuote(block, FALSE))
+  )
+  block
+}
+
+# The resampling block of every unit.
+.unit_blocks <- function(block, units) {
+  repeated_actor <- "actor" %in% names(units) && anyDuplicated(units$actor) > 0L
+  if (block == "actor" || (block == "auto" && repeated_actor)) {
+    return(as.character(units$actor))
+  }
+  if (block %in% c("auto", "none")) {
+    return(as.character(seq_len(nrow(units))))
+  }
+  as.character(units[[block]])
+}
+
+# TRUE when, among the units in `keep`, a participant of a pair (`x` or `y`)
+# appears in more than one block, so that the blocks are not independent.
+.shared_participants <- function(units, blocks, keep) {
+  if (!all(c("x", "y") %in% names(units)) || !any(keep)) {
+    return(FALSE)
+  }
+  who <- c(units$x[keep], units$y[keep])
+  in_block <- c(blocks[keep], blocks[keep])
+  any(tapply(in_block, who, \(b) length(unique(b))) > 1L)
+}
+
 .constant_group_within <- function(labels, blocks) {
   per_block <- tapply(labels, blocks, \(g) length(unique(g)))
   .check(all(per_block == 1L),
     paste0(
-      "The group changes within an actor, so actors cannot be resampled ",
-      "as blocks. Use block = \"none\"."
+      "The group changes within a block, so the blocks cannot be ",
+      "resampled. Use block = \"none\"."
     ),
     class = "dynrqa_bad_grouping"
   )
 }
 
 # One measure, one pair of groups. `in_a` marks group a; `blocks` are the
-# resampling units (actors or single units).
-.compare_two <- function(v, in_a, blocks, iter, ci, interval = "percentile") {
+# resampling units (actors, single units or a named column). The interval
+# and the test need two independent blocks per group; with `inference =
+# FALSE`, or fewer blocks, only the estimates are given.
+.compare_two <- function(v, in_a, blocks, iter, ci, interval = "percentile",
+                         inference = TRUE) {
   na <- sum(in_a)
   nb <- sum(!in_a)
+  block_of <- match(blocks, unique(blocks))
+  # block ids follow first appearance, so this is group a of each block
+  block_a <- in_a[!duplicated(block_of)]
+  n_blocks_a <- if (inference) sum(block_a) else NA_integer_
+  n_blocks_b <- if (inference) sum(!block_a) else NA_integer_
   if (na < 2L || nb < 2L) {
     return(data.frame(
-      n_a = na, n_b = nb, mean_a = .mean_or_na(v[in_a]),
-      mean_b = .mean_or_na(v[!in_a]), difference = NA_real_,
+      n_a = na, n_b = nb, n_blocks_a = n_blocks_a, n_blocks_b = n_blocks_b,
+      mean_a = .mean_or_na(v[in_a]), mean_b = .mean_or_na(v[!in_a]),
+      difference = NA_real_,
       ci_lower = NA_real_, ci_upper = NA_real_, g = NA_real_,
       g_lower = NA_real_, g_upper = NA_real_, effect_size = NA_real_,
       permutations = 0L, p = NA_real_
     ))
   }
-  block_of <- match(blocks, unique(blocks))
-  block_a <- as.vector(tapply(in_a, block_of, `[`, 1L))
   diff_of <- \(a) mean(v[a]) - mean(v[!a])
   observed <- diff_of(in_a)
+  estimates <- data.frame(
+    n_a = na, n_b = nb, n_blocks_a = n_blocks_a, n_blocks_b = n_blocks_b,
+    mean_a = mean(v[in_a]), mean_b = mean(v[!in_a]), difference = observed
+  )
+  g <- .hedges_g(v[in_a], v[!in_a])
+  if (!inference || sum(block_a) < 2L || sum(!block_a) < 2L) {
+    return(cbind(estimates,
+      ci_lower = NA_real_, ci_upper = NA_real_, g = g,
+      g_lower = NA_real_, g_upper = NA_real_, effect_size = NA_real_,
+      permutations = 0L, p = NA_real_
+    ))
+  }
 
   boot <- .boot_replicates(v, block_of, block_a, iter)
   if (interval == "bca") {
@@ -284,10 +444,7 @@ compare_rqa <- function(x, group = "group",
     diff_ci <- .bca_ci(
       boot[1L, ], observed, .jack_influence(d_of, rows_of, block_a), ci
     )
-    g_ci <- .bca_ci(
-      boot[2L, ], .hedges_g(v[in_a], v[!in_a]),
-      .jack_influence(g_of, rows_of, block_a), ci
-    )
+    g_ci <- .bca_ci(boot[2L, ], g, .jack_influence(g_of, rows_of, block_a), ci)
   } else {
     diff_ci <- .percentile_ci(boot[1L, ], ci)
     g_ci <- .percentile_ci(boot[2L, ], ci)
@@ -297,10 +454,9 @@ compare_rqa <- function(x, group = "group",
                  \(set) diff_of(block_of %in% set), numeric(1))
   tol <- sqrt(.Machine$double.eps)
   null_sd <- if (length(null) > 1L) stats::sd(null) else NA_real_
-  data.frame(
-    n_a = na, n_b = nb, mean_a = mean(v[in_a]), mean_b = mean(v[!in_a]),
-    difference = observed, ci_lower = diff_ci[1L], ci_upper = diff_ci[2L],
-    g = .hedges_g(v[in_a], v[!in_a]), g_lower = g_ci[1L], g_upper = g_ci[2L],
+  cbind(estimates,
+    ci_lower = diff_ci[1L], ci_upper = diff_ci[2L],
+    g = g, g_lower = g_ci[1L], g_upper = g_ci[2L],
     effect_size = if (isTRUE(null_sd > 0)) observed / null_sd else NA_real_,
     permutations = length(null),
     p = (sum(abs(null) >= abs(observed) - tol) + 1) / (length(null) + 1)
@@ -421,10 +577,24 @@ print.dynrqa_comparison <- function(x, digits = 2L, ...) {
     "Group comparison of %s measures by %s: %d comparisons\n",
     .kind_label(x$kind), x$group, nrow(x$comparisons)
   ))
-  cat(sprintf(
-    "%d%% bootstrap CIs and permutation p (%s), BH-adjusted over all rows\n",
-    round(100 * x$ci), if (x$blocked) "actors resampled as blocks" else "units"
-  ))
+  resampled <- if (!isTRUE(x$blocked)) {
+    "units"
+  } else if (x$block %in% c("auto", "actor")) {
+    "actors resampled as blocks"
+  } else {
+    sprintf("blocks of %s resampled", x$block)
+  }
+  if (isFALSE(x$inference)) {
+    cat(
+      "Estimates only: pairs share participants, so p-values and CIs are NA.",
+      "Name a block column to test.\n"
+    )
+  } else {
+    cat(sprintf(
+      "%d%% bootstrap CIs and permutation p (%s), BH-adjusted over all rows\n",
+      round(100 * x$ci), resampled
+    ))
+  }
   .print_preview(.tidy_table(x$comparisons, digits), digits, "summary()")
   invisible(x)
 }

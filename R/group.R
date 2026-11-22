@@ -20,7 +20,9 @@
 #' independent blocks. With `block = "auto"`, a block is a whole actor
 #' when an actor contributes several units, and a single unit otherwise.
 #' With `"actor"`, a block is always an actor, which requires units with
-#' an `actor` column. With `"none"`, every unit is its own block. The
+#' an `actor` column. With `"none"`, every unit is its own block. `block`
+#' can also name a unit column, such as `"team"`, whose values are then
+#' the blocks. The
 #' percentile interval follows the `boot.ci()` function of the boot
 #' package (Davison & Hinkley 1997).
 #'
@@ -44,15 +46,16 @@
 #'   [window_rqa()] result.
 #' @param group Name of the unit column to summarize by. Default
 #'   `"group"`. The columns `actor`, `session` and `team` can also be used
-#'   when the units have them.
+#'   when the units have them. It cannot be `unit` or a measure.
 #' @param measures Names of the measures to summarize, from the thirteen of
-#'   [rqa()]. Default `RR`, `DET`, `L`, `ENTR`, `LAM` and `TT`.
+#'   [rqa()]; at least one, each named once. Default `RR`, `DET`, `L`,
+#'   `ENTR`, `LAM` and `TT`.
 #' @param iter Number of bootstrap resamples; a positive integer. Default
 #'   1000.
 #' @param ci Confidence level of the interval; between 0 and 1. Default
 #'   0.95.
-#' @param block Resampling unit: `"auto"` (default), `"actor"` or
-#'   `"none"`. See *Details*.
+#' @param block Resampling unit: `"auto"` (default), `"actor"`, `"none"`
+#'   or the name of a unit column, such as `"team"`. See *Details*.
 #' @param seed Optional. Seed for the resamples; a single number. The
 #'   random number state of the caller is restored afterwards.
 #' @param digits Number of decimals in the returned table. Default 2.
@@ -77,8 +80,10 @@
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_missing_column`}{The units have no column of the name
-#'     given in `group`, or the result lacks one of the measures.}
-#'   \item{`dynrqa_bad_input`}{Any other invalid argument.}
+#'     given in `group` or `block`, or the result lacks one of the
+#'     measures.}
+#'   \item{`dynrqa_bad_input`}{Any other invalid argument, including an
+#'     empty or repeated `measures`.}
 #'   \item{`dynrqa_no_interval`}{This warning reports how many of the
 #'     bias-corrected intervals could not be computed. This happens when
 #'     the values do not vary or every bootstrap mean lies on one side of
@@ -121,7 +126,6 @@ group_measures <- function(x, group = "group",
     inherits(x, c("dynrqa", "dynrqa_window")),
     "`x` must be a result of rqa(), cross_rqa(), md_rqa() or window_rqa()."
   )
-  block <- match.arg(block)
   interval <- match.arg(interval)
   iter <- .check_iter(iter)
   .check(iter >= 1L, "`iter` must be at least 1.")
@@ -129,43 +133,15 @@ group_measures <- function(x, group = "group",
     is.numeric(ci) && length(ci) == 1L && ci > 0 && ci < 1,
     "`ci` must be a single number between 0 and 1."
   )
-  .check(
-    is.character(measures) && length(measures) >= 1L,
-    "`measures` must name at least one measure."
-  )
-  lapply(measures, .check_measure)
   available <- if (inherits(x, "dynrqa")) names(x$metrics) else names(x$windows)
-  .check(
-    all(measures %in% available),
-    sprintf(
-      "This result has no measure %s; recompute it with this version.",
-      paste(sQuote(setdiff(measures, available), FALSE), collapse = ", ")
-    ),
-    class = "dynrqa_missing_column"
-  )
+  .check_measures(measures, available)
   units <- .unit_measures(x, measures)
-  .check(
-    is.character(group) && length(group) == 1L && group %in% names(units) &&
-      !group %in% c("unit", measures),
-    sprintf(paste0(
-      "The units have no %s column. Pass `group =` to rqa() (or name a ",
-      "unit column)."
-    ), sQuote(paste(group, collapse = ", "), FALSE)),
-    class = "dynrqa_missing_column"
-  )
-  .check(
-    block != "actor" || "actor" %in% names(units),
-    "block = \"actor\" needs units with an `actor` column."
-  )
-  repeated_actor <- "actor" %in% names(units) && anyDuplicated(units$actor) > 0L
-  blocks <- if (block == "actor" || (block == "auto" && repeated_actor)) {
-    units$actor
-  } else {
-    as.character(seq_len(nrow(units)))
-  }
+  .check_group_column(group, units)
+  block <- .block_choice(block, units)
+  blocks <- .unit_blocks(block, units)
   # Pairs sharing an actor are dependent; without a block that says how,
   # their rows stay descriptive.
-  inference <- !(x$kind == "cross" && block == "auto")
+  inference <- !(identical(x$kind, "cross") && block == "auto")
 
   labels <- as.character(units[[group]])
   grid <- expand.grid(

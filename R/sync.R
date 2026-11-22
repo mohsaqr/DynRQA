@@ -71,7 +71,10 @@
 #'       who follows.}
 #'     \item{`weight`}{numeric: the excess recurrence at the best lag, in
 #'       percentage points.}
-#'     \item{`lag`}{integer: that lag, from 1 to `max_lag`.}
+#'     \item{`lag`}{integer: that lag, from 1 to `max_lag`. When no lag
+#'       has overlap, as for a follower with one position, the peak is
+#'       undefined: `weight`, `lag` and `recurrence` are `NA` and the edge
+#'       has no test.}
 #'     \item{`recurrence`, `chance`}{numeric: the recurrence at that lag
 #'       and the recurrence rate of the whole plot, in percent.}
 #'     \item{`surrogates`}{integer: the number of surrogates used. All
@@ -82,10 +85,13 @@
 #'   }
 #'   The table of nodes has one row per member: `team` when given,
 #'   `member`, `n` (the number of points of the series) and `RR` (the
-#'   recurrence rate of the member's own sequence, in percent).
+#'   recurrence rate of the member's own sequence, in percent). `RR` is
+#'   the `chance` of the member's self-loop, so with `target_rr` it uses
+#'   the same calibrated radius.
 #'
-#'   [team_network()] returns the network of one team. `print()` returns
-#'   `x` invisibly. `plot()` draws one team and returns `NULL` invisibly.
+#'   [team_network()] returns the network of one team. `print()` reports
+#'   the number of surrogates actually used, which is below `iter` when
+#'   fewer are admissible, and returns `x` invisibly. `plot()` draws one team and returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -185,10 +191,7 @@ sync_network <- function(data, actor = NULL, action = NULL, value = NULL,
         null <- if (is.null(idx)) {
           NULL
         } else {
-          apply(.lag_rec_surrogate(p[[a]], p[[b]], lags, s, idx) - chance,
-            1L, max,
-            na.rm = TRUE
-          )
+          .null_peaks(.lag_rec_surrogate(p[[a]], p[[b]], lags, s, idx) - chance)
         }
         .surrogate_p(peak[["excess"]], null)
       } else {
@@ -204,14 +207,11 @@ sync_network <- function(data, actor = NULL, action = NULL, value = NULL,
     })
     team_edges <- do.call(rbind, rows)
     if (iter > 0L) team_edges$p_adjusted <- stats::p.adjust(team_edges$p, "BH")
-    # each member's own recurrence rate (auto-RQA RR, every cell kept)
-    own_rr <- vapply(seq_along(ix), \(i) {
-      s <- settings
-      s$scale <- .distance_scale(
-        p[[i]], p[[i]], settings$rescale, settings$metric
-      )
-      .overall_rec(p[[i]], p[[i]], s)
-    }, numeric(1))
+    # each member's own recurrence rate (auto-RQA RR, every cell kept) is
+    # the chance level of the self-loop, computed with the same pair
+    # settings (scale and, with `target_rr`, the calibrated radius).
+    # expand.grid() varies `to` fastest, so the self rows come in member order.
+    own_rr <- team_edges$chance[grid$from == grid$to]
     list(
       edges = cbind(
         data.frame(team = tm, stringsAsFactors = FALSE), team_edges
@@ -277,9 +277,9 @@ print.dynrqa_sync <- function(x, digits = 2L, ...) {
   ))
   cat(if (x$iter > 0L) {
     sprintf(paste0(
-      "Surrogate tests (%d; circular shift, shuffle for self-loops), ",
+      "Surrogate tests (%s; circular shift, shuffle for self-loops), ",
       "BH-adjusted within team\n"
-    ), x$iter)
+    ), .surrogate_count_text(x$edges$surrogates, x$iter))
   } else {
     "No surrogate test (iter = 0)\n"
   })
@@ -360,13 +360,16 @@ plot.dynrqa_sync <- function(x, team = NULL, type = c("network", "heatmap"),
 #'   `cograph_network`. It is a list with the elements
 #'   \describe{
 #'     \item{`weights`}{numeric matrix: the directed weights, leaders in
-#'       rows and followers in columns, named by member.}
+#'       rows and followers in columns, named by member. An edge whose
+#'       peak is undefined, because no lag has overlap, is `NA`.}
 #'     \item{`nodes`}{data frame, one row per member: `id`, `label`,
 #'       `name`, the layout coordinates `x` and `y` (not set), `n` and the
 #'       recurrence rate `RR` of the member's own sequence.}
-#'     \item{`edges`}{data frame, one row per directed edge. The columns
-#'       `from` and `to` are node numbers. The other columns are those of
-#'       the table of edges in [sync_network()].}
+#'     \item{`edges`}{data frame, one row per directed edge with a
+#'       defined peak. The columns `from` and `to` are node numbers. The
+#'       other columns are those of the table of edges in
+#'       [sync_network()]. Undefined edges are not drawn and remain in
+#'       `summary()` of the [sync_network()] result.}
 #'     \item{`directed`}{`TRUE`.}
 #'     \item{`n_nodes`, `n_edges`}{integer: the numbers of members and of
 #'       edges.}
@@ -431,14 +434,20 @@ print.dynrqa_team_network <- function(x, ...) {
 # One team's edges as a cograph_network (plain list, no cograph needed),
 # carrying its style through cograph's producer contract
 # (meta$splot: user arguments > these defaults > cograph defaults).
+# An edge whose peak is undefined (no lag with overlap, weight NA) stays NA
+# in `weights`, so the heatmap shows it as missing, and is left out of the
+# drawable edge table, so the network neither draws it nor styles it. It
+# remains in summary() of the sync result.
 .team_cograph_network <- function(te, tn) {
   members <- tn$member
-  from <- match(te$from, members)
-  to <- match(te$to, members)
+  team <- tn$team[1L]
   w <- matrix(0, length(members), length(members),
     dimnames = list(members, members)
   )
-  w[cbind(from, to)] <- te$weight
+  w[cbind(match(te$from, members), match(te$to, members))] <- te$weight
+  te <- te[!is.na(te$weight), , drop = FALSE]
+  from <- match(te$from, members)
+  to <- match(te$to, members)
   extra <- intersect(c(
     "lag", "recurrence", "chance", "surrogates", "p",
     "p_adjusted"
@@ -457,7 +466,7 @@ print.dynrqa_team_network <- function(x, ...) {
         n = tn$n, RR = tn$RR, stringsAsFactors = FALSE
       ),
       edges = edges, directed = TRUE, n_nodes = length(members),
-      n_edges = nrow(edges), team = te$team[1L],
+      n_edges = nrow(edges), team = team,
       meta = list(
         source = "DynRQA", layout = NULL,
         splot = list(

@@ -69,7 +69,9 @@ are its variables.}
 and other input as categorical.}
 
 \item{radius}{For continuous data: one radius for every variable, or
-one per variable, recycled over the variables; numbers of 0 or more.}
+one per variable in the order of the columns; numbers of 0 or more.
+A vector of any other length is an error, in every unit. For
+categorical data recurrence is exact matching: \code{NULL} or a single 0.}
 
 \item{target_rr}{For continuous data, an alternative to \code{radius}: a
 recurrence rate in percent that the plot of each variable reaches
@@ -132,6 +134,14 @@ columns, or a matrix or data frame with variables in columns and time
 in rows. The variables of a unit are required to have the same length,
 and they enter in full. Each variable is normalized, embedded and
 rescaled separately.
+
+With \code{y}, each of \code{data} and \code{y} is read as \code{\link[=cross_rqa]{cross_rqa()}} reads it: a
+vector is one variable, and a matrix or data frame with several rows
+has its variables in columns and time in rows. Every column of both
+sides is a variable of the joint plot. A side with one variable is
+labelled \code{x} or \code{y}; the columns of a side with several are labelled
+\verb{x_<name>} or \verb{y_<name>}, with the column name or else the column
+number. \code{\link[=joint_radii]{joint_radii()}} lists the radius of each variable.
 }
 \section{Conditions}{
 
@@ -139,6 +149,8 @@ rescaled separately.
 \item{\code{dynrqa_not_multivariate}}{The input has a single variable.}
 \item{\code{dynrqa_unequal_lengths}}{The two sequences, or the members of
 a team, differ in length.}
+\item{\code{dynrqa_bad_radius_length}}{\code{radius} has neither one value nor
+one per variable of a unit.}
 }
 The other conditions are those of \code{\link[=rqa]{rqa()}}.
 }
@@ -159,6 +171,7 @@ recurrence plots. \emph{Physics Letters A, 330}(3-4), 214-223.
 \doi{10.1016/j.physleta.2004.07.066}
 }
 \seealso{
+\code{\link[=joint_radii]{joint_radii()}} for the radius of each variable.
 \code{\link[=md_rqa]{md_rqa()}} for one radius across the variables. \code{\link[=cross_rqa]{cross_rqa()}}
 for the cross-recurrence of two sequences. \code{\link[=rqa]{rqa()}} for the measures
 and the methods.

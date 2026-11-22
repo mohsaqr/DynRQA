@@ -1,3 +1,19 @@
+# DynRQA 0.1.12
+
+Fixes from a code review. Results change in the cases listed; results on ordinary data are unchanged unless stated.
+
+* `estimate_delay()` (AMI) now uses the standard empirical mutual information with separate marginals for the two ends of each lag (Fraser & Swinney 1986). It used one marginal for both, which could give log(2) where the value is 0. AMI values change, and so do some chosen delays (one of ten units in `regulation_diary`). tseriesChaos and nonlinearTseries keep the one-marginal form.
+* Euclidean and Manhattan distances are computed with scaling for very large or very small differences: `rqa(c(0, 1e-200), radius = 0)` gave RR 100 and now gives 50. A target recurrence rate selects only finite distances, and cell counts are doubles.
+* `sync_network()` node recurrence uses the calibrated radius (it used radius 0 under `target_rr`). A pair with no overlapping lag has an undefined peak (lag `NA`) and no test; such edges are not drawn. Printed surrogate counts are the counts used.
+* `compare_rqa()` withholds p-values and intervals, with a `dynrqa_dependent_units` warning, when cross-recurrence pairs share a participant and no independent block is given. `block` now accepts a unit column such as `"team"`. Tables gain `n_blocks_a` and `n_blocks_b`; intervals and tests need two independent blocks per group.
+* Long data: a missing or infinite timestamp, or a missing team, stops the call with a classed error; events were dropped silently. Actor and session values that pasted to the same text are kept apart.
+* `joint_rqa()`: a radius vector must have one value or one per variable (it was recycled). Two matrices given as `data` and `y` are read like `cross_rqa()` reads them.
+* New verb `joint_radii()`: one row per unit and variable with the radius, scale and target.
+* `sensitivity_rqa()` refuses grid values that are not whole numbers or are out of range (`embed = 1.9` ran as 1), and recalibrates joint target radii when the Theiler window changes.
+* `state_recurrence()` and `recurrence_times()` refuse joint fits with a classed error; shares with no recurrence are `NA`; an empty `recurrence_times()` table keeps its columns.
+* `compare_rqa()` and `group_measures()` refuse empty or repeated `measures` and a measure used as `group`.
+* Plots with no rows or only non-finite values raise `dynrqa_nothing_to_plot`.
+
 # DynRQA 0.1.11
 
 * New dataset `regulation_diary`: six self-report scales answered by ten learners on 78 or 79 occasions, with pseudonyms in place of the participants.

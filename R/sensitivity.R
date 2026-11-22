@@ -23,7 +23,9 @@
 #' recurrence rate given. When neither is varied, a result fitted with
 #' `target_rr` has the radius of each unit determined again in every
 #' setting, and a result fitted with `radius` keeps that radius. For a
-#' joint result, a value of `radius` applies to every variable.
+#' joint result, a value of `radius` applies to every variable, and with a
+#' target the radius of each variable is determined again whenever the
+#' Theiler window changes. Each row equals a fresh fit with its settings.
 #'
 #' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
 #'   [joint_rqa()]. For the methods: a `dynrqa_sensitivity` result.
@@ -61,8 +63,11 @@
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_bad_input`}{`x` is not an RQA result, no setting is
-#'     given, the radius and the target recurrence rate are both given, or
-#'     either is given for categorical data.}
+#'     given, the radius and the target recurrence rate are both given,
+#'     either is given for categorical data, or a grid vector holds a value
+#'     that is not valid for its setting (e.g. `embed = 1.9`, a negative
+#'     `theiler`, a missing value). Every value is checked before the grid
+#'     is built.}
 #'   \item{`dynrqa_too_short`}{A sequence is too short for an embedding
 #'     in the grid.}
 #' }
@@ -114,6 +119,7 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
     (is.null(radius) && is.null(target_rr)) || x$settings$type == "continuous",
     "`radius` and `target_rr` apply to continuous data only."
   )
+  .check_grid(varied)
   grid <- do.call(expand.grid, c(varied, stringsAsFactors = FALSE))
   int_settings <- intersect(
     names(grid),
@@ -156,8 +162,11 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
       }
       s$target_rr <- NULL
     }
+    # A joint target is calibrated per variable on the cells the Theiler
+    # window leaves, so a new window needs new radii too.
     reprepare <- !identical(c(s$embed, s$delay), c(s0$embed, s0$delay)) ||
-      (joint && any(c("radius", "target_rr") %in% names(grid)))
+      (joint && any(c("radius", "target_rr") %in% names(grid))) ||
+      (joint && !is.null(s$joint_target) && s$theiler != s0$theiler)
     pairs <- if (reprepare) .prepare_pairs(x$raw, s) else x$pairs
     res <- .rqa_batch(pairs, x$units, s)
     cbind(data.frame(setting = g), grid[g, , drop = FALSE], x$units,
@@ -176,6 +185,34 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
     ),
     class = "dynrqa_sensitivity"
   )
+}
+
+# Every value of every supplied grid vector is checked before expand.grid()
+# and as.integer() see it: 1.9 is not an embedding dimension.
+.check_grid <- function(varied) {
+  counts <- c(embed = 1, delay = 1, min_diag = 1, min_vert = 1, theiler = 0)
+  lapply(names(varied), \(nm) {
+    v <- varied[[nm]]
+    ok <- is.numeric(v) && length(v) >= 1L && !anyNA(v) &&
+      all(vapply(v, \(e) {
+        if (nm %in% names(counts)) {
+          .is_count(e, min = counts[[nm]])
+        } else if (nm == "radius") {
+          is.finite(e) && e >= 0
+        } else {
+          is.finite(e) && e > 0 && e <= 100
+        }
+      }, logical(1)))
+    what <- if (nm %in% names(counts)) {
+      sprintf("whole numbers >= %d", as.integer(counts[[nm]]))
+    } else if (nm == "radius") {
+      "finite numbers >= 0"
+    } else {
+      "percentages in (0, 100]"
+    }
+    .check(ok, sprintf("`%s` must be a non-empty vector of %s.", nm, what))
+  })
+  invisible(TRUE)
 }
 
 #' @rdname sensitivity_rqa

@@ -21,3 +21,4 @@
 ^README\.html$
 ^\.mini-ci$
 ^\.ci$
+^audit$

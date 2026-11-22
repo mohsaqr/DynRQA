@@ -22,13 +22,16 @@ An object of the classes \code{dynrqa_team_network} and
 \code{cograph_network}. It is a list with the elements
 \describe{
 \item{\code{weights}}{numeric matrix: the directed weights, leaders in
-rows and followers in columns, named by member.}
+rows and followers in columns, named by member. An edge whose
+peak is undefined, because no lag has overlap, is \code{NA}.}
 \item{\code{nodes}}{data frame, one row per member: \code{id}, \code{label},
 \code{name}, the layout coordinates \code{x} and \code{y} (not set), \code{n} and the
 recurrence rate \code{RR} of the member's own sequence.}
-\item{\code{edges}}{data frame, one row per directed edge. The columns
-\code{from} and \code{to} are node numbers. The other columns are those of
-the table of edges in \code{\link[=sync_network]{sync_network()}}.}
+\item{\code{edges}}{data frame, one row per directed edge with a
+defined peak. The columns \code{from} and \code{to} are node numbers. The
+other columns are those of the table of edges in
+\code{\link[=sync_network]{sync_network()}}. Undefined edges are not drawn and remain in
+\code{summary()} of the \code{\link[=sync_network]{sync_network()}} result.}
 \item{\code{directed}}{\code{TRUE}.}
 \item{\code{n_nodes}, \code{n_edges}}{integer: the numbers of members and of
 edges.}
