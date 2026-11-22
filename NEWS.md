@@ -1,3 +1,7 @@
+# DynRQA 0.1.5
+
+* `value =` now comes right after `action =` in every verb that reads data, so the two names for the same column sit together. Calls that pass `time` or a later argument by position need the name.
+
 # DynRQA 0.1.4
 
 * Grammar:

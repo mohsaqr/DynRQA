@@ -12,6 +12,7 @@ diagonal_profile(
   y = NULL,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -28,8 +29,7 @@ diagonal_profile(
   metric = c("euclidean", "maximum", "manhattan"),
   max_lag = 10L,
   iter = 1000L,
-  seed = NULL,
-  value = NULL
+  seed = NULL
 )
 
 \method{print}{dynrqa_profile}(x, digits = 2L, ...)

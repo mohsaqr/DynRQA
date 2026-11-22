@@ -66,11 +66,12 @@
 #' lag
 #' plot(lag)
 #' @export
-estimate_delay <- function(data, actor = NULL, action = NULL, time = NULL,
+estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
+                           time = NULL,
                            session = NULL, order = NULL, group = NULL,
                            time_threshold = 900,
                            type = c("auto", "categorical", "continuous"),
-                           lag_max = 20L, bins = 16L, value = NULL,
+                           lag_max = 20L, bins = 16L,
                            method = c("ami", "acf"), crossing = 0) {
   type <- match.arg(type)
   method <- match.arg(method)
@@ -144,7 +145,7 @@ estimate_delay <- function(data, actor = NULL, action = NULL, time = NULL,
   names(delays)[names(delays) == "value"] <- method
   structure(
     list(
-      delays = delays, ami = curve_table, type = type, bins = bins,
+      delays = delays, curve = curve_table, type = type, bins = bins,
       lag_max = as.integer(lag_max), method = method, crossing = crossing,
       call = match.call()
     ),
@@ -253,7 +254,7 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   digits <- .check_digits(digits)
   idx <- .match_unit(x$delays$unit, unit)
   label <- x$delays$unit[idx]
-  curve <- x$ami[x$ami$unit == label, , drop = FALSE]
+  curve <- x$curve[x$curve$unit == label, , drop = FALSE]
   by_acf <- identical(x$method, "acf")
   .plot_curve_with_mark(curve$lag, curve[[if (by_acf) "acf" else "ami"]],
     x$delays$delay[idx],
@@ -287,7 +288,7 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
     inherits(x, "dynrqa_delay") && !identical(x$method, "acf"),
     "`x` must be a result of estimate_delay() with method = \"ami\"."
   )
-  ami <- x$ami
+  ami <- x$curve
   if (!is.null(unit)) {
     idx <- vapply(unit, \(u) .match_unit(x$delays$unit, u), integer(1))
     ami <- ami[ami$unit %in% x$delays$unit[idx], , drop = FALSE]
@@ -315,7 +316,7 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
     inherits(x, "dynrqa_delay") && identical(x$method, "acf"),
     "`x` must be a result of estimate_delay() with method = \"acf\"."
   )
-  acf <- x$ami
+  acf <- x$curve
   if (!is.null(unit)) {
     idx <- vapply(unit, \(u) .match_unit(x$delays$unit, u), integer(1))
     acf <- acf[acf$unit %in% x$delays$unit[idx], , drop = FALSE]
@@ -382,13 +383,13 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
 #' dims
 #' plot(dims)
 #' @export
-estimate_embedding <- function(data, actor = NULL, action = NULL, time = NULL,
+estimate_embedding <- function(data, actor = NULL, action = NULL, value = NULL,
+                               time = NULL,
                                session = NULL, order = NULL, group = NULL,
                                time_threshold = 900, delay = 1L,
                                dim_max = 10L, threshold = 0.95,
                                max_change = 0.1,
-                               metric = c("maximum", "euclidean"),
-                               value = NULL) {
+                               metric = c("maximum", "euclidean")) {
   metric <- match.arg(metric)
   action <- .action_arg(action, value)
   .check(.is_count(delay), "`delay` must be a single integer >= 1.")
@@ -623,13 +624,14 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' # or directly: one call, the radius chosen inside
 #' rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 #' @export
-choose_radius <- function(data, actor = NULL, action = NULL, time = NULL,
+choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
+                          time = NULL,
                           session = NULL, order = NULL, group = NULL,
                           time_threshold = 900, target = 5, embed = 1L,
                           delay = 1L, normalize = c("none", "unit", "zscore"),
                           rescale = c("none", "mean", "max"),
                           metric = c("euclidean", "maximum", "manhattan"),
-                          theiler = 0L, value = NULL) {
+                          theiler = 0L) {
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)

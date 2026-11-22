@@ -190,14 +190,15 @@
 #' summary(sun)
 #' plot(sun)
 #' @export
-rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
+rqa <- function(data, actor = NULL, action = NULL, value = NULL,
+                time = NULL, session = NULL,
                 order = NULL, group = NULL, time_threshold = 900,
                 type = c("auto", "categorical", "continuous"),
                 radius = NULL, target_rr = NULL, embed = 1L, delay = 1L,
                 normalize = c("none", "unit", "zscore"),
                 rescale = c("none", "mean", "max"),
                 metric = c("euclidean", "maximum", "manhattan"),
-                min_diag = 2L, min_vert = 2L, theiler = 0L, value = NULL) {
+                min_diag = 2L, min_vert = 2L, theiler = 0L) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -283,7 +284,8 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
 #'   y = c("b", "a", "b", "a", "c", "a")
 #' )
 #' @export
-cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
+cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
+                      time = NULL,
                       session = NULL, order = NULL, group = NULL, team = NULL,
                       time_threshold = 900,
                       type = c("auto", "categorical", "continuous"),
@@ -291,8 +293,7 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L,
-                      value = NULL) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -359,7 +360,7 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
 #' summary(stocks)
 #' plot(stocks)
 #' @export
-md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
+md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
                    session = NULL, order = NULL, group = NULL, team = NULL,
                    time_threshold = 900,
                    type = c("auto", "categorical", "continuous"),
@@ -367,7 +368,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
                    normalize = c("none", "unit", "zscore"),
                    rescale = c("none", "mean", "max"),
                    metric = c("euclidean", "maximum", "manhattan"),
-                   min_diag = 2L, min_vert = 2L, theiler = 0L, value = NULL) {
+                   min_diag = 2L, min_vert = 2L, theiler = 0L) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)

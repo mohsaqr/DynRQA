@@ -11,6 +11,7 @@ estimate_embedding(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -20,8 +21,7 @@ estimate_embedding(
   dim_max = 10L,
   threshold = 0.95,
   max_change = 0.1,
-  metric = c("maximum", "euclidean"),
-  value = NULL
+  metric = c("maximum", "euclidean")
 )
 
 \method{print}{dynrqa_embedding}(x, digits = 2L, ...)

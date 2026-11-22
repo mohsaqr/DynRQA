@@ -11,6 +11,7 @@ estimate_delay(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -19,7 +20,6 @@ estimate_delay(
   type = c("auto", "categorical", "continuous"),
   lag_max = 20L,
   bins = 16L,
-  value = NULL,
   method = c("ami", "acf"),
   crossing = 0
 )

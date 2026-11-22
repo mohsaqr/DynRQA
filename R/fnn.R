@@ -47,10 +47,11 @@
 #' @examples
 #' false_neighbors(sunspot.year, delay = 3, dim_max = 6)
 #' @export
-false_neighbors <- function(data, actor = NULL, action = NULL, time = NULL,
+false_neighbors <- function(data, actor = NULL, action = NULL, value = NULL,
+                            time = NULL,
                             session = NULL, order = NULL, group = NULL,
                             time_threshold = 900, delay = 1L, dim_max = 10L,
-                            rtol = 10, atol = 2, digits = 2L, value = NULL) {
+                            rtol = 10, atol = 2, digits = 2L) {
   action <- .action_arg(action, value)
   .check(.is_count(delay), "`delay` must be a single integer >= 1.")
   .check(.is_count(dim_max), "`dim_max` must be a single integer >= 1.")

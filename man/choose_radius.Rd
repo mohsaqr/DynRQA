@@ -11,6 +11,7 @@ choose_radius(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -22,8 +23,7 @@ choose_radius(
   normalize = c("none", "unit", "zscore"),
   rescale = c("none", "mean", "max"),
   metric = c("euclidean", "maximum", "manhattan"),
-  theiler = 0L,
-  value = NULL
+  theiler = 0L
 )
 
 \method{print}{dynrqa_radius}(x, digits = 2L, ...)

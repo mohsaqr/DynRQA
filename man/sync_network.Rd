@@ -11,6 +11,7 @@ sync_network(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -26,8 +27,7 @@ sync_network(
   metric = c("euclidean", "maximum", "manhattan"),
   max_lag = 5L,
   iter = 1000L,
-  seed = NULL,
-  value = NULL
+  seed = NULL
 )
 
 \method{print}{dynrqa_sync}(x, digits = 2L, ...)

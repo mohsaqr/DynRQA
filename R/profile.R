@@ -186,6 +186,7 @@
 #' plot(prof, unit = "1 | 1 ~ 2")
 #' @export
 diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
+                             value = NULL,
                              time = NULL, session = NULL, order = NULL,
                              group = NULL, team = NULL, time_threshold = 900,
                              type = c("auto", "categorical", "continuous"),
@@ -194,8 +195,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
                              normalize = c("none", "unit", "zscore"),
                              rescale = c("none", "mean", "max"),
                              metric = c("euclidean", "maximum", "manhattan"),
-                             max_lag = 10L, iter = 1000L, seed = NULL,
-                             value = NULL) {
+                             max_lag = 10L, iter = 1000L, seed = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)

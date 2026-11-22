@@ -42,7 +42,7 @@
 #' summary(markets)
 #' plot(markets)
 #' @export
-joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL,
+joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
                       time = NULL, session = NULL, order = NULL, group = NULL,
                       team = NULL, time_threshold = 900,
                       type = c("auto", "categorical", "continuous"),
@@ -50,8 +50,7 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L,
-                      value = NULL) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)

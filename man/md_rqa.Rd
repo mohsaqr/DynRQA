@@ -8,6 +8,7 @@ md_rqa(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -24,8 +25,7 @@ md_rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L,
-  value = NULL
+  theiler = 0L
 )
 }
 \arguments{

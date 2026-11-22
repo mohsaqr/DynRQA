@@ -8,6 +8,7 @@ false_neighbors(
   data,
   actor = NULL,
   action = NULL,
+  value = NULL,
   time = NULL,
   session = NULL,
   order = NULL,
@@ -17,8 +18,7 @@ false_neighbors(
   dim_max = 10L,
   rtol = 10,
   atol = 2,
-  digits = 2L,
-  value = NULL
+  digits = 2L
 )
 }
 \arguments{
