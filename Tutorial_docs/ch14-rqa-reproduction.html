@@ -1493,6 +1493,9 @@ differently or does not need it. The chapter’s printed numbers are
 quoted under each result.</p>
 <p>The second part adds the tests that the chapter’s interpretations
 need. It is not in the chapter.</p>
+<p>To render this document you need the crqa package, which holds the
+chapter’s gaze data, besides DynRQA. Like the chapter, the third example
+draws its data at random.</p>
 <div id="part-1.-the-chapter-line-by-line" class="section level1">
 <h1>Part 1. The chapter, line by line</h1>
 <div id="how-the-arguments-map" class="section level2">
@@ -1531,17 +1534,17 @@ position. DynRQA takes them by name:</p>
 </tr>
 <tr class="even">
 <td><code>rescale = 0</code></td>
-<td>none</td>
+<td><code>rescale</code>, left out</td>
 <td>applies to distances; exact matching has none</td>
 </tr>
 <tr class="odd">
 <td><code>radius = 0</code></td>
-<td>none</td>
+<td><code>radius</code>, left out</td>
 <td>categorical data recur on exact matches</td>
 </tr>
 <tr class="even">
 <td><code>normalize = 0</code></td>
-<td>none</td>
+<td><code>normalize</code>, left out</td>
 <td>applies to continuous data</td>
 </tr>
 <tr class="odd">
@@ -1582,7 +1585,7 @@ position. DynRQA takes them by name:</p>
 </tr>
 <tr class="even">
 <td><code>metric = &#39;euclidean&#39;</code></td>
-<td>none</td>
+<td><code>metric</code>, left out</td>
 <td>no distance in exact matching</td>
 </tr>
 <tr class="odd">
@@ -1912,8 +1915,9 @@ difference is not due to the seed.</p>
 <p>Two time points recur when all three learners use the same strategies
 at both. For independent uniform draws from six strategies the
 probability is (1/6)^3 = 0.46%. The 2000 points of the line of identity
-add 0.05%, giving 0.51%, which is what DynRQA reports. A recurrence rate
-of 10% cannot come from data drawn this way.</p>
+add 0.05%, so the expected rate is 100 x (1/2000 + (1999/2000)/216) =
+0.51%, and DynRQA reports 0.51. A recurrence rate of 10% is far above
+what these sampling assumptions give.</p>
 </div>
 <div id="the-recurrence-plot" class="section level3">
 <h3>The recurrence plot</h3>

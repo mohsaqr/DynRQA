@@ -1,7 +1,7 @@
 Package: DynRQA
 Type: Package
 Title: Recurrence Quantification Analysis of Sequences, Dyads and Teams
-Version: 0.1.5
+Version: 0.1.6
 Authors@R:
     person("Mohammed", "Saqr", email = "saqr@saqr.me",
            role = c("aut", "cre", "cph"))
@@ -15,7 +15,8 @@ Description: Recurrence quantification analysis (RQA) for categorical and
     turn them into directed team networks with surrogate tests. Data enter
     in the same long-format grammar (actor, action, time, session, order)
     as the transition network packages, and results are tidy data frames.
-    Computation is base R and never builds the full recurrence matrix.
+    Computation is base R, and the measures are computed without building
+    the full recurrence matrix.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends:
@@ -29,6 +30,7 @@ Suggests:
     cograph,
     testthat (>= 3.0.0),
     tna
+Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 LazyData: true
 Config/roxygen2/version: 8.1.1

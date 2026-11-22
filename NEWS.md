@@ -2,20 +2,31 @@
 
 * `value =` now comes right after `action =` in every verb that reads data, so the two names for the same column sit together. Calls that pass `time` or a later argument by position need the name.
 
+# DynRQA 0.1.6
+
+* Fixes found in a review of 0.1.4 and 0.1.5:
+  - `sensitivity_rqa()` on a `joint_rqa()` result now applies a varied `radius` or `target_rr`; it used to repeat the original result.
+  - The Markov surrogate and group labels no longer confuse two different combinations of values whose text happens to join to the same string.
+  - The key of the distance plot shows the share of all cells at or below each boundary, which is the recurrence rate at that radius.
+  - `state_recurrence()` and `recurrence_times()` accept a unit with no observed state; `window_rqa()` refuses joint results with a clear error; plots of a measure that is undefined everywhere stop with a clear error.
+  - Sequence and state plots restore the caller's panel layout. Pair labels are unique. `false_neighbors()` no longer mistakes very small values for a constant series.
+* Help pages are rendered with markdown, so references to other functions are links.
+
 # DynRQA 0.1.4
 
 * Grammar:
-  - `group =` now analyses by group: each actor and session is split into one sequence per group value, in one call. A group that is constant within a sequence only labels it, as before.
+  - `group =` now analyses by group in `rqa()`, the estimation verbs and `md_rqa()`/`joint_rqa()` without `team`: each actor and session of a long log is split into one sequence per group value, in one call. A group that is constant within a sequence only labels it, as before. Pairs and teams are not split, and a group value that returns after another within a sequence is an error.
   - `value =` is accepted in place of `action =` on every verb that reads data.
   - `group_measures()`: one row per group and measure (mean, SD, bootstrap interval).
   - `cross_rqa(X, y = Y)` with two tables gives multidimensional cross-recurrence (Wallot 2019).
-* Measures: `RATIO`, `DIV` and `VENTR` in every measure table; `white_lines()` for white vertical lines, with the border convention of crqa or of PyRQA and pyunicorn.
-* Settings: `false_neighbors()` (Kennel et al. 1992); `estimate_delay(method = "acf")` and `autocorrelation()`.
+* Measures: `RATIO`, `DIV` and `VENTR` in the RQA measure tables; `white_lines()` for white vertical lines, with the border convention of crqa or of PyRQA and pyunicorn.
+* Settings: `false_neighbors()` (Kennel et al. 1992); `estimate_delay(method = "acf")`, whose summary has an `acf` column, with `autocorrelation()` for the curve.
 * Inference: Fourier, AAFT and IAAFT surrogates in `surrogate_rqa()`; `interval = "bca"` in `compare_rqa()` and `group_measures()`.
 * Networks: betweenness and closeness per node in `recurrence_nodes()`.
 * Plots: `style = "distance"` (the unthresholded recurrence plot) and `style = "difference"`, drawn in colour steps set by `scale`, `breaks` and `colors`; `point_size` for long series.
 * Data: `saqrsteps`, 861 days of step counts.
-* Tables print their first 10 rows (`print(x, n = )`).
+* Tables print their first 10 rows; `print(summary(fit), n = Inf)` prints all of them.
+* `joint_rqa(y = )` refuses `action`, `value` and `team`, as `cross_rqa(y = )` does.
 * Categorical rows are keyed by codes, so no character inside a value can make two different rows recur.
 * New checks against crqa 2.1.0, nonlinearTseries, PyRQA, pyunicorn, nolitsa, RecurrenceAnalysis.jl, DelayEmbeddings.jl, igraph and boot.
 

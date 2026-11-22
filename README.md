@@ -23,11 +23,12 @@ devtools::install()
 | Who repeats whom, and how many steps later? | `diagonal_profile()` |
 | What is the lead-lag network of a team? | `sync_network()`, `team_network()` |
 | How do the measures change along a sequence? | `window_rqa()` |
-| Is a measure beyond chance (shuffle, Markov, shift)? | `surrogate_rqa()` |
-| Do groups differ? | `compare_rqa()` |
+| Is a measure beyond chance (shuffle, Markov, shift, Fourier, AAFT, IAAFT)? | `surrogate_rqa()` |
+| What does each group look like? Do groups differ? | `group_measures()`, `compare_rqa()` |
 | Does a result depend on the settings? | `sensitivity_rqa()` |
 | Which states carry the recurrence? | `state_recurrence()`, `recurrence_times()` |
-| Which delay, dimension and radius? | `estimate_delay()`, `estimate_embedding()`, `choose_radius()` or `target_rr =` |
+| How long does a series stay away before it returns? | `white_lines()` |
+| Which delay, dimension and radius? | `estimate_delay()` (mutual information or autocorrelation), `estimate_embedding()`, `false_neighbors()`, `choose_radius()` or `target_rr =` |
 | What is the geometry of the state space? | `recurrence_network()`, `recurrence_nodes()` |
 
 ```r
@@ -57,15 +58,15 @@ The tolerance is 1e-10 unless stated.
 
 | Function | Reference | Configurations | Largest difference |
 |---|---|---|---|
-| `rqa()`, `cross_rqa()` categorical | crqa 2.0.7 | 80 (632 values) | 3.6e-14 |
-| `rqa()`, `cross_rqa()` continuous | crqa 2.0.7 | 80 (672 values) | 7.1e-15 |
-| `md_rqa()` | crqa 2.0.7 `mdcrqa` | 40 (360 values) | 1.5e-14 |
-| `rqa()` continuous, maximum norm | nonlinearTseries 0.3.1 | 25 (200 values) | 1.4e-14 |
-| `rqa()` continuous, Euclidean | casnet 0.5.0 | 25 (200 values) | 1.4e-14 |
+| `rqa()`, `cross_rqa()` categorical | crqa 2.1.0 | 80 (632 values) | 1.4e-14 |
+| `rqa()`, `cross_rqa()` continuous | crqa 2.1.0 | 80 (672 values) | 7.1e-15 |
+| `md_rqa()` | crqa 2.1.0 `mdcrqa` | 40 (360 values) | 1.4e-14 |
+| `rqa()` continuous, maximum norm | nonlinearTseries 0.3.2 | 25 (200 values) | 1.4e-14 |
+| `rqa()` continuous, Euclidean | casnet 0.6.0 | 25 (200 values) | 1.4e-14 |
 | `rqa()` continuous | PyRQA (Python, float32; tolerance 1e-5) | 25 (275 values) | 7.4e-9 |
 | `rqa()`, `cross_rqa()` continuous | pyunicorn 1.0.0 (Python; averages and entropy at 1e-8, see note) | 25 (116 values) | 1.6e-9 |
 | `rqa()` categorical DET, NRLINE | Nestimate `path_counts()` (k-gram identity) | 40 | 0 |
-| `window_rqa()` | crqa `wincrqa()` | 30 (4,959 values) | 1.4e-14 |
+| `window_rqa()` | crqa `wincrqa()` | 30 (4,113 values) | 1.4e-14 |
 | `diagonal_profile()`, `sync_network()` weights | crqa `drpfromts()` | 30 | 1.4e-14 |
 | `compare_rqa()`: Hedges' g / exact p / bootstrap / CI | effsize / coin / boot | 40 | 2.2e-16 |
 | `compare_rqa()` blocked exact p | brute-force cluster enumeration | 20 | 0 |
@@ -79,6 +80,18 @@ The tolerance is 1e-10 unless stated.
 | `choose_radius()`, `target_rr` | `stats::quantile(type = 1)`; brute-force order statistic | 40 | 6.1e-16 |
 | `joint_rqa()` | pyunicorn `JointRecurrencePlot` (averages at 1e-7) | 20 (160 values) | 3e-8 |
 | `recurrence_network()`, `recurrence_nodes()` | pyunicorn `RecurrenceNetwork`; igraph | 20 (220 values) | 8.4e-14 |
+| `recurrence_nodes()` betweenness, closeness | igraph; pyunicorn (betweenness) | 20 | 9.1e-13 |
+| `RATIO`, `DIV`, `VENTR` | nonlinearTseries; PyRQA (float32); RecurrenceAnalysis.jl 2.1.4 | 25 each | 4.4e-16 (PyRQA 4.6e-8) |
+| `white_lines(border = "drop")` | crqa `wmean`, `wmax`, `wENTR` | 25 | 1.3e-15 |
+| `white_lines(border = "keep")` | PyRQA; pyunicorn (averages at 1e-7) | 25 | 3.1e-15; 3.6e-10 |
+| `false_neighbors()` | nolitsa; DelayEmbeddings.jl | 20 each | 1.4e-14 |
+| `estimate_delay(method = "acf")` | nonlinearTseries `timeLag()`; DelayEmbeddings.jl `"ac_zero"` | 30 (60 delays) | 0; curve 1.3e-15 |
+| `cross_rqa()` with several variables | crqa `mdcrqa`; RecurrenceAnalysis.jl | 30 each | 2.8e-14 |
+| `rqa(group = )` on a split series | crqa on each piece | 30 series, 90 pieces | 1.4e-14 |
+| `surrogate_rqa()` Fourier, AAFT, IAAFT | nolitsa on the same random draws | 16 | 1.2e-14 |
+| Fourier and AAFT surrogates, distribution | nonlinearTseries `FFTsurrogate()`; pyunicorn | 400 and 800 surrogates | Kolmogorov-Smirnov p 0.76; 0.18 |
+| `interval = "bca"` | boot `boot.ci(type = "bca")`, jackknife influence | 30 + 30 | 0 |
+| Distance plot matrix | `stats::dist()`; casnet | 40 | 7.1e-15 |
 
 pyunicorn returns its mean line lengths and entropy slightly off the exact
 value. For example, a mean diagonal line of exactly 335/126 = 2.658730158730159
@@ -123,7 +136,7 @@ how DynRQA relates to each.
 | PyRQA | Python | Rawald, Sips & Marwan (2017), *Computers & Geosciences* 104, 101-108 | equivalence (RQA, float32) |
 | pyunicorn | Python | Donges et al. (2015), *Chaos* 25, 113101 | equivalence (RQA; cross plots on RR, as it has no cross line distributions) |
 | rqaCI | Python | Schinkel, Marwan, Dimigen & Kurths (2009), *Physics Letters A* 373, 2245-2250 | cited; confidence bounds for RQA measures |
-| RecurrenceAnalysis.jl / DynamicalSystems.jl | Julia | Datseris (2018), *JOSS* 3(23), 598 | cited; v2.1.4 fails on Julia 1.12.6 here |
+| RecurrenceAnalysis.jl / DynamicalSystems.jl | Julia | Datseris (2018), *JOSS* 3(23), 598 | equivalence (DIV, vertical-line entropy, multidimensional cross-recurrence) with v2.1.4 on Julia 1.13.4; it fails on 1.12.6 |
 | CRP Toolbox | MATLAB | Marwan et al. (2007), *Physics Reports* 438, 237-329 | cited; MATLAB not available here |
 | RQA / CRQA toolboxes | MATLAB | Richardson; Hui Yang; Ouyang | cited |
 | AccRQA | Python, R, C/C++ | Adamek et al. (2025) | cited |

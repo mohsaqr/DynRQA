@@ -22,6 +22,10 @@ chapter's printed numbers are quoted under each result.
 The second part adds the tests that the chapter's interpretations need. It is
 not in the chapter.
 
+To render this document you need the crqa package, which holds the chapter's
+gaze data, besides DynRQA. Like the chapter, the third example draws its data
+at random.
+
 # Part 1. The chapter, line by line
 
 ## How the arguments map
@@ -34,9 +38,9 @@ takes them by name:
 | `ts1`, `ts2` | `data`, `y` | auto-RQA takes the series once; cross-RQA takes the second as `y` |
 | `delay = 1` | `delay = delay` | same name |
 | `embed = 1` | `embed = embed` | same name |
-| `rescale = 0` | none | applies to distances; exact matching has none |
-| `radius = 0` | none | categorical data recur on exact matches |
-| `normalize = 0` | none | applies to continuous data |
+| `rescale = 0` | `rescale`, left out | applies to distances; exact matching has none |
+| `radius = 0` | `radius`, left out | categorical data recur on exact matches |
+| `normalize = 0` | `normalize`, left out | applies to continuous data |
 | `mindiagline = 2` | `min_diag = mindiagline` | renamed |
 | `minvertline = 2` | `min_vert = minvertline` | renamed |
 | `tw = 0` | `theiler = tw` | renamed |
@@ -44,7 +48,7 @@ takes them by name:
 | `recpt = FALSE` | none | the input is always the series |
 | `side = "both"` | none | the whole plot is always used |
 | `method = 'crqa'` | none | the verb says it: `rqa()`, `cross_rqa()`, `md_rqa()` |
-| `metric = 'euclidean'` | none | no distance in exact matching |
+| `metric = 'euclidean'` | `metric`, left out | no distance in exact matching |
 | `datatype = "categorical"` | `type = datatype` | renamed |
 
 ## aRQA tutorial
@@ -442,9 +446,10 @@ is not due to the seed.
 
 Two time points recur when all three learners use the same strategies at
 both. For independent uniform draws from six strategies the probability is
-(1/6)^3 = 0.46%. The 2000 points of the line of identity add 0.05%, giving
-0.51%, which is what DynRQA reports. A recurrence rate of 10% cannot come
-from data drawn this way.
+(1/6)^3 = 0.46%. The 2000 points of the line of identity add 0.05%, so the
+expected rate is 100 x (1/2000 + (1999/2000)/216) = 0.51%, and DynRQA
+reports 0.51. A recurrence rate of 10% is far above what these sampling
+assumptions give.
 
 ### The recurrence plot
 
