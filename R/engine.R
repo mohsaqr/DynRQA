@@ -87,20 +87,31 @@
 # Continuous: normalised, embedded numeric matrices.
 .prepare_set <- function(seqs, labels, type, embed, delay, normalize) {
   if (type == "categorical") {
-    keys <- Map(\(v, lab) {
+    embedded <- Map(\(v, lab) {
       m <- .as_series_matrix(v)
       m[] <- as.character(m)
-      e <- .embed_rows(m, embed, delay, lab)
-      cols <- lapply(seq_len(ncol(e)), \(k) e[, k])
-      key <- do.call(paste, c(cols, sep = "\r"))
+      .embed_rows(m, embed, delay, lab)
+    }, seqs, labels)
+    # A row is keyed by the codes of its values in the pooled alphabet, so
+    # no character inside a value can make two different rows look alike.
+    alphabet <- unique(unlist(lapply(embedded, as.vector), use.names = FALSE))
+    alphabet <- alphabet[!is.na(alphabet)]
+    keys <- lapply(embedded, \(e) {
+      codes <- matrix(match(e, alphabet), nrow = nrow(e))
+      key <- do.call(paste, c(
+        lapply(seq_len(ncol(codes)), \(k) codes[, k]), sep = "-"
+      ))
       key[rowSums(is.na(e)) > 0L] <- NA_character_
       key
-    }, seqs, labels)
+    })
     levels <- unique(stats::na.omit(unlist(keys, use.names = FALSE)))
+    shown <- vapply(strsplit(levels, "-", fixed = TRUE), \(parts) {
+      paste(alphabet[as.integer(parts)], collapse = " > ")
+    }, character(1))
     return(lapply(keys, \(k) {
       list(
         kind = "categorical", id = match(k, levels), n = length(k),
-        states = gsub("\r", " > ", levels, fixed = TRUE)
+        states = shown
       )
     }))
   }
@@ -248,9 +259,13 @@
   p <- tabulate(dl)
   p <- p[p > 0L] / length(dl)
   entr <- if (length(dl) > 0L) -sum(p * log(p)) else NA_real_
+  pv <- tabulate(vl)
+  pv <- pv[pv > 0L] / length(vl)
+  rr <- 100 * n_rec / (n_x * n_y)
+  det <- if (has_rec) 100 * sum(dl) / n_rec else NA_real_
   c(
-    RR = 100 * n_rec / (n_x * n_y),
-    DET = if (has_rec) 100 * sum(dl) / n_rec else NA_real_,
+    RR = rr,
+    DET = det,
     NRLINE = length(dl),
     maxL = if (length(dl) > 0L) max(dl) else NA_real_,
     L = if (length(dl) > 0L) mean(dl) else NA_real_,
@@ -258,7 +273,13 @@
     rENTR = if (length(p) > 1L) entr / log(length(p)) else NA_real_,
     LAM = if (has_rec) 100 * sum(vl) / n_rec else NA_real_,
     TT = if (length(vl) > 0L) mean(vl) else NA_real_,
-    maxV = if (length(vl) > 0L) max(vl) else NA_real_
+    maxV = if (length(vl) > 0L) max(vl) else NA_real_,
+    # Webber & Zbilut (1994): DET / RR, both as percentages.
+    RATIO = if (has_rec) det / rr else NA_real_,
+    # Divergence: the inverse of the longest diagonal line.
+    DIV = if (length(dl) > 0L) 1 / max(dl) else NA_real_,
+    # Shannon entropy (natural log) of the vertical line lengths.
+    VENTR = if (length(vl) > 0L) -sum(pv * log(pv)) else NA_real_
   )
 }
 
@@ -272,6 +293,25 @@
     r
   })
   matrix(unlist(cols), nrow = px$n, byrow = TRUE)
+}
+
+# Unthresholded plot for drawing one continuous unit, laid out like
+# .rp_matrix(): d[j, i] is the distance between x[j] and y[i] in the units of
+# the radius (after normalisation, embedding and rescaling).
+.distance_matrix <- function(px, py, settings) {
+  rows_y <- seq_len(py$n)
+  cols <- lapply(seq_len(px$n), \(j) {
+    .row_dist(
+      px$v[rep.int(j, py$n), , drop = FALSE], py$v, settings$metric
+    ) / settings$scale
+  })
+  matrix(unlist(cols), nrow = px$n, byrow = TRUE)
+}
+
+# Signed difference of one variable: d[j, i] = x[j] - y[i], in normalised
+# units. Positive where the time point on the horizontal axis is higher.
+.difference_matrix <- function(px, py) {
+  outer(px$v[, 1L], py$v[, 1L], `-`)
 }
 
 # ---- settings shared by every verb ------------------------------------------

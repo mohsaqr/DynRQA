@@ -92,3 +92,25 @@ test_that("radius and target_rr are exclusive and checked", {
     class = "dynrqa_target_unreachable"
   )
 })
+
+test_that("the acf delay is the first lag at or below the crossing", {
+  # 1 2 3 4 5: mean 3, deviations -2 -1 0 1 2, sum of squares 10.
+  # acf(1) = (2 + 0 + 0 + 2) / 10 = 0.4; acf(2) = (0 - 1 + 0) / 10 = -0.1.
+  d <- estimate_delay(c(1, 2, 3, 4, 5), method = "acf", lag_max = 3)
+  expect_equal(autocorrelation(d, digits = 10)$acf, c(1, 0.4, -0.1, -0.4))
+  expect_identical(summary(d)$delay, 2L)
+  expect_equal(summary(d, digits = 10)$acf, -0.1)
+  high <- estimate_delay(c(1, 2, 3, 4, 5), method = "acf", crossing = 0.5, lag_max = 3)
+  expect_identical(summary(high)$delay, 1L)
+})
+
+test_that("the acf delay needs continuous data and warns without a crossing", {
+  expect_error(
+    estimate_delay(c("a", "b", "a", "b"), method = "acf"),
+    class = "dynrqa_bad_input"
+  )
+  expect_warning(
+    estimate_delay(c(1, 2, 3, 4, 5), method = "acf", lag_max = 1),
+    class = "dynrqa_no_minimum"
+  )
+})

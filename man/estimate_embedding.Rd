@@ -20,7 +20,8 @@ estimate_embedding(
   dim_max = 10L,
   threshold = 0.95,
   max_change = 0.1,
-  metric = c("maximum", "euclidean")
+  metric = c("maximum", "euclidean"),
+  value = NULL
 )
 
 \method{print}{dynrqa_embedding}(x, digits = 2L, ...)
@@ -38,8 +39,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -47,8 +50,9 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{Column name(s) to analyse by: each actor and session is
+split into one sequence per group value, and the value is carried into
+the results. See [rqa()].}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
@@ -122,5 +126,6 @@ embedding dimension for phase-space reconstruction using a geometrical
 construction. *Physical Review A, 45*(6), 3403-3411.
 }
 \seealso{
-[cao_statistics()], [estimate_delay()], [rqa()]
+[cao_statistics()], [false_neighbors()], [estimate_delay()],
+  [rqa()]
 }

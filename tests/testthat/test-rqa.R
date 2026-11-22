@@ -138,3 +138,60 @@ test_that("line_lengths() reports every run, marking the counted ones", {
   expect_equal(ll$count, c(2L, 2L, 1L))
   expect_equal(ll$counted, c(FALSE, TRUE, TRUE))
 })
+
+test_that("a tidy table prints its first n rows and keeps every row", {
+  tab <- recurrence_times(rqa(list(
+    a = c("x", "y", "x", "y", "z", "x"), b = c("x", "x", "y", "z", "z", "y"),
+    c = c("z", "y", "x", "z", "y", "x"), d = c("y", "y", "x", "x", "z", "z")
+  )))
+  expect_identical(nrow(tab), 12L)
+  short <- utils::capture.output(returned <- print(tab))
+  expect_identical(returned, tab)
+  # header + 10 rows + pointer
+  expect_length(short, 12L)
+  expect_identical(
+    short[12L], "# ... 2 more rows: print(x, n = Inf) shows them all."
+  )
+  expect_length(utils::capture.output(print(tab, n = Inf)), 13L)
+  expect_length(utils::capture.output(print(tab, n = 12)), 13L)
+  expect_length(utils::capture.output(print(tab, n = 3)), 5L)
+  expect_error(print(tab, n = 0))
+  expect_error(print(tab, n = NA_real_))
+})
+
+test_that("RATIO, DIV and VENTR of a a a b b match the hand-computed plot", {
+  # recurrent points: 3^2 (a) + 2^2 (b) = 13 of 25, RR = 52.
+  # diagonal lines of at least 2: the main one (5) and one of length 2 on
+  # each side, 9 points: DET = 100 * 9 / 13.
+  # vertical lines: three of length 3 and two of length 2.
+  m <- summary(rqa(c("a", "a", "a", "b", "b")), digits = 10)
+  expect_equal(m$RATIO, (100 * 9 / 13) / 52)
+  expect_equal(m$DIV, 1 / 5)
+  expect_equal(m$VENTR, -(0.4 * log(0.4) + 0.6 * log(0.6)))
+})
+
+test_that("VENTR and DIV are NA when there is no line to summarise", {
+  m <- summary(rqa(c("a", "b", "c"), theiler = 1), digits = 10)
+  expect_true(is.na(m$RATIO) && is.na(m$DIV) && is.na(m$VENTR))
+})
+
+test_that("white_lines counts the white runs of a b a a c by hand", {
+  # a recurs at 1, 3, 4. The columns of a each have one white cell between
+  # recurrences (row 2) and one touching the edge (row 5). The columns of b
+  # and c have only white runs that touch an edge.
+  dropped <- white_lines(rqa(c("a", "b", "a", "a", "c")), digits = 10)
+  expect_identical(dropped$NWLINE, 3L)
+  expect_equal(dropped$W, 1)
+  expect_equal(dropped$WENTR, 0)
+  # kept: a columns add row 5 (3 lines of 1); b has runs 1 and 3; c has 4
+  kept <- white_lines(rqa(c("a", "b", "a", "a", "c")), border = "keep", digits = 10)
+  expect_identical(kept$NWLINE, 9L)
+  expect_equal(kept$W, (6 * 1 + 1 + 3 + 4) / 9)
+  expect_identical(kept$maxW, 4L)
+})
+
+test_that("white_lines is NA where a plot has no white line", {
+  none <- white_lines(rqa(c("a", "a", "a")))
+  expect_identical(none$NWLINE, 0L)
+  expect_true(is.na(none$W) && is.na(none$maxW) && is.na(none$WENTR))
+})

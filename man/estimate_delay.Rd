@@ -5,7 +5,7 @@
 \alias{print.dynrqa_delay}
 \alias{summary.dynrqa_delay}
 \alias{plot.dynrqa_delay}
-\title{Choose the Embedding Delay by Average Mutual Information}
+\title{Choose the Embedding Delay by Mutual Information or Autocorrelation}
 \usage{
 estimate_delay(
   data,
@@ -18,7 +18,10 @@ estimate_delay(
   time_threshold = 900,
   type = c("auto", "categorical", "continuous"),
   lag_max = 20L,
-  bins = 16L
+  bins = 16L,
+  value = NULL,
+  method = c("ami", "acf"),
+  crossing = 0
 )
 
 \method{print}{dynrqa_delay}(x, digits = 2L, ...)
@@ -36,8 +39,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -45,8 +50,9 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{Column name(s) to analyse by: each actor and session is
+split into one sequence per group value, and the value is carried into
+the results. See [rqa()].}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
@@ -60,6 +66,13 @@ units, by group when the data have one).}
 \item{lag_max}{Largest lag (default 20).}
 
 \item{bins}{Number of equal-width bins for continuous data (default 16).}
+
+\item{method}{`"ami"` (default; first minimum of the average mutual
+information) or `"acf"` (first lag at which the autocorrelation is at
+or below `crossing`).}
+
+\item{crossing}{For `method = "acf"`: the level the autocorrelation must
+fall to (default 0; `exp(-1)` for the 1/e rule).}
 
 \item{x, object}{A `dynrqa_delay` result.}
 
@@ -75,11 +88,13 @@ An object of class `dynrqa_delay`.
   - `summary()` returns a data frame of class `dynrqa_table` with one row
     per sequence: the unit columns, `delay` (first minimum; `NA` with a
     `dynrqa_no_minimum` warning when the AMI keeps falling up to
-    `lag_max`) and `ami` (the AMI there).
-  - [mutual_information()] returns the AMI at every lag.
-  - `print()` returns `x` invisibly; `plot()` draws the AMI of one
-    sequence against the lag, with the chosen delay marked, and returns
-    `NULL` invisibly.
+    `lag_max`, or the autocorrelation stays above `crossing`) and `ami`
+    (the AMI there) or `acf` (the autocorrelation there).
+  - [mutual_information()] returns the AMI at every lag;
+    [autocorrelation()] the autocorrelation.
+  - `print()` returns `x` invisibly; `plot()` draws the AMI (or the
+    autocorrelation) of one sequence against the lag, with the chosen
+    delay marked when there is one, and returns `NULL` invisibly.
 }
 \description{
 `estimate_delay()` computes, for every sequence, the average mutual
@@ -88,6 +103,14 @@ information (AMI) between the sequence and itself shifted by
 (Fraser & Swinney 1986). The delay is then used as `delay` in [rqa()].
 }
 \details{
+With `method = "acf"` the delay is instead the first lag at which the
+autocorrelation function has fallen to `crossing` or below: its first
+zero by default, or its decay to 1/e with `crossing = exp(-1)` (Kantz &
+Schreiber 2004). The autocorrelation is [stats::acf()]; the rule is that
+of `nonlinearTseries::timeLag(technique = "acf")` and, for the zero, of
+`DelayEmbeddings.jl` (`"ac_zero"`). It measures linear dependence only
+and needs continuous data.
+
 Continuous values are cut into `bins` equal-width bins over their range;
 categorical states are their own bins. With p the joint distribution of
 (x(t), x(t + lag)) and p_i its marginal for x(t), AMI = sum p log p -
@@ -105,7 +128,11 @@ plot(lag)
 Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
 strange attractors from mutual information. *Physical Review A, 33*(2),
 1134-1140.
+
+Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
+ed.). Cambridge University Press.
 }
 \seealso{
-[mutual_information()], [estimate_embedding()], [rqa()]
+[mutual_information()], [autocorrelation()],
+  [estimate_embedding()], [false_neighbors()], [rqa()]
 }

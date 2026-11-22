@@ -22,7 +22,8 @@ choose_radius(
   normalize = c("none", "unit", "zscore"),
   rescale = c("none", "mean", "max"),
   metric = c("euclidean", "maximum", "manhattan"),
-  theiler = 0L
+  theiler = 0L,
+  value = NULL
 )
 
 \method{print}{dynrqa_radius}(x, digits = 2L, ...)
@@ -40,8 +41,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -49,8 +52,19 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{Column name(s) to analyse by. Each actor and session is
+split into one sequence per group value, so one call covers every group
+(e.g. `group = "year"` for a series of several years); a group that is
+constant within a sequence (e.g. a condition) only labels it. The value
+is carried into the results as the `group` column (several columns are
+joined with `" / "`) and, when a sequence was split, into the unit
+labels. Each piece is normalised and, with `target_rr`, given its radius
+on its own; for the same absolute distance in every piece use
+`normalize = "none"` with a fixed `radius` (Marwan 2011). A group value
+that returns after another one within a sequence is an error
+(`dynrqa_bad_grouping`): its runs are not adjacent in time, so add a
+`session` column that numbers them. See [group_measures()] for one row
+per group.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}

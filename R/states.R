@@ -122,7 +122,7 @@ state_recurrence <- function(x, digits = 2L) {
 #' N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
 #' statistics. *Physical Review E, 85*(2), 026217.
 #'
-#' @seealso [state_recurrence()], [rqa()]
+#' @seealso [state_recurrence()], [white_lines()], [rqa()]
 #'
 #' @examples
 #' fit <- rqa(subset(group_regulation_long, Group <= 2),

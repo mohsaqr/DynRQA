@@ -1,9 +1,17 @@
-#' Choose the Embedding Delay by Average Mutual Information
+#' Choose the Embedding Delay by Mutual Information or Autocorrelation
 #'
 #' `estimate_delay()` computes, for every sequence, the average mutual
 #' information (AMI) between the sequence and itself shifted by
 #' `0..lag_max` steps, and picks the delay at the first local minimum
 #' (Fraser & Swinney 1986). The delay is then used as `delay` in [rqa()].
+#'
+#' With `method = "acf"` the delay is instead the first lag at which the
+#' autocorrelation function has fallen to `crossing` or below: its first
+#' zero by default, or its decay to 1/e with `crossing = exp(-1)` (Kantz &
+#' Schreiber 2004). The autocorrelation is [stats::acf()]; the rule is that
+#' of `nonlinearTseries::timeLag(technique = "acf")` and, for the zero, of
+#' `DelayEmbeddings.jl` (`"ac_zero"`). It measures linear dependence only
+#' and needs continuous data.
 #'
 #' Continuous values are cut into `bins` equal-width bins over their range;
 #' categorical states are their own bins. With p the joint distribution of
@@ -14,6 +22,14 @@
 #' which the AMI stops decreasing.
 #'
 #' @inheritParams rqa
+#' @param group Column name(s) to analyse by: each actor and session is
+#'   split into one sequence per group value, and the value is carried into
+#'   the results. See [rqa()].
+#' @param method `"ami"` (default; first minimum of the average mutual
+#'   information) or `"acf"` (first lag at which the autocorrelation is at
+#'   or below `crossing`).
+#' @param crossing For `method = "acf"`: the level the autocorrelation must
+#'   fall to (default 0; `exp(-1)` for the 1/e rule).
 #' @param lag_max Largest lag (default 20).
 #' @param bins Number of equal-width bins for continuous data (default 16).
 #' @param x,object A `dynrqa_delay` result.
@@ -26,18 +42,24 @@
 #'   - `summary()` returns a data frame of class `dynrqa_table` with one row
 #'     per sequence: the unit columns, `delay` (first minimum; `NA` with a
 #'     `dynrqa_no_minimum` warning when the AMI keeps falling up to
-#'     `lag_max`) and `ami` (the AMI there).
-#'   - [mutual_information()] returns the AMI at every lag.
-#'   - `print()` returns `x` invisibly; `plot()` draws the AMI of one
-#'     sequence against the lag, with the chosen delay marked, and returns
-#'     `NULL` invisibly.
+#'     `lag_max`, or the autocorrelation stays above `crossing`) and `ami`
+#'     (the AMI there) or `acf` (the autocorrelation there).
+#'   - [mutual_information()] returns the AMI at every lag;
+#'     [autocorrelation()] the autocorrelation.
+#'   - `print()` returns `x` invisibly; `plot()` draws the AMI (or the
+#'     autocorrelation) of one sequence against the lag, with the chosen
+#'     delay marked when there is one, and returns `NULL` invisibly.
 #'
 #' @references
 #' Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
 #' strange attractors from mutual information. *Physical Review A, 33*(2),
 #' 1134-1140.
 #'
-#' @seealso [mutual_information()], [estimate_embedding()], [rqa()]
+#' Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
+#' ed.). Cambridge University Press.
+#'
+#' @seealso [mutual_information()], [autocorrelation()],
+#'   [estimate_embedding()], [false_neighbors()], [rqa()]
 #'
 #' @examples
 #' lag <- estimate_delay(sunspot.year, lag_max = 15)
@@ -48,54 +70,106 @@ estimate_delay <- function(data, actor = NULL, action = NULL, time = NULL,
                            session = NULL, order = NULL, group = NULL,
                            time_threshold = 900,
                            type = c("auto", "categorical", "continuous"),
-                           lag_max = 20L, bins = 16L) {
+                           lag_max = 20L, bins = 16L, value = NULL,
+                           method = c("ami", "acf"), crossing = 0) {
   type <- match.arg(type)
+  method <- match.arg(method)
+  action <- .action_arg(action, value)
+  .check(
+    method == "ami" || (is.numeric(crossing) && length(crossing) == 1L &&
+      is.finite(crossing) && crossing < 1),
+    "`crossing` must be a single number below 1."
+  )
   .check(.is_count(lag_max), "`lag_max` must be a single integer >= 1.")
   .check(.is_count(bins, min = 2), "`bins` must be a single integer >= 2.")
   input <- .resolve_sequences(data,
     actor = actor, action = action, time = time, session = session,
-    order = order, group = group, time_threshold = time_threshold
+    order = order, group = group, time_threshold = time_threshold,
+    split_group = TRUE
   )
   .check(all(vapply(input$seqs, \(s) NCOL(s) == 1L, logical(1))),
     "estimate_delay() works on one variable at a time.",
     class = "dynrqa_not_univariate"
   )
   type <- .resolve_type(input$seqs, type)
+  .check(
+    method == "ami" || (type == "continuous" &&
+      all(vapply(input$seqs, is.numeric, logical(1)))),
+    "method = \"acf\" needs numeric data: use method = \"ami\".",
+    class = "dynrqa_bad_input"
+  )
   lags <- 0:as.integer(lag_max)
   curves <- lapply(input$seqs, \(s) {
+    if (method == "acf") {
+      return(.acf_curve(as.numeric(s), as.integer(lag_max)))
+    }
     codes <- .bin_codes(s, type, as.integer(bins))
     vapply(lags, \(lag) .ami(codes, lag), numeric(1))
   })
-  first <- vapply(curves, .first_minimum, integer(1))
+  first <- if (method == "acf") {
+    vapply(curves, .first_crossing, integer(1), level = crossing)
+  } else {
+    vapply(curves, .first_minimum, integer(1))
+  }
   if (anyNA(first)) {
     .warn(
       sprintf(
-        "%d sequence(s) have no AMI minimum up to lag_max = %d: delay is NA.",
-        sum(is.na(first)), lag_max
+        "%d sequence(s) have no %s up to lag_max = %d: delay is NA.",
+        sum(is.na(first)),
+        if (method == "acf") {
+          sprintf("autocorrelation at or below %s", format(crossing))
+        } else {
+          "AMI minimum"
+        },
+        lag_max
       ),
       "dynrqa_no_minimum"
     )
   }
-  ami_table <- do.call(rbind, Map(\(cv, u) {
+  # The curve and the value at the delay are named after the method.
+  curve_table <- do.call(rbind, Map(\(cv, u) {
     cbind(input$units[u, , drop = FALSE],
-      lag = lags, ami = cv,
+      lag = lags, value = cv,
       row.names = NULL
     )
   }, curves, seq_along(curves)))
+  names(curve_table)[names(curve_table) == "value"] <- method
   delays <- cbind(input$units,
     delay = first,
-    ami = vapply(seq_along(curves), \(u) {
+    value = vapply(seq_along(curves), \(u) {
       if (is.na(first[u])) NA_real_ else curves[[u]][first[u] + 1L]
     }, numeric(1)),
     row.names = NULL
   )
+  names(delays)[names(delays) == "value"] <- method
   structure(
     list(
-      delays = delays, ami = ami_table, type = type, bins = bins,
-      lag_max = as.integer(lag_max), call = match.call()
+      delays = delays, ami = curve_table, type = type, bins = bins,
+      lag_max = as.integer(lag_max), method = method, crossing = crossing,
+      call = match.call()
     ),
     class = "dynrqa_delay"
   )
+}
+
+# Autocorrelation at lags 0..lag_max (stats::acf; lags beyond the series
+# are NA). Missing values are passed through, as pairs that are not observed.
+.acf_curve <- function(v, lag_max) {
+  .check(sum(!is.na(v)) >= 2L && stats::var(v, na.rm = TRUE) > 0,
+    "A constant sequence has no autocorrelation to estimate.",
+    class = "dynrqa_constant_series"
+  )
+  r <- as.numeric(stats::acf(v,
+    lag.max = lag_max, plot = FALSE, na.action = stats::na.pass
+  )$acf)
+  c(r, rep(NA_real_, lag_max + 1L - length(r)))
+}
+
+# First lag (from 0) at which a curve is at or below `level`, as
+# nonlinearTseries:::get.position.decays(). Returns the lag, or NA.
+.first_crossing <- function(curve, level) {
+  hit <- which(curve <= level)
+  if (length(hit) == 0L) NA_integer_ else as.integer(hit[1L] - 1L)
 }
 
 # Integer bin codes: states for categorical data; equal-width bins over the
@@ -151,11 +225,18 @@ estimate_delay <- function(data, actor = NULL, action = NULL, time = NULL,
 #' @export
 print.dynrqa_delay <- function(x, digits = 2L, ...) {
   digits <- .check_digits(digits)
-  cat(sprintf(
-    "Delay by first AMI minimum (%s%s), lags 0 to %d\n", x$type,
-    if (x$type == "continuous") sprintf(", %d bins", x$bins) else "",
-    x$lag_max
-  ))
+  if (identical(x$method, "acf")) {
+    cat(sprintf(
+      "Delay by first autocorrelation at or below %s, lags 0 to %d\n",
+      format(x$crossing), x$lag_max
+    ))
+  } else {
+    cat(sprintf(
+      "Delay by first AMI minimum (%s%s), lags 0 to %d\n", x$type,
+      if (x$type == "continuous") sprintf(", %d bins", x$bins) else "",
+      x$lag_max
+    ))
+  }
   .print_preview(.tidy_table(x$delays, digits), digits, "summary()")
   invisible(x)
 }
@@ -173,10 +254,15 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   idx <- .match_unit(x$delays$unit, unit)
   label <- x$delays$unit[idx]
   curve <- x$ami[x$ami$unit == label, , drop = FALSE]
-  .plot_curve_with_mark(curve$lag, curve$ami, x$delays$delay[idx],
-    xlab = "lag", ylab = "average mutual information (nats)",
-    main = sprintf("AMI of %s", label), mark_label = "delay",
-    digits = digits
+  by_acf <- identical(x$method, "acf")
+  .plot_curve_with_mark(curve$lag, curve[[if (by_acf) "acf" else "ami"]],
+    x$delays$delay[idx],
+    xlab = "lag",
+    ylab = if (by_acf) "autocorrelation" else {
+      "average mutual information (nats)"
+    },
+    main = sprintf("%s of %s", if (by_acf) "Autocorrelation" else "AMI", label),
+    mark_label = "delay", digits = digits
   )
   invisible(NULL)
 }
@@ -198,8 +284,8 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
 #' @export
 mutual_information <- function(x, unit = NULL, digits = 2L) {
   .check(
-    inherits(x, "dynrqa_delay"),
-    "`x` must be a result of estimate_delay()."
+    inherits(x, "dynrqa_delay") && !identical(x$method, "acf"),
+    "`x` must be a result of estimate_delay() with method = \"ami\"."
   )
   ami <- x$ami
   if (!is.null(unit)) {
@@ -207,6 +293,34 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
     ami <- ami[ami$unit %in% x$delays$unit[idx], , drop = FALSE]
   }
   .tidy_table(ami, digits)
+}
+
+#' Autocorrelation by Lag
+#'
+#' Returns the autocorrelation curves behind an
+#' `estimate_delay(method = "acf")` result: one row per sequence and lag.
+#'
+#' @param x A `dynrqa_delay` result computed with `method = "acf"`.
+#' @param unit `NULL` (all sequences), or unit labels or row numbers.
+#' @param digits Decimals (default 2).
+#'
+#' @return A data frame of class `dynrqa_table`: the unit columns, `lag`
+#'   and `acf`.
+#'
+#' @examples
+#' autocorrelation(estimate_delay(sunspot.year, method = "acf", lag_max = 10))
+#' @export
+autocorrelation <- function(x, unit = NULL, digits = 2L) {
+  .check(
+    inherits(x, "dynrqa_delay") && identical(x$method, "acf"),
+    "`x` must be a result of estimate_delay() with method = \"acf\"."
+  )
+  acf <- x$ami
+  if (!is.null(unit)) {
+    idx <- vapply(unit, \(u) .match_unit(x$delays$unit, u), integer(1))
+    acf <- acf[acf$unit %in% x$delays$unit[idx], , drop = FALSE]
+  }
+  .tidy_table(acf, digits)
 }
 
 #' Choose the Embedding Dimension by Cao's Method
@@ -260,7 +374,8 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
 #' embedding dimension for phase-space reconstruction using a geometrical
 #' construction. *Physical Review A, 45*(6), 3403-3411.
 #'
-#' @seealso [cao_statistics()], [estimate_delay()], [rqa()]
+#' @seealso [cao_statistics()], [false_neighbors()], [estimate_delay()],
+#'   [rqa()]
 #'
 #' @examples
 #' dims <- estimate_embedding(sunspot.year, delay = 3, dim_max = 8)
@@ -272,8 +387,10 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, time = NULL,
                                time_threshold = 900, delay = 1L,
                                dim_max = 10L, threshold = 0.95,
                                max_change = 0.1,
-                               metric = c("maximum", "euclidean")) {
+                               metric = c("maximum", "euclidean"),
+                               value = NULL) {
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   .check(.is_count(delay), "`delay` must be a single integer >= 1.")
   .check(
     .is_count(dim_max, min = 3),
@@ -289,7 +406,8 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, time = NULL,
   )
   input <- .resolve_sequences(data,
     actor = actor, action = action, time = time, session = session,
-    order = order, group = group, time_threshold = time_threshold
+    order = order, group = group, time_threshold = time_threshold,
+    split_group = TRUE
   )
   .check(.resolve_type(input$seqs, "auto") == "continuous",
     "estimate_embedding() needs continuous data: it measures distances.",
@@ -511,14 +629,16 @@ choose_radius <- function(data, actor = NULL, action = NULL, time = NULL,
                           delay = 1L, normalize = c("none", "unit", "zscore"),
                           rescale = c("none", "mean", "max"),
                           metric = c("euclidean", "maximum", "manhattan"),
-                          theiler = 0L) {
+                          theiler = 0L, value = NULL) {
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   .check_target(target)
   input <- .resolve_sequences(data,
     actor = actor, action = action, time = time, session = session,
-    order = order, group = group, time_threshold = time_threshold
+    order = order, group = group, time_threshold = time_threshold,
+    split_group = TRUE
   )
   .check(.resolve_type(input$seqs, "auto") == "continuous",
     "choose_radius() needs continuous data: categorical recurrence is exact.",

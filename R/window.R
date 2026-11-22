@@ -27,7 +27,7 @@
 #'   - `summary()` returns a data frame of class `dynrqa_table` with one row
 #'     per unit and window: the unit columns, `window` (its number), `start`,
 #'     `end`, and `RR`, `DET`, `NRLINE`, `maxL`, `L`, `ENTR`, `rENTR`, `LAM`,
-#'     `TT`, `maxV`.
+#'     `TT`, `maxV`, `RATIO`, `DIV`, `VENTR`.
 #'   - `print()` returns `x` invisibly. `plot()` draws the measure against
 #'     the window centre (one labelled line per unit; with more than eight
 #'     units, grey lines and their mean) and returns `NULL` invisibly.
@@ -161,7 +161,7 @@ plot.dynrqa_window <- function(x, measure = "DET", unit = NULL, ...) {
 
 .rqa_measures <- c(
   "RR", "DET", "NRLINE", "maxL", "L", "ENTR", "rENTR",
-  "LAM", "TT", "maxV"
+  "LAM", "TT", "maxV", "RATIO", "DIV", "VENTR"
 )
 
 .check_measure <- function(measure, allowed = .rqa_measures) {
