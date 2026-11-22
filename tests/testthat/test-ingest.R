@@ -66,4 +66,5 @@ test_that("saqrsteps is one complete daily series", {
   expect_identical(saqrsteps$Seq, seq_len(861L))
   expect_true(all(diff(as.Date(saqrsteps$date)) == 1))
   expect_identical(saqrsteps$Steps[1:3], c(4067, 8596, 8087))
+  expect_identical(unique(saqrsteps$ID), "Saqr")
 })

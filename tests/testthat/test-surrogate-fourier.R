@@ -9,6 +9,11 @@ test_that("the fourier surrogate keeps the amplitudes and the mean", {
   expect_false(isTRUE(all.equal(s, wave)))
 })
 
+test_that("a quarter turn of the one free phase shifts a four-point wave", {
+  # 1 0 -1 0 is a single cosine; turning its phase by pi / 2 makes it a sine
+  expect_equal(.rotate_phases(c(1, 0, -1, 0), pi / 2), c(0, -1, 0, 1))
+})
+
 test_that("zero rotation returns the series", {
   expect_equal(.rotate_phases(wave, rep(0, 8)), wave)
   even <- wave[-1]
@@ -30,6 +35,19 @@ test_that("surrogate_rqa runs the Fourier methods reproducibly", {
   two <- summary(surrogate_rqa(fit, method = "iaaft", iter = 19, seed = 4))
   expect_identical(one, two)
   expect_identical(unique(one$surrogates), 19L)
+})
+
+test_that("the three Fourier methods give surrogates that differ", {
+  # DET, not RR: without embedding the recurrence rate depends only on the
+  # values, which AAFT and IAAFT keep exactly
+  fit <- rqa(wave, radius = 3)
+  spread <- vapply(c("fourier", "aaft", "iaaft"), \(m) {
+    null <- summary(
+      surrogate_rqa(fit, method = m, iter = 19, seed = 4), measures = "DET"
+    )
+    null$surrogate_sd
+  }, numeric(1))
+  expect_true(all(spread > 0))
 })
 
 test_that("the Fourier methods refuse categorical data and missing values", {

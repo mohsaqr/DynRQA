@@ -63,6 +63,8 @@ test_that("value names the same column as action", {
   by_action <- rqa(split_log, actor = "id", action = "state", order = "step")
   by_value <- rqa(split_log, actor = "id", value = "state", order = "step")
   expect_identical(summary(by_value), summary(by_action))
+  # each actor has six a and two b: (36 + 4) of 64 cells recur
+  expect_equal(summary(by_value)$RR, c(62.5, 62.5))
   expect_error(
     rqa(split_log,
       actor = "id", action = "state", value = "state", order = "step"
@@ -93,6 +95,8 @@ test_that("group_measures gives a seeded interval around the mean", {
   expect_identical(first, again)
   expect_identical(first$n_blocks, c(12L, 12L))
   expect_true(all(first$lower <= first$mean & first$mean <= first$upper))
+  # the units differ (RR 50 and 100), so the interval has a width
+  expect_true(all(first$upper > first$lower))
 })
 
 test_that("group_measures refuses a column the units do not have", {
@@ -119,6 +123,16 @@ test_that("the BCa interval equals the percentile one without bias or skewness",
     .bca_ci(t, 4.5, c(-2, -1, 1, 2), 0.8),
     .percentile_ci(t, 0.8)
   )
+  # level 5/9 asks for (8 + 1) * 2/9 and (8 + 1) * 7/9: the 2nd and 7th value
+  expect_equal(.bca_ci(t, 4.5, c(-2, -1, 1, 2), 5 / 9), c(2, 7))
+})
+
+test_that("the bias correction moves the BCa interval towards the estimate", {
+  # six of eight replicates lie below the estimate, so both ends move up
+  t <- c(1, 2, 3, 4, 5, 6, 7, 8)
+  shifted <- .bca_ci(t, 6.5, c(-2, -1, 1, 2), 0.5)
+  plain <- .percentile_ci(t, 0.5)
+  expect_true(all(shifted > plain))
 })
 
 test_that("the BCa interval is NA when every replicate is on one side", {

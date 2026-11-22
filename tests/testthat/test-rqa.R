@@ -155,8 +155,8 @@ test_that("a tidy table prints its first n rows and keeps every row", {
   expect_length(utils::capture.output(print(tab, n = Inf)), 13L)
   expect_length(utils::capture.output(print(tab, n = 12)), 13L)
   expect_length(utils::capture.output(print(tab, n = 3)), 5L)
-  expect_error(print(tab, n = 0))
-  expect_error(print(tab, n = NA_real_))
+  expect_error(print(tab, n = 0), class = "dynrqa_bad_input")
+  expect_error(print(tab, n = NA_real_), class = "dynrqa_bad_input")
 })
 
 test_that("RATIO, DIV and VENTR of a a a b b match the hand-computed plot", {
@@ -188,6 +188,9 @@ test_that("white_lines counts the white runs of a b a a c by hand", {
   expect_identical(kept$NWLINE, 9L)
   expect_equal(kept$W, (6 * 1 + 1 + 3 + 4) / 9)
   expect_identical(kept$maxW, 4L)
+  # lengths: seven of 1, one of 3, one of 4
+  p <- c(7, 1, 1) / 9
+  expect_equal(kept$WENTR, -sum(p * log(p)))
 })
 
 test_that("white_lines is NA where a plot has no white line", {
