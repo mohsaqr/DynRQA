@@ -23,8 +23,14 @@
 #' `rENTR` that entropy divided by the log of the number of distinct
 #' lengths, as in `crqa`; `LAM` the percentage of recurrent points on
 #' vertical lines of at least `min_vert` points; `TT` and `maxV` the mean
-#' and longest vertical line. A measure that has nothing to summarise (no
-#' recurrent point, no line) is `NA`.
+#' and longest vertical line; `RATIO` the ratio of `DET` to `RR` (Webber &
+#' Zbilut 1994); `DIV` the divergence, the inverse of `maxL`; and `VENTR`
+#' the Shannon entropy (natural log) of the vertical line lengths (Marwan et
+#' al. 2007). With the default `theiler = 0` the line of identity is the
+#' longest diagonal of an auto-recurrence plot, so `DIV` is then one over
+#' the series length; set `theiler = 1` for the divergence of the other
+#' lines. A measure that has nothing to summarise (no recurrent point, no
+#' line) is `NA`.
 #'
 #' The default `theiler = 0` keeps every cell of the plot, including the line
 #' of identity, where each point trivially recurs with itself. A Theiler
@@ -36,14 +42,27 @@
 #'   `netobject_group`, `nestimate_data` or `stslist` object.
 #' @param actor,session Column names that identify sequences in a long log.
 #'   In wide data, `actor` names an id column that labels the rows.
-#' @param action Column name of the states (categorical) or values
-#'   (continuous) in a long log.
+#' @param action,value Column name of the states (categorical) or values
+#'   (continuous) in a long log. The two arguments mean the same thing:
+#'   `action` reads naturally for coded events, `value` for a measured
+#'   series. Give one of them.
 #' @param time Column name of event times (POSIXct, Date, numeric seconds,
 #'   or text readable as a date-time). Orders events and, without
 #'   `session`, splits sequences at gaps longer than `time_threshold`.
 #' @param order Column name of an explicit ordering key.
-#' @param group Column name of a grouping variable that is constant within a
-#'   sequence (e.g. a condition); carried into the results.
+#' @param group Column name(s) to analyse by. Each actor and session is
+#'   split into one sequence per group value, so one call covers every group
+#'   (e.g. `group = "year"` for a series of several years); a group that is
+#'   constant within a sequence (e.g. a condition) only labels it. The value
+#'   is carried into the results as the `group` column (several columns are
+#'   joined with `" / "`) and, when a sequence was split, into the unit
+#'   labels. Each piece is normalised and, with `target_rr`, given its radius
+#'   on its own; for the same absolute distance in every piece use
+#'   `normalize = "none"` with a fixed `radius` (Marwan 2011). A group value
+#'   that returns after another one within a sequence is an error
+#'   (`dynrqa_bad_grouping`): its runs are not adjacent in time, so add a
+#'   `session` column that numbers them. See [group_measures()] for one row
+#'   per group.
 #' @param time_threshold Gap in seconds that starts a new sequence (default
 #'   900).
 #' @param type `"auto"` (numeric input is continuous, anything else
@@ -73,6 +92,9 @@
 #'   `dynrqa_table`: a table returned by `summary()` or a verb.
 #' @param digits Decimals shown (default 2). Exact zeros print as `0`;
 #'   p-values are never rounded.
+#' @param n For the `print()` method of a `dynrqa_table`: the number of
+#'   rows printed (default 10). The table itself always holds every row;
+#'   `print(x, n = Inf)` prints them all.
 #' @param unit For `plot()`: the unit (a label from the `unit` column of
 #'   `summary()`, or its row number) to draw. Default: the first.
 #' @param measure For `plot(type = "metrics")`: the measure to show.
@@ -80,7 +102,45 @@
 #'   colour, square cells), `"sequence"` (adds the sequence along both axes:
 #'   state tiles named by their first letters up to 40 positions, or the
 #'   series as a line) or `"states"` (as `"sequence"`, with each recurrent
-#'   cell coloured by the state that recurs there; categorical data).
+#'   cell coloured by the state that recurs there; categorical data). Two
+#'   unthresholded styles for continuous data colour every cell, so the
+#'   picture does not depend on the radius: `"distance"` (the distance
+#'   between the two time points, dark where close and white where far, in
+#'   the units of the radius) and `"difference"` (the value on the
+#'   horizontal axis minus the value on the vertical axis: blue where it is
+#'   higher, red where lower, white where equal; one variable, `embed = 1`).
+#'   Both are drawn in distinct colour steps with a key; cells with a
+#'   missing value are grey. The distance plot is the standard unthresholded
+#'   recurrence plot (Marwan et al. 2007). The difference plot is a display
+#'   of this package with no counterpart in the recurrence literature: read
+#'   it as a picture of the data, not as a recurrence method.
+#' @param scale For the styles `"distance"` and `"difference"`: where the
+#'   colour steps fall. `"rank"` (default) places them at shares of all
+#'   cells, so a few extreme values cannot wash out the rest; the share of
+#'   cells below a distance is the recurrence rate that distance would give
+#'   as a radius. `"linear"` places them at values, so colour is
+#'   proportional to the distance or difference itself. Rank steps are a
+#'   display choice of this package; they change the picture, never a
+#'   measure.
+#' @param breaks For the styles `"distance"` and `"difference"`: the
+#'   boundaries between colour steps, increasing. With `scale = "rank"`,
+#'   percentages of all cells (default `c(5, 10, 25, 50, 75, 90)`); with
+#'   `scale = "linear"`, values in the units of the plot (default: six
+#'   equally spaced values, giving seven steps up to the largest). The
+#'   difference plot applies them to the size of the difference on both
+#'   sides of zero.
+#' @param colors For the styles `"distance"` and `"difference"`: colours to
+#'   interpolate the steps from, from the smallest value to the largest
+#'   (distance: closest to farthest; difference: most negative to most
+#'   positive). Default: the Okabe-Ito blue `#0072B2` through sky blue
+#'   `#56B4E9` to white for distance, so the closest step has the colour of
+#'   the recurrence plot; and the diverging `#D33F6A`, white, `#4A6FE3` for
+#'   difference.
+#' @param point_size For `plot(type = "recurrence")`: the width of one
+#'   recurrence mark, in cells. At 1 (default) each mark is exactly its cell.
+#'   Above 1 each mark is a square centred on its cell and wider than it,
+#'   which keeps the marks of a long series visible; neighbouring marks then
+#'   overlap, so lines look thicker than they are.
 #' @param ... Ignored.
 #'
 #' @return `rqa()`, [cross_rqa()] and [md_rqa()] return an object of class
@@ -90,9 +150,10 @@
 #'     per unit: the unit columns (`unit`, and `actor`, `session`, `group`,
 #'     `team`, `x`, `y`, `members` where they apply), the series length (`n`,
 #'     or `n_x` and `n_y`), and `RR`, `DET`, `NRLINE`, `maxL`, `L`, `ENTR`,
-#'     `rENTR`, `LAM`, `TT`, `maxV`.
+#'     `rENTR`, `LAM`, `TT`, `maxV`, `RATIO`, `DIV`, `VENTR`.
 #'   - `print()` returns `x` invisibly; `plot()` returns `NULL` invisibly.
-#'   - `print.dynrqa_table()` returns its table invisibly.
+#'   - `print.dynrqa_table()` prints the first `n` rows, says how many are
+#'     left, and returns its table invisibly.
 #'
 #' @references
 #' Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
@@ -103,12 +164,16 @@
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 #' 237-329.
 #'
+#' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+#' based data analysis. *International Journal of Bifurcation and Chaos,
+#' 21*(4), 1003-1017.
+#'
 #' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 #' Unidimensional and multidimensional methods for recurrence
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
 #'
-#' @seealso [cross_rqa()], [md_rqa()], [line_lengths()],
-#'   [diagonal_profile()], [sync_network()]
+#' @seealso [cross_rqa()], [md_rqa()], [group_measures()], [line_lengths()],
+#'   [white_lines()], [diagonal_profile()], [sync_network()]
 #'
 #' @examples
 #' # One auto-RQA per student in the first 20 teams
@@ -132,15 +197,16 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
                 normalize = c("none", "unit", "zscore"),
                 rescale = c("none", "mean", "max"),
                 metric = c("euclidean", "maximum", "manhattan"),
-                min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                min_diag = 2L, min_vert = 2L, theiler = 0L, value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   input <- .resolve_sequences(data,
     actor = actor, action = action,
     time = time, session = session, order = order,
-    group = group, time_threshold = time_threshold
+    group = group, time_threshold = time_threshold, split_group = TRUE
   )
   settings <- .rqa_settings(
     .resolve_type(input$seqs, type), radius, embed,
@@ -169,7 +235,18 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
 #' unequal length give a rectangular plot and nothing is cut.
 #'
 #' @inheritParams rqa
-#' @param y A second sequence, when `data` is a single sequence.
+#' @param group Column name of a grouping variable that is constant within a
+#'   sequence (e.g. a condition); carried into the results. Sequences that
+#'   are paired or bound into a team are not split by it.
+#' @param y A second sequence, when `data` is a single sequence. Two tables
+#'   with the same variables in columns and time in rows give
+#'   multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
+#'   when the whole vector of `data` at one time is close to the whole
+#'   vector of `y` at another. Variables are matched by position, so the
+#'   columns of the two tables must be in the same order. A table with a
+#'   single row is not a multidimensional series: it is one sequence written
+#'   across its columns, as in wide data. In a long log, several `action`
+#'   columns do the same for every pair of actors.
 #' @param team Column name of a team identifier (constant within an actor).
 #'   Pairs are formed within teams.
 #'
@@ -185,6 +262,11 @@ rqa <- function(data, actor = NULL, action = NULL, time = NULL, session = NULL,
 #' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 #' Unidimensional and multidimensional methods for recurrence
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#'
+#' Wallot, S. (2019). Multidimensional cross-recurrence quantification
+#' analysis (MdCRQA): a method for quantifying correlation between
+#' multivariate time-series. *Multivariate Behavioral Research, 54*(2),
+#' 173-191.
 #'
 #' @examples
 #' # Every pair of students within two teams
@@ -209,11 +291,13 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L,
+                      value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   set <- .pair_set(
     data, y, actor, action, time, session, order, group, team,
     time_threshold
@@ -252,6 +336,9 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, time = NULL,
 #'   variables in columns and time in rows.
 #'
 #' @inheritParams cross_rqa
+#' @param group With several `action` columns: as in [rqa()], each sequence
+#'   is split into one piece per group value. With `team`: one column that
+#'   is constant within a sequence; teams are not split.
 #'
 #' @return A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
 #'   row per unit (team or sequence) with `members` (the variables) and `n`.
@@ -280,11 +367,12 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
                    normalize = c("none", "unit", "zscore"),
                    rescale = c("none", "mean", "max"),
                    metric = c("euclidean", "maximum", "manhattan"),
-                   min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                   min_diag = 2L, min_vert = 2L, theiler = 0L, value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   multi_action <- length(action) >= 2L
   .check(!is.null(team) || multi_action || is.null(action),
     paste0(
@@ -298,7 +386,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
     time = time, session = session, order = order,
     group = group, team = team,
     time_threshold = time_threshold,
-    wide_as = "variables"
+    wide_as = "variables", split_group = is.null(team)
   )
   set <- if (!is.null(team)) {
     .team_matrices(input)
@@ -330,11 +418,18 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
         "drop `action` and `team`."
       )
     )
-    sx <- .resolve_sequences(data)$seqs
-    sy <- .resolve_sequences(y)$seqs
+    sx <- .one_series(data)
+    sy <- .one_series(y)
     .check(
       length(sx) == 1L && length(sy) == 1L,
       "With `y`, `data` and `y` must each be one sequence."
+    )
+    .check(NCOL(sx[[1L]]) == NCOL(sy[[1L]]),
+      sprintf(
+        "`data` has %d variable(s) and `y` has %d: they must match.",
+        NCOL(sx[[1L]]), NCOL(sy[[1L]])
+      ),
+      class = "dynrqa_bad_input"
     )
     units <- data.frame(
       unit = "x ~ y", x = "x", y = "y",
@@ -355,6 +450,16 @@ md_rqa <- function(data, actor = NULL, action = NULL, time = NULL,
     seqs = input$seqs, labels = input$units$unit,
     pairs = .pairs_within(input$units)
   )
+}
+
+# One side of a `y` pair. A vector is one sequence. A table with several
+# rows is one multidimensional sequence, variables in columns and time in
+# rows; a one-row table stays one sequence written across its columns.
+.one_series <- function(v) {
+  tabular <- (is.matrix(v) || is.data.frame(v)) && NROW(v) > 1L
+  .resolve_sequences(v,
+    wide_as = if (tabular) "variables" else "sequences"
+  )$seqs
 }
 
 # All unordered pairs of units, within team when a team column exists.
@@ -596,11 +701,27 @@ summary.dynrqa <- function(object, digits = 2L, ...) {
 #' @export
 plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
                         unit = NULL, measure = "DET",
-                        style = c("clean", "sequence", "states"),
-                        digits = 2L, ...) {
+                        style = c(
+                          "clean", "sequence", "states", "distance",
+                          "difference"
+                        ),
+                        digits = 2L, point_size = 1,
+                        scale = c("rank", "linear"), breaks = NULL,
+                        colors = NULL, ...) {
   type <- match.arg(type)
   style <- match.arg(style)
+  scale <- match.arg(scale)
+  .check(
+    is.null(colors) || (is.character(colors) && length(colors) >= 2L &&
+      .are_colours(colors)),
+    "`colors` must be NULL or at least two valid colour names."
+  )
   digits <- .check_digits(digits)
+  .check(
+    is.numeric(point_size) && length(point_size) == 1L &&
+      is.finite(point_size) && point_size >= 1,
+    "`point_size` must be a single number of at least 1."
+  )
   switch(type,
     recurrence = {
       idx <- .match_unit(x$metrics$unit, unit)
@@ -610,13 +731,61 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
       s$radius <- s$radii[idx]
       row <- x$metrics[idx, , drop = FALSE]
       labels <- .axis_labels(x, idx)
+      if (style %in% c("distance", "difference")) {
+        .check(pp$px$kind == "continuous",
+          sprintf(paste0(
+            "style = \"%s\" colours every cell by a distance: it needs ",
+            "continuous data with one radius (not a joint plot)."
+          ), style),
+          class = "dynrqa_bad_input"
+        )
+        .check(style != "difference" || ncol(pp$px$v) == 1L,
+          paste(
+            "style = \"difference\" needs one variable and embed = 1:",
+            "a difference between vectors has no sign."
+          ),
+          class = "dynrqa_bad_input"
+        )
+        .plot_unthresholded(
+          if (style == "distance") {
+            .distance_matrix(pp$px, pp$py, s)
+          } else {
+            .difference_matrix(pp$px, pp$py)
+          },
+          style, scale, breaks, colors, digits,
+          main = sprintf(
+            "%s plot (%s): %s",
+            if (style == "distance") "Distance" else "Difference",
+            .kind_label(x$kind), row$unit
+          ),
+          subtitle = if (style == "distance") {
+            sprintf(
+              "dark: close   light: far   radius %s   %s steps",
+              .fmt_num(s$radius, digits), scale
+            )
+          } else {
+            sprintf(
+              "%s   %s steps",
+              if (is.null(colors)) {
+                "blue: horizontal time point higher   red: lower"
+              } else {
+                "first colour: horizontal time point lower   last: higher"
+              },
+              scale
+            )
+          },
+          xlab = labels[1L], ylab = labels[2L]
+        )
+        return(invisible(x))
+      }
       .check(style != "states" || pp$px$kind == "categorical",
         "style = \"states\" colours cells by state: it needs categorical data.",
         class = "dynrqa_bad_input"
       )
       .check(
         style != "sequence" || pp$px$kind == "categorical" ||
-          (pp$px$kind == "continuous" && x$kind %in% c("auto", "cross")),
+          (pp$px$kind == "continuous" && x$kind %in% c("auto", "cross") &&
+            NCOL(x$raw[[idx]]$x) == 1L),
         paste(
           "style = \"sequence\" draws one sequence per axis;",
           "use \"clean\" for several variables."
@@ -633,7 +802,7 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
           .fmt_num(row$DET, digits),
           .fmt_num(row$LAM, digits)
         ),
-        xlab = labels[1L], ylab = labels[2L]
+        xlab = labels[1L], ylab = labels[2L], point_size = point_size
       )
     },
     lines = {
@@ -651,10 +820,7 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
     },
     metrics = {
       .check(
-        measure %in% c(
-          "RR", "DET", "NRLINE", "maxL", "L", "ENTR",
-          "rENTR", "LAM", "TT", "maxV"
-        ),
+        measure %in% .rqa_measures,
         sprintf("Unknown measure %s.", sQuote(measure, FALSE))
       )
       grp <- if ("group" %in% names(x$metrics)) x$metrics$group else NULL

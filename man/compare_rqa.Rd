@@ -14,7 +14,8 @@ compare_rqa(
   iter = 1000L,
   ci = 0.95,
   block = c("auto", "actor", "none"),
-  seed = NULL
+  seed = NULL,
+  interval = c("percentile", "bca")
 )
 
 \method{print}{dynrqa_comparison}(x, digits = 2L, ...)
@@ -42,6 +43,16 @@ permutations (default 1000).}
 `"actor"` or `"none"`.}
 
 \item{seed}{Optional seed; the caller's random state is restored.}
+
+\item{interval}{`"percentile"` (default) or `"bca"`: the bias-corrected
+and accelerated interval of Efron (1987), exactly as
+`boot::boot.ci(type = "bca")` with jackknife influence values over the
+resampled blocks. It corrects the percentile interval for bias and
+skewness of the bootstrap distribution. It is `NA`, with a
+`dynrqa_no_interval` warning, when it cannot be computed: every
+bootstrap replicate lies on one side of the estimate, the data do not
+vary, or leaving one block out leaves a group too small for the
+statistic (Hedges' g needs two units per group).}
 
 \item{digits}{Decimals shown (default 2). p-values are never rounded.}
 
@@ -100,6 +111,9 @@ size and related estimators. *Journal of Educational Statistics, 6*(2),
 
 Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods and their
 application*. Cambridge University Press.
+
+Efron, B. (1987). Better bootstrap confidence intervals. *Journal of the
+American Statistical Association, 82*(397), 171-185.
 
 Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
 rate: A practical and powerful approach to multiple testing. *Journal of

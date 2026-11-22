@@ -26,7 +26,8 @@ sync_network(
   metric = c("euclidean", "maximum", "manhattan"),
   max_lag = 5L,
   iter = 1000L,
-  seed = NULL
+  seed = NULL,
+  value = NULL
 )
 
 \method{print}{dynrqa_sync}(x, digits = 2L, ...)
@@ -44,8 +45,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without

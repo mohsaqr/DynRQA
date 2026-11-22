@@ -14,6 +14,9 @@
 #' repeat of the whole state vector, the same as [md_rqa()].
 #'
 #' @inheritParams cross_rqa
+#' @param group With several `action` columns: as in [rqa()], each sequence
+#'   is split into one piece per group value. With `team`: one column that
+#'   is constant within a sequence; teams are not split.
 #' @param radius Continuous data: one radius, or one per variable (recycled).
 #' @param target_rr Continuous data, instead of `radius`: a recurrence rate
 #'   in percent that each variable's own plot reaches (Romano et al. 2004
@@ -47,11 +50,13 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L,
+                      value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   set <- .joint_set(
     data, y, actor, action, time, session, order, group,
     team, time_threshold
@@ -97,6 +102,13 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL,
 .joint_set <- function(data, y, actor, action, time, session, order, group,
                        team, time_threshold) {
   if (!is.null(y)) {
+    .check(
+      is.null(action) && is.null(team),
+      paste(
+        "With `y`, `data` and `y` are the two sequences:",
+        "drop `action`, `value` and `team`."
+      )
+    )
     sx <- .resolve_sequences(data)$seqs
     sy <- .resolve_sequences(y)$seqs
     .check(
@@ -125,7 +137,8 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL,
   input <- .resolve_sequences(data,
     actor = actor, action = action, time = time, session = session,
     order = order, group = group, team = team,
-    time_threshold = time_threshold, wide_as = "variables"
+    time_threshold = time_threshold, wide_as = "variables",
+    split_group = is.null(team)
   )
   if (!is.null(team)) {
     .team_matrices(input)

@@ -25,7 +25,8 @@ joint_rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  value = NULL
 )
 }
 \arguments{
@@ -34,13 +35,23 @@ data frame or matrix (one row per sequence), a list of sequences, a
 vector or time series, or a `tna`, `group_tna`, `netobject`,
 `netobject_group`, `nestimate_data` or `stslist` object.}
 
-\item{y}{A second sequence, when `data` is a single sequence.}
+\item{y}{A second sequence, when `data` is a single sequence. Two tables
+with the same variables in columns and time in rows give
+multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
+when the whole vector of `data` at one time is close to the whole
+vector of `y` at another. Variables are matched by position, so the
+columns of the two tables must be in the same order. A table with a
+single row is not a multidimensional series: it is one sequence written
+across its columns, as in wide data. In a long log, several `action`
+columns do the same for every pair of actors.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -48,8 +59,9 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{With several `action` columns: as in [rqa()], each sequence
+is split into one piece per group value. With `team`: one column that
+is constant within a sequence; teams are not split.}
 
 \item{team}{Column name of a team identifier (constant within an actor).
 Pairs are formed within teams.}

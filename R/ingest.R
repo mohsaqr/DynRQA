@@ -21,7 +21,8 @@
 .resolve_sequences <- function(data, actor = NULL, action = NULL, time = NULL,
                                session = NULL, order = NULL, group = NULL,
                                team = NULL, time_threshold = 900,
-                               wide_as = c("sequences", "variables")) {
+                               wide_as = c("sequences", "variables"),
+                               split_group = FALSE) {
   wide_as <- match.arg(wide_as)
   .check(!is.null(data), "`data` is NULL.")
   .check(
@@ -36,7 +37,7 @@
   if (is.data.frame(data) && !is.null(action)) {
     return(.sequences_from_long(
       data, actor, action, time, session, order,
-      group, team, time_threshold
+      group, team, time_threshold, split_group
     ))
   }
   .check(
@@ -44,7 +45,21 @@
     "`team` needs long-format data with `actor` and `action`."
   )
   if (wide_as == "variables" && (is.data.frame(data) || is.matrix(data))) {
-    m <- as.matrix(data)
+    # as.matrix() pads numbers to a common width in a table of mixed types
+    # ("1" becomes " 1" beside "10"); convert column by column instead.
+    # Only tables as.matrix() would turn into text are affected: a column of
+    # text or a factor beside others. Numbers with logicals stay numeric.
+    mixed <- is.data.frame(data) &&
+      all(vapply(data, \(col) is.null(dim(col)), logical(1))) &&
+      any(vapply(data, \(col) is.character(col) || is.factor(col), logical(1)))
+    m <- if (mixed) {
+      matrix(
+        unlist(lapply(data, as.character), use.names = FALSE),
+        nrow = nrow(data), dimnames = list(NULL, names(data))
+      )
+    } else {
+      as.matrix(data)
+    }
     .check(ncol(m) >= 1L && nrow(m) >= 1L, "`data` has no rows or columns.")
     return(list(
       seqs = list(m),
@@ -74,8 +89,12 @@
 }
 
 # ---- long event logs --------------------------------------------------------
+# `split_group`: FALSE keeps `group` a label that must be constant within a
+# sequence; TRUE lets `group` (one or more columns) split each sequence into
+# one piece per group value (see .split_by_group()).
 .sequences_from_long <- function(data, actor, action, time, session, order,
-                                 group, team, time_threshold) {
+                                 group, team, time_threshold,
+                                 split_group = FALSE) {
   .check(nrow(data) > 0L, "`data` has no rows.")
   cols <- c(
     actor = list(actor), action = list(action), time = list(time),
@@ -85,10 +104,14 @@
   Map(\(v, nm) if (!is.null(v)) .check_cols(data, v, nm), cols, names(cols))
   .check(
     length(actor) <= 1L && length(time) <= 1L && length(session) <= 1L &&
-      length(order) <= 1L && length(group) <= 1L && length(team) <= 1L,
+      length(order) <= 1L && length(team) <= 1L,
+    "`actor`, `time`, `session`, `order` and `team` each name one column."
+  )
+  .check(
+    split_group || length(group) <= 1L,
     paste(
-      "`actor`, `time`, `session`, `order`, `group` and `team`",
-      "each name one column."
+      "Here `group` names one column: several group columns split",
+      "sequences, which is not defined for pairs and teams."
     )
   )
   .check(
@@ -108,7 +131,7 @@
   key_cols <- c(actor, session)
   # Sequences keep the order in which they first appear in the data.
   key <- if (length(key_cols) > 0L) {
-    do.call(paste, c(lapply(data[key_cols], as.character), sep = "\r"))
+    do.call(paste, c(unname(lapply(data[key_cols], as.character)), sep = "\r"))
   } else {
     rep("1", nrow(data))
   }
@@ -126,22 +149,28 @@
     }
   })
   n_pieces <- vapply(pieces, length, integer(1))
-  rows <- unlist(pieces, recursive = FALSE, use.names = FALSE)
+  # The actor / session sequences come first, exactly as without `group`;
+  # `group` then labels them or splits each one into its pieces.
+  parent_rows <- unlist(pieces, recursive = FALSE, use.names = FALSE)
 
-  first_row <- vapply(rows, `[`, integer(1), 1L)
-  units <- data.frame(row.names = seq_along(rows))
-  if (!is.null(team)) units$team <- .constant_within(data, team, rows, "team")
-  if (!is.null(actor)) units$actor <- as.character(data[[actor]][first_row])
+  first_row <- vapply(parent_rows, `[`, integer(1), 1L)
+  parents <- data.frame(row.names = seq_along(parent_rows))
+  if (!is.null(team)) {
+    parents$team <- .constant_within(data, team, parent_rows, "team")
+  }
+  if (!is.null(actor)) parents$actor <- as.character(data[[actor]][first_row])
   if (!is.null(session)) {
-    units$session <- as.character(data[[session]][first_row])
+    parents$session <- as.character(data[[session]][first_row])
   } else if (split_on_gap && any(n_pieces > 1L)) {
-    units$session <- as.character(unlist(lapply(n_pieces, seq_len)))
+    parents$session <- as.character(unlist(lapply(n_pieces, seq_len)))
   }
-  if (!is.null(group)) {
-    units$group <- .constant_within(data, group, rows, "group")
-  }
+  grouped <- .split_by_group(data, group, parent_rows, split_group)
+  rows <- grouped$rows
+  units <- parents[grouped$parent, , drop = FALSE]
+  if (!is.null(group)) units$group <- grouped$group
 
-  label_parts <- units[intersect(c("actor", "session"), names(units))]
+  label_cols <- c("actor", "session", if (grouped$split) "group")
+  label_parts <- units[intersect(label_cols, names(units))]
   unit <- if (ncol(label_parts) > 0L) {
     do.call(paste, c(label_parts, sep = " / "))
   } else {
@@ -179,6 +208,72 @@
     ),
     class = "dynrqa_missing_column"
   )
+}
+
+# `group` applied to the actor / session sequences (`parent_rows`, each in
+# time order). Returns the rows of every resulting sequence, the parent each
+# one came from, its group label, and whether any parent was split.
+# Without `split_group` the group must be constant within a sequence. With
+# it, each parent is cut where the group changes. A group value that comes
+# back after another one is an error: its two runs are separate stretches of
+# time, and joining them would put recurrences across the seam.
+.split_by_group <- function(data, group, parent_rows, split_group) {
+  whole <- list(
+    rows = parent_rows, parent = seq_along(parent_rows),
+    group = NULL, split = FALSE
+  )
+  if (is.null(group)) {
+    return(whole)
+  }
+  if (!split_group) {
+    whole$group <- .constant_within(data, group, parent_rows, "group")
+    return(whole)
+  }
+  cols <- unname(lapply(data[group], as.character))
+  # The key joins integer codes, one per distinct value (NA is a value of
+  # its own), so no text in the data can make two groups look alike.
+  key <- do.call(paste, c(lapply(cols, \(v) match(v, unique(v))), sep = "-"))
+  # The label shows a missing value as <NA>, apart from the text "NA".
+  shown <- if (length(cols) == 1L) {
+    cols[[1L]]
+  } else {
+    do.call(paste, c(
+      lapply(cols, \(v) ifelse(is.na(v), "<NA>", v)), sep = " / "
+    ))
+  }
+  cut <- lapply(parent_rows, \(ix) {
+    runs <- rle(key[ix])
+    back <- anyDuplicated(runs$values)
+    .check(back == 0L,
+      sprintf(
+        paste0(
+          "`group` value %s occurs in separate runs within one sequence, ",
+          "so splitting by it would join stretches of time that are not ",
+          "adjacent. Add a `session` column that numbers the runs."
+        ),
+        sQuote(shown[ix[cumsum(runs$lengths)[max(back, 1L)]]], FALSE)
+      ),
+      class = "dynrqa_bad_grouping"
+    )
+    unname(split(ix, rep(seq_along(runs$lengths), runs$lengths)))
+  })
+  n_cut <- vapply(cut, length, integer(1))
+  rows <- unlist(cut, recursive = FALSE, use.names = FALSE)
+  list(
+    rows = rows, parent = rep(seq_along(parent_rows), n_cut),
+    group = shown[vapply(rows, `[`, integer(1), 1L)],
+    split = any(n_cut > 1L)
+  )
+}
+
+# `action` and `value` name the same column(s): `action` reads naturally for
+# coded events, `value` for measured series. Only one may be given.
+.action_arg <- function(action, value) {
+  .check(
+    is.null(action) || is.null(value),
+    "Give `action` or `value`, not both: they name the same column(s)."
+  )
+  action %||% value
 }
 
 # A sequence-level attribute (group, team) must be constant within each

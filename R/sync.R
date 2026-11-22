@@ -82,11 +82,13 @@ sync_network <- function(data, actor = NULL, action = NULL, time = NULL,
                          normalize = c("none", "unit", "zscore"),
                          rescale = c("none", "mean", "max"),
                          metric = c("euclidean", "maximum", "manhattan"),
-                         max_lag = 5L, iter = 1000L, seed = NULL) {
+                         max_lag = 5L, iter = 1000L, seed = NULL,
+                         value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   .check(.is_count(max_lag), "`max_lag` must be a single integer >= 1.")
   max_lag <- as.integer(max_lag)
   iter <- .check_iter(iter)

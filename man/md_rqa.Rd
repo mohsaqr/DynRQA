@@ -24,7 +24,8 @@ md_rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  value = NULL
 )
 }
 \arguments{
@@ -36,8 +37,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -45,8 +48,9 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{With several `action` columns: as in [rqa()], each sequence
+is split into one piece per group value. With `team`: one column that
+is constant within a sequence; teams are not split.}
 
 \item{team}{Column name of a team identifier (constant within an actor).
 Pairs are formed within teams.}

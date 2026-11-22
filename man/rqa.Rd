@@ -8,7 +8,7 @@
 \alias{plot.dynrqa}
 \title{Recurrence Quantification Analysis of Sequences}
 \usage{
-\method{print}{dynrqa_table}(x, digits = attr(x, "digits") \%||\% 2L, ...)
+\method{print}{dynrqa_table}(x, digits = attr(x, "digits") \%||\% 2L, n = 10L, ...)
 
 rqa(
   data,
@@ -29,7 +29,8 @@ rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  value = NULL
 )
 
 \method{print}{dynrqa}(x, digits = 2L, ...)
@@ -41,8 +42,12 @@ rqa(
   type = c("recurrence", "lines", "metrics"),
   unit = NULL,
   measure = "DET",
-  style = c("clean", "sequence", "states"),
+  style = c("clean", "sequence", "states", "distance", "difference"),
   digits = 2L,
+  point_size = 1,
+  scale = c("rank", "linear"),
+  breaks = NULL,
+  colors = NULL,
   ...
 )
 }
@@ -52,6 +57,10 @@ rqa(
 
 \item{digits}{Decimals shown (default 2). Exact zeros print as `0`;
 p-values are never rounded.}
+
+\item{n}{For the `print()` method of a `dynrqa_table`: the number of
+rows printed (default 10). The table itself always holds every row;
+`print(x, n = Inf)` prints them all.}
 
 \item{...}{Ignored.}
 
@@ -63,8 +72,10 @@ vector or time series, or a `tna`, `group_tna`, `netobject`,
 \item{actor, session}{Column names that identify sequences in a long log.
 In wide data, `actor` names an id column that labels the rows.}
 
-\item{action}{Column name of the states (categorical) or values
-(continuous) in a long log.}
+\item{action, value}{Column name of the states (categorical) or values
+(continuous) in a long log. The two arguments mean the same thing:
+`action` reads naturally for coded events, `value` for a measured
+series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
@@ -72,8 +83,19 @@ or text readable as a date-time). Orders events and, without
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results.}
+\item{group}{Column name(s) to analyse by. Each actor and session is
+split into one sequence per group value, so one call covers every group
+(e.g. `group = "year"` for a series of several years); a group that is
+constant within a sequence (e.g. a condition) only labels it. The value
+is carried into the results as the `group` column (several columns are
+joined with `" / "`) and, when a sequence was split, into the unit
+labels. Each piece is normalised and, with `target_rr`, given its radius
+on its own; for the same absolute distance in every piece use
+`normalize = "none"` with a fixed `radius` (Marwan 2011). A group value
+that returns after another one within a sequence is an error
+(`dynrqa_bad_grouping`): its runs are not adjacent in time, so add a
+`session` column that numbers them. See [group_measures()] for one row
+per group.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
@@ -119,7 +141,49 @@ vertical line.}
 colour, square cells), `"sequence"` (adds the sequence along both axes:
 state tiles named by their first letters up to 40 positions, or the
 series as a line) or `"states"` (as `"sequence"`, with each recurrent
-cell coloured by the state that recurs there; categorical data).}
+cell coloured by the state that recurs there; categorical data). Two
+unthresholded styles for continuous data colour every cell, so the
+picture does not depend on the radius: `"distance"` (the distance
+between the two time points, dark where close and white where far, in
+the units of the radius) and `"difference"` (the value on the
+horizontal axis minus the value on the vertical axis: blue where it is
+higher, red where lower, white where equal; one variable, `embed = 1`).
+Both are drawn in distinct colour steps with a key; cells with a
+missing value are grey. The distance plot is the standard unthresholded
+recurrence plot (Marwan et al. 2007). The difference plot is a display
+of this package with no counterpart in the recurrence literature: read
+it as a picture of the data, not as a recurrence method.}
+
+\item{point_size}{For `plot(type = "recurrence")`: the width of one
+recurrence mark, in cells. At 1 (default) each mark is exactly its cell.
+Above 1 each mark is a square centred on its cell and wider than it,
+which keeps the marks of a long series visible; neighbouring marks then
+overlap, so lines look thicker than they are.}
+
+\item{scale}{For the styles `"distance"` and `"difference"`: where the
+colour steps fall. `"rank"` (default) places them at shares of all
+cells, so a few extreme values cannot wash out the rest; the share of
+cells below a distance is the recurrence rate that distance would give
+as a radius. `"linear"` places them at values, so colour is
+proportional to the distance or difference itself. Rank steps are a
+display choice of this package; they change the picture, never a
+measure.}
+
+\item{breaks}{For the styles `"distance"` and `"difference"`: the
+boundaries between colour steps, increasing. With `scale = "rank"`,
+percentages of all cells (default `c(5, 10, 25, 50, 75, 90)`); with
+`scale = "linear"`, values in the units of the plot (default: six
+equally spaced values, giving seven steps up to the largest). The
+difference plot applies them to the size of the difference on both
+sides of zero.}
+
+\item{colors}{For the styles `"distance"` and `"difference"`: colours to
+interpolate the steps from, from the smallest value to the largest
+(distance: closest to farthest; difference: most negative to most
+positive). Default: the Okabe-Ito blue `#0072B2` through sky blue
+`#56B4E9` to white for distance, so the closest step has the colour of
+the recurrence plot; and the diverging `#D33F6A`, white, `#4A6FE3` for
+difference.}
 }
 \value{
 `rqa()`, [cross_rqa()] and [md_rqa()] return an object of class
@@ -129,9 +193,10 @@ cell coloured by the state that recurs there; categorical data).}
     per unit: the unit columns (`unit`, and `actor`, `session`, `group`,
     `team`, `x`, `y`, `members` where they apply), the series length (`n`,
     or `n_x` and `n_y`), and `RR`, `DET`, `NRLINE`, `maxL`, `L`, `ENTR`,
-    `rENTR`, `LAM`, `TT`, `maxV`.
+    `rENTR`, `LAM`, `TT`, `maxV`, `RATIO`, `DIV`, `VENTR`.
   - `print()` returns `x` invisibly; `plot()` returns `NULL` invisibly.
-  - `print.dynrqa_table()` returns its table invisibly.
+  - `print.dynrqa_table()` prints the first `n` rows, says how many are
+    left, and returns its table invisibly.
 }
 \description{
 `rqa()` runs auto-recurrence quantification analysis on every sequence in
@@ -158,8 +223,14 @@ lines; `ENTR` the Shannon entropy (natural log) of their lengths and
 `rENTR` that entropy divided by the log of the number of distinct
 lengths, as in `crqa`; `LAM` the percentage of recurrent points on
 vertical lines of at least `min_vert` points; `TT` and `maxV` the mean
-and longest vertical line. A measure that has nothing to summarise (no
-recurrent point, no line) is `NA`.
+and longest vertical line; `RATIO` the ratio of `DET` to `RR` (Webber &
+Zbilut 1994); `DIV` the divergence, the inverse of `maxL`; and `VENTR`
+the Shannon entropy (natural log) of the vertical line lengths (Marwan et
+al. 2007). With the default `theiler = 0` the line of identity is the
+longest diagonal of an auto-recurrence plot, so `DIV` is then one over
+the series length; set `theiler = 1` for the divergence of the other
+lines. A measure that has nothing to summarise (no recurrent point, no
+line) is `NA`.
 
 The default `theiler = 0` keeps every cell of the plot, including the line
 of identity, where each point trivially recurs with itself. A Theiler
@@ -189,11 +260,15 @@ Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 237-329.
 
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+based data analysis. *International Journal of Bifurcation and Chaos,
+21*(4), 1003-1017.
+
 Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 Unidimensional and multidimensional methods for recurrence
 quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
 }
 \seealso{
-[cross_rqa()], [md_rqa()], [line_lengths()],
-  [diagonal_profile()], [sync_network()]
+[cross_rqa()], [md_rqa()], [group_measures()], [line_lengths()],
+  [white_lines()], [diagonal_profile()], [sync_network()]
 }

@@ -194,11 +194,13 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
                              normalize = c("none", "unit", "zscore"),
                              rescale = c("none", "mean", "max"),
                              metric = c("euclidean", "maximum", "manhattan"),
-                             max_lag = 10L, iter = 1000L, seed = NULL) {
+                             max_lag = 10L, iter = 1000L, seed = NULL,
+                             value = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
   metric <- match.arg(metric)
+  action <- .action_arg(action, value)
   .check(
     .is_count(max_lag, min = 0),
     "`max_lag` must be a single integer >= 0."
