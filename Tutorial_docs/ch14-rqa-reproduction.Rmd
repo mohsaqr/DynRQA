@@ -237,9 +237,18 @@ summary(narrator_aRQA, digits = 6)
 
 The chapter prints RR 19.9845, DET 98.57515, NRLINE 54541, maxL 2000,
 L 14.44766, ENTR 3.349063, rENTR 0.632698, LAM 99.38878, TT 26.13209 and
-catH 4.514792. The first nine agree. DynRQA does not compute `catH` (the
-block entropy of categorical plots). `maxV`, `RATIO`, `DIV` and `VENTR` are
+catH 4.514792. The first nine agree. `maxV`, `RATIO`, `DIV` and `VENTR` are
 measures the chapter does not report.
+
+The tenth, `catH`, is the entropy of the areas of the rectangular blocks of
+recurrent points in a categorical plot (Leonardi, 2018). It has its own verb.
+
+```{r narrator-blocks}
+narrator_blocks <- block_entropy(narrator_aRQA, digits = 6)
+narrator_blocks
+```
+
+`catH` agrees with the chapter as well.
 
 For the listener the chapter gives RR = 15.13 and DET = 95.9 in its text:
 
@@ -582,6 +591,10 @@ Dever, D. Detecting nonlinear patterns in education research: A tutorial on
 recurrence quantification analysis. In *Learning analytics methods and
 tutorials*, chapter 14.
 <https://lamethods.org/book2/chapters/ch14-rqa/ch14-rqa.html>
+
+Leonardi, G. (2018). A method for the computation of entropy in the
+recurrence quantification analysis of categorical time series. *Physica A,
+512*, 824-836.
 
 Kandel, D., Matias, Y., Unger, R., & Winkler, P. (1996). Shuffling
 biological sequences. *Discrete Applied Mathematics, 71*(1-3), 171-185.

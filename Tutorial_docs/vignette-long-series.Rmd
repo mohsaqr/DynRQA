@@ -1,0 +1,414 @@
+---
+title: "Recurrence quantification of one long time series"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5,
+                      fig.height = 6, fig.align = "center", dpi = 96)
+old_options <- options(width = 130)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+cell <- function(table, column, ..., pick = identity, digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  formatC(pick(table[[column]][keep]), format = "f", digits = digits)
+}
+```
+
+Recurrence quantification analysis captures how a time series returns to
+values it has taken before. A recurrence plot marks every pair of time points
+with similar values, and the measures summarize how many pairs recur and
+whether the recurrences form lines, which indicate repeated sequences or
+persistence at one level.
+
+In this vignette, one person contributes a daily step count over more than
+two years. The two complete calendar years are analysed as two series with
+the same settings. The delay, the embedding dimension and the radius are
+examined first. Windows then follow the recurrence within each year, and a
+surrogate test and a sensitivity analysis examine how far the measures can be
+relied on.
+
+## Data
+
+`saqrsteps` has one row per day: `r nrow(saqrsteps)` consecutive days from
+2020-11-18 to 2023-03-28. `rqa()` requires an ordering variable and a value;
+a person identifier and a grouping variable label the series.
+
+- **Person:** `ID` is the same on every row.
+- **Order:** `Seq` numbers the days from 1.
+- **Value:** `Steps`, the number of steps on that day.
+- **Group:** `year`, added below from the text column `date`, splits the
+  series into one series per calendar year.
+
+The first and the last calendar year are incomplete, so the analysis keeps
+2021 and 2022, with 365 days each. `?saqrsteps` gives the source.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+complete <- subset(saqrsteps, date >= "2021-01-01" & date <= "2022-12-31")
+years <- transform(complete, year = substr(date, 1, 4))
+head(years)
+```
+
+## Delay
+
+A series can be embedded before it is compared: each day is then represented
+by its own count and the counts `delay` days later. The `estimate_delay()`
+function computes the mutual information between the series and itself
+shifted by each lag, and takes the first lag at which it stops decreasing
+(Fraser & Swinney, 1986). The column `delay` is that lag, in days.
+
+```{r delay}
+delay <- estimate_delay(years, actor = "ID", value = "Steps", order = "Seq", group = "year")
+delay
+```
+
+The delay is 1 day in both years. The `unit` labels join the person and the
+year, and later calls use them to select one series.
+
+The `mutual_information()` function returns the values behind that choice,
+with one row per lag. The `unit` argument keeps one year, and the print shows
+the first ten lags.
+
+```{r information}
+information <- mutual_information(delay, unit = "Saqr / 2021")
+information
+```
+
+The column `ami` falls from `r cell(information, "ami", lag = 0)` at lag 0 to
+`r cell(information, "ami", lag = 1)` at lag 1 and is
+`r cell(information, "ami", lag = 2)` at lag 2, so the decrease stops at a lag
+of one day.
+
+## Delay by autocorrelation
+
+With `method = "acf"`, the delay is the first lag at which the autocorrelation
+has fallen to the level given in `crossing` (Kantz & Schreiber, 2004). The
+default level is zero. The autocorrelation of 2021 stays above zero at every
+lag up to the default `lag_max` of 20, so the default returns no delay for
+that year, with a warning. The value `crossing = 0.37` asks for the decay of
+the autocorrelation to about 37% of its value at lag 0. The column `acf` is the autocorrelation at the chosen lag.
+
+```{r delay-acf}
+linear_delay <- estimate_delay(years, actor = "ID", value = "Steps", order = "Seq", group = "year",
+                               method = "acf", crossing = 0.37)
+linear_delay
+```
+
+The delay is again 1 day in both years. The `autocorrelation()` function
+returns the autocorrelation at every lag, here for 2021.
+
+```{r autocorrelation}
+correlation <- autocorrelation(linear_delay, unit = "Saqr / 2021")
+correlation
+```
+
+The autocorrelation is `r cell(correlation, "acf", lag = 1)` at lag 1, below
+the level of 0.37, and it does not approach zero at any lag printed. It
+measures linear dependence only, while the mutual information also responds
+to other forms of dependence.
+
+## Embedding dimension
+
+The `false_neighbors()` function applies the test of Kennel et al. (1992) at
+each `dimension` up to `dim_max`. For every day it takes the nearest other day
+and adds one more delayed count. The neighbour is false when the added count
+moves the two apart. The column `fnn` is the percentage of false neighbours
+under either of the two criteria of the test, `distance` and `size`. A
+dimension is large enough where `fnn` approaches zero.
+
+```{r neighbors}
+neighbors <- false_neighbors(years, actor = "ID", value = "Steps", order = "Seq", group = "year",
+                             delay = 1, dim_max = 6)
+neighbors
+```
+
+`fnn` falls up to four dimensions and then rises again. Its lowest value is
+`r cell(neighbors, "fnn", unit = "Saqr / 2021", pick = min)` in 2021 and
+`r cell(neighbors, "fnn", unit = "Saqr / 2022", pick = min)` in 2022, and it
+does not approach zero at any dimension up to six.
+
+## Cao's method
+
+The `estimate_embedding()` function chooses a dimension with the method of Cao
+(1997), which was proposed to avoid the tolerances of the false-neighbours
+test. Its statistic `E1` is built from the distances between nearest
+neighbours before and after one dimension is added, and it stops changing once the
+dimension is large enough. The column `dimension` is the first dimension at
+which `E1` reaches `threshold`, 0.95 by default, and changes little at the
+next one.
+
+```{r embedding}
+embedding <- estimate_embedding(years, actor = "ID", value = "Steps", order = "Seq", group = "year",
+                                delay = 1)
+embedding
+```
+
+The chosen dimensions are
+`r cell(summary(embedding), "dimension", unit = "Saqr / 2021", digits = 0)` for
+2021 and
+`r cell(summary(embedding), "dimension", unit = "Saqr / 2022", digits = 0)` for
+2022. The false-neighbours table had its lowest percentage at four
+dimensions, so the two diagnostics give different answers and neither gives a
+small dimension.
+
+The `cao_statistics()` function returns the statistics at every dimension.
+`E1` is the statistic described above. `E2` is built in the same way from the
+values that follow nearest neighbours, and it stays near 1 at every dimension
+for random data. Both are missing at the largest dimension because each
+compares a dimension with the next.
+
+```{r cao}
+cao <- cao_statistics(embedding, unit = "Saqr / 2021")
+cao
+```
+
+In 2021, `E1` rises from `r cell(cao, "E1", dimension = 1)` at one dimension
+to `r cell(cao, "E1", dimension = 7)` at seven, and `E2` is
+`r cell(cao, "E2", dimension = 1)` at one dimension and between 0.95 and 1.03
+at the others. Because the diagnostics do not agree on a dimension, the fit
+below keeps the counts as observed (`embed = 1`, the default), and the
+sensitivity section shows what changes in two and three dimensions.
+
+## Radius
+
+Two days recur when their counts differ by at most the radius. The
+`choose_radius()` function finds, for each year, the smallest radius at which
+the percentage of recurrent pairs reaches `target`. A common recurrence rate
+keeps the measures comparable across series (Marwan, 2011). The
+`normalize = "zscore"` argument standardizes each year with its own mean and
+standard deviation, so the radius is expressed in standard deviations of that
+year's counts.
+
+```{r radius}
+radius <- choose_radius(years, actor = "ID", value = "Steps", order = "Seq", group = "year",
+                        target = 5, normalize = "zscore")
+radius
+```
+
+The radius is `r cell(summary(radius), "radius", unit = "Saqr / 2021")`
+standard deviations in 2021 and
+`r cell(summary(radius), "radius", unit = "Saqr / 2022")` in 2022. The column
+`RR` is the recurrence rate reached.
+
+## Fit
+
+`rqa()` takes the same arguments, with the target given as `target_rr`, and
+returns the measures of Marwan et al. (2007) for each year. `DET`
+(determinism) is the percentage of recurrent points on diagonal lines of at
+least two points, which form when a run of counts is repeated in the same
+order. `LAM` (laminarity) is the same percentage for vertical lines, which
+form when the counts stay near one level on consecutive days. `?rqa` defines
+the other columns.
+
+```{r fit}
+fit <- rqa(years, actor = "ID", value = "Steps", order = "Seq", group = "year",
+           normalize = "zscore", target_rr = 5)
+fit
+```
+
+`DET` is `r cell(summary(fit), "DET", unit = "Saqr / 2021")` in 2021 and
+`r cell(summary(fit), "DET", unit = "Saqr / 2022")` in 2022. `LAM` differs
+more: `r cell(summary(fit), "LAM", unit = "Saqr / 2021")` and
+`r cell(summary(fit), "LAM", unit = "Saqr / 2022")`. `maxL`, the longest
+diagonal line, equals `n` because every day recurs with itself and this main
+diagonal is kept by default (`theiler = 0`).
+
+## Recurrence plot
+
+The recurrence plot of one year, selected with `unit`, shows where the
+recurrences fall. Both axes are the day of the year, and a mark shows two
+days that recur. The `point_size = 3` argument draws each mark three cells
+wide, which keeps the marks of a long series visible. Neighbouring marks then
+overlap and lines look thicker than they are.
+
+```{r plot-fit}
+plot(fit, unit = "Saqr / 2021", point_size = 3)
+```
+
+The marks are spread over the whole year as single points and short runs.
+They are sparse in two bands, around days 30 to 55 and days 195 to 225.
+
+The `style = "distance"` view shades every cell by the distance between its
+two days, darkest where they are closest, so the picture does not depend on
+the radius.
+
+```{r plot-distance}
+plot(fit, unit = "Saqr / 2021", style = "distance")
+```
+
+The same two bands are light: the counts of those days are far from the
+counts of most other days in 2021.
+
+The `style = "difference"` view, a display of this package with no counterpart
+in the recurrence literature, colours each cell by the count of the day on
+the horizontal axis minus the count of the day on the vertical axis. A cell is
+blue where the horizontal day had more steps, red where it had fewer and
+white where the two were nearly equal. The colour steps are placed at shares
+of all pairs, and the key gives the standardized difference at each step.
+
+```{r plot-difference}
+plot(fit, unit = "Saqr / 2021", style = "difference")
+```
+
+The column of days 30 to 55 is mostly red, so those days had fewer steps than
+most other days of the year. The column of days 195 to 225 is mostly blue, so
+those days had more.
+
+## Change over time
+
+The `window_rqa()` function recomputes the measures in windows of `window`
+consecutive days, moved forward by `step`, with the settings and the radius
+of each year from the fit. The result has one row per year and window. The
+columns `start` and `end` give the days of the year covered. The print shows
+the ten windows of 2021.
+
+```{r windows}
+windows <- window_rqa(fit, window = 90, step = 30)
+windows
+```
+
+The plot shows one measure across the windows.
+
+```{r plot-windows, fig.height = 4.5}
+plot(windows, measure = "RR")
+```
+
+`RR` in 2021 ranges from
+`r cell(summary(windows), "RR", unit = "Saqr / 2021", pick = min)` in the
+window of days 151 to 240 to
+`r cell(summary(windows), "RR", unit = "Saqr / 2021", pick = max)` in the last
+window. In 2022 it falls from
+`r cell(summary(windows), "RR", unit = "Saqr / 2022", window = 1)` in the first
+window to `r cell(summary(windows), "RR", unit = "Saqr / 2022", window = 10)`
+in the last. The main diagonal is a larger share of a 90-day plot, which
+raises `RR` and `DET` in every window, so the windows are compared with each
+other.
+
+## Surrogate test
+
+The `surrogate_rqa()` function compares each measure with its values in
+surrogate series (Theiler et al., 1992). With `method = "shuffle"`, the order
+of each year's counts is permuted `iter` times. The counts and the recurrence
+rate stay the same, and any dependence on order is removed. `summary()`
+returns one row per year and measure named in `measures`. The column
+`observed` is the value of the fit, `surrogate_mean` and `surrogate_sd`
+describe the shuffled series, and `p_adjusted` corrects `p` for the two years
+with the Benjamini-Hochberg method.
+
+```{r surrogate}
+null <- surrogate_rqa(fit, method = "shuffle", iter = 199, seed = 1)
+order_test <- summary(null, measures = c("DET", "LAM"))
+order_test
+```
+
+`DET` is close to the mean of the shuffled series in both years. `LAM` in 2022
+is `r cell(order_test, "observed", unit = "Saqr / 2022", measure = "LAM")`
+against a surrogate mean of
+`r cell(order_test, "surrogate_mean", unit = "Saqr / 2022", measure = "LAM")`,
+with an adjusted `p` of
+`r cell(order_test, "p_adjusted", unit = "Saqr / 2022", measure = "LAM", digits = 3)`.
+`LAM` in 2021 is within the range of its shuffles.
+
+## Sensitivity to settings
+
+The `sensitivity_rqa()` function repeats the fit over every combination of the
+values given for its settings, here three target recurrence rates and three
+embedding dimensions. The result has one row per setting and year.
+
+```{r sensitivity}
+sensitivity <- sensitivity_rqa(fit, target_rr = c(2, 5, 10), embed = c(1, 2, 3))
+sensitivity
+```
+
+At a target of 5, `DET` in 2021 is
+`r cell(summary(sensitivity), "DET", unit = "Saqr / 2021", target_rr = 5, embed = 1)`
+without embedding and
+`r cell(summary(sensitivity), "DET", unit = "Saqr / 2021", target_rr = 5, embed = 2)`
+in two dimensions. Embedded points that follow each other share counts, which
+lengthens the diagonal lines. The value of `DET` depends on
+the dimension, and the `DET` of the two years stays close in every row
+printed.
+
+## Reference
+
+The calls below list other tables, views and settings available for these
+objects. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(fit)                         # the measures, one row per year
+summary(windows)                     # every year and window
+summary(null)                        # the surrogate test of every measure
+summary(sensitivity)                 # every setting and year
+line_lengths(fit)                    # diagonal and vertical lines of each year
+white_lines(fit)                     # times between recurrences
+recurrence_trend(fit)                # fading of recurrence with time distance
+
+# Plots
+plot(delay, unit = "Saqr / 2021")                       # mutual information against the lag
+plot(embedding, unit = "Saqr / 2021")                   # Cao's statistics against the dimension
+plot(radius, unit = "Saqr / 2021")                      # recurrence rate against the radius
+plot(fit, unit = "Saqr / 2022", point_size = 3)         # the recurrence plot of 2022
+plot(windows, measure = "LAM")                          # laminarity across the windows
+plot(null, measure = "LAM", unit = "Saqr / 2022")       # surrogate values and the observed value
+plot(sensitivity, measure = "DET")                      # mean of a measure against the setting
+
+# Other settings and functions
+surrogate_rqa(fit, method = "iaaft", iter = 199, seed = 1)   # surrogates that keep the autocorrelation
+sensitivity_rqa(fit, theiler = c(0, 1))                      # with and without the main diagonal
+recurrence_network(fit)                                      # days as nodes, recurrences as links
+```
+
+## Assumptions
+
+- Each year is standardized with one mean and one standard deviation, which
+  suits a series with a stable level.
+- Each year has its own radius, so the recurrence rate is the same and the
+  distance that counts as recurrent differs between years.
+- The measures depend on the target rate, the minimum line length of two and
+  the embedding dimension, which the two diagnostics did not settle.
+- The calendar years and the windows of 90 days are choices of the analyst.
+  Overlapping windows share days, so neighbouring windows are dependent.
+- The shuffle test responds to any dependence on order, a change in level as
+  well as persistence from day to day, and does not tell them apart.
+
+## References
+
+Cao, L. (1997). Practical method for determining the minimum embedding
+dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
+
+Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for strange
+attractors from mutual information. *Physical Review A, 33*(2), 1134-1140.
+
+Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
+ed.). Cambridge University Press.
+
+Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining embedding
+dimension for phase-space reconstruction using a geometrical construction.
+*Physical Review A, 45*(6), 3403-3411.
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot based
+data analysis. *International Journal of Bifurcation and Chaos, 21*(4),
+1003-1017.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

@@ -1,0 +1,422 @@
+---
+title: "Recurrence quantification of categorical sequences"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5,
+                      fig.height = 6, fig.align = "center", dpi = 96)
+old_options <- options(width = 160)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the tables.
+count <- function(x) format(x, big.mark = ",")
+two <- function(x) formatC(x, format = "f", digits = 2)
+cell <- function(table, column, ...) {
+  keys <- list(...)
+  keep <- Reduce(`&`, Map(\(key, value) table[[key]] == value, names(keys), keys))
+  table[[column]][keep]
+}
+values <- function(table, column) table[[column]]
+three <- function(x) formatC(x, format = "f", digits = 3)
+```
+
+Recurrence quantification analysis captures how a sequence returns to states
+it has visited before. In a categorical sequence, two positions recur when
+they hold the same state. A recurrence plot marks every such pair, and the
+measures summarize how many pairs recur and whether the recurrences form
+lines, which indicate repeated runs of states or one state held over
+consecutive positions.
+
+In this vignette, 200 students each contribute one sequence of coded
+regulation actions. Each sequence is analysed separately, and its recurrence
+is described state by state. A surrogate test and a comparison of high and
+low achievers follow. A closing section analyses a continuous series as
+categories of order.
+
+## Data
+
+`group_regulation_long` has one row per coded action:
+`r count(nrow(group_regulation_long))` regulation actions of 2,000 students
+working in 200 teams of ten. `rqa()` requires a sequence identifier, the
+states and an ordering variable.
+
+- **Student:** `Actor` identifies the sequence of each student.
+- **State:** `Action`, one of nine regulation actions: `adapt`, `cohesion`,
+  `consensus`, `coregulate`, `discuss`, `emotion`, `monitor`, `plan` and
+  `synthesis`.
+- **Order:** `Time` is the time stamp of each action.
+- **Group:** `Achiever` is the achievement level of the student, `"High"` or
+  `"Low"`. `Group` identifies the team and `Course` the course.
+
+Teams 1 to 100 consist of high achievers and teams 101 to 200 of low
+achievers. This vignette uses ten teams of each kind, saved as `teams`.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+teams <- subset(group_regulation_long, Group <= 10 | Group > 190)
+head(teams)
+```
+
+```{r data-numbers, include = FALSE}
+actions <- as.integer(table(values(teams, "Actor")))
+```
+
+The subset has `r count(nrow(teams))` actions from `r length(actions)`
+students. The sequences are short: the median is `r median(actions)` actions,
+the shortest sequence has `r min(actions)` and the longest `r max(actions)`.
+Measures of sequences this short are imprecise, and the readings below are
+limited accordingly.
+
+## Fit
+
+`rqa()` reads the long data through `actor`, `action` and `time` and returns
+the measures of Marwan et al. (2007) for each student. The `group` argument
+carries the achievement level into the results as the column `group`. `n` is
+the number of actions. `RR` is the percentage of pairs of positions that
+recur. `DET` (determinism) is the percentage of recurrent points on diagonal
+lines of at least two points, which form when a run of actions is repeated in
+the same order. `LAM` (laminarity) is the same percentage for vertical lines,
+which form when one action is repeated on consecutive positions. `?rqa`
+defines the other columns.
+
+```{r fit}
+fit <- rqa(teams, actor = "Actor", action = "Action", time = "Time", group = "Achiever")
+fit
+```
+
+```{r fit-table, include = FALSE}
+measures <- summary(fit)
+```
+
+The fit has `r nrow(measures)` sequences, one per student. Every position
+recurs with itself, and this main diagonal is kept by default
+(`theiler = 0`), so `maxL` equals `n`. Students 5, 7, 9 and 10 have two to
+four actions that all differ. The main diagonal is their only line, which
+gives a `DET` of 100.
+
+## Recurrence plot
+
+The recurrence plot of one student, selected with `unit`, shows where the
+recurrences fall. Both axes are the position in the sequence. With
+`style = "states"`, the sequence is drawn along both axes as tiles labelled
+with the first letters of each action, and each recurrent cell takes the
+colour of the action that recurs there.
+
+```{r plot-states}
+plot(fit, unit = "1", style = "states")
+```
+
+Student 1 has eight actions. `consensus` occurs at positions 2, 6 and 8, and
+the nine cells where these positions meet carry its colour. Every other
+action occurs once and fills one cell on the main diagonal.
+
+## Recurrence by state
+
+The `state_recurrence()` function splits the recurrence of each student by
+state. `occurrences` is the number of positions with the state, `points` the
+number of recurrent points it contributes, and `share` its percentage of the
+student's recurrent points. `DET` and `LAM` are the percentages of the
+state's points on diagonal and on vertical lines, and `TT` is the mean length
+of its vertical lines.
+
+```{r states}
+states <- state_recurrence(fit)
+states
+```
+
+For student 1, `consensus` occurs three times and contributes 9 of the 14
+recurrent points, a share of
+`r two(cell(states, "share", unit = "1", state = "consensus"))`. Three of its nine
+points lie on the main diagonal, which gives its `DET` of
+`r two(cell(states, "DET", unit = "1", state = "consensus"))`. `LAM` is 0 for
+every state of this student because no action is repeated on consecutive
+positions.
+
+## Recurrence times
+
+The `recurrence_times()` function reports the number of steps between
+successive occurrences of each state. `returns` is the number of these times,
+one fewer than `occurrences`, and `mean`, `median`, `sd`, `min` and `max`
+describe them. A state that occurs once has no return, and its row is `NA`.
+
+```{r times}
+times <- recurrence_times(fit)
+times
+```
+
+Student 1 returns to `consensus` twice, after 4 and after 2 steps, a mean of
+`r two(cell(times, "mean", unit = "1", state = "consensus"))`. Student 2 has one
+return, to `emotion` after 5 steps, so the standard deviation is undefined.
+Of the `r count(nrow(times))` rows, `r sum(values(times, "returns") == 0)` have no
+return.
+
+## Heterogeneous recurrence
+
+The `heterogeneous_recurrence()` function describes how a sequence returns to
+each state (Yang & Chen, 2014). Each position receives an address that
+encodes the states before it, the most recent ones counting most. For each
+state, the function summarizes the distances between the addresses of all
+pairs of its occurrences. Small distances indicate that the state was reached
+through similar histories. `HRR` is the percentage of the recurrence plot
+filled by the state, and the columns from `mean` to `iqr` describe the
+distances; `?heterogeneous_recurrence` defines each of them.
+
+The addresses depend on the order in which the states are coded, by default
+their order of first appearance across the students. The nine actions have no
+natural order, so the values hold for this coding. The `states` argument sets
+another.
+
+```{r returns}
+returns <- heterogeneous_recurrence(fit)
+returns
+```
+
+A state that occurs once has no pair of occurrences, so its distance measures
+are `NA`, as in nine of the ten rows shown. For student 1, the three
+occurrences of `consensus` give three distances with a mean of
+`r two(cell(returns, "mean", unit = "1", state = "consensus"))`.
+
+## Block entropy
+
+When an action is repeated on consecutive positions, the recurrent points of
+a categorical plot form rectangular blocks. The `block_entropy()` function
+computes `catH`, the entropy of the areas of these blocks (Leonardi, 2018),
+as defined in the `crqa` package (Coco et al., 2021). `blocks` is the number
+of blocks with more than one point. `catH` is 0 when all blocks have the same
+area and grows with the variety of areas. It is `NA` for a student without
+such a block.
+
+```{r blocks}
+blocks <- block_entropy(fit)
+blocks
+```
+
+Student 6 has `r cell(blocks, "blocks", unit = "6")` blocks and a `catH` of
+`r two(cell(blocks, "catH", unit = "6"))`, and
+`r sum(values(blocks, "blocks") == 0)` of the `r nrow(blocks)` students have
+no block of more than one point. The recurrence plot of student 6 shows the
+blocks.
+
+```{r plot-blocks}
+plot(fit, unit = "6", style = "states")
+```
+
+`plan` is repeated in runs of two, five and two positions, and the blocks lie
+where the occurrences of `plan` meet.
+
+## Surrogate test
+
+The `surrogate_rqa()` function compares each measure with its values in
+surrogate sequences (Theiler et al., 1992). With `method = "markov"`, each
+surrogate is a random sequence with the same transition counts, first state
+and last state as the sequence of the student (Altschul & Erickson, 1985).
+Under first-order dependence, in which an action depends only on the action
+before it, all such sequences are equally likely, so a measure that differs
+from the surrogates reflects structure beyond that dependence. `summary()`
+returns one row per student for the measures named in `measures`. `observed`
+is the value of the fit, `surrogate_mean` and `surrogate_sd` describe the
+`iter` surrogates, and `p_adjusted` corrects `p` for the `r nrow(measures)`
+tests with the Benjamini-Hochberg method.
+
+```{r surrogate}
+null <- surrogate_rqa(fit, method = "markov", iter = 199, seed = 1)
+det_test <- summary(null, measures = "DET")
+det_test
+```
+
+For `r sum(values(det_test, "surrogate_sd") == 0)` of the `r nrow(det_test)`
+students, all 199 surrogates have the observed `DET` (`surrogate_sd` is 0),
+so `z` is undefined and `p` is 1. Student 3 has an unadjusted `p` of
+`r three(cell(det_test, "p", unit = "3"))`, and
+`r sum(values(det_test, "p") < 0.05)` students have one below 0.05. After
+adjustment the smallest value is `r min(values(det_test, "p_adjusted"))`, so
+the test rejects for no student. Sequences with a median of
+`r median(actions)` actions leave the test little power.
+
+## Group summaries
+
+The `group_measures()` function summarizes the measures named in `measures`
+by group. The measures are computed per student and then averaged. `n` is the
+number of students used and `n_blocks` the number of resampled units, here
+the students. `mean` and `sd` describe the group, and `lower` and `upper` are
+the bounds of a 95% bootstrap percentile interval of the mean, from `iter`
+resamples.
+
+```{r groups}
+groups <- group_measures(fit, measures = c("RR", "DET", "L", "LAM", "TT"), iter = 1000, seed = 1)
+groups
+```
+
+`TT` is based on `r cell(groups, "n", group = "High", measure = "TT")` and
+`r cell(groups, "n", group = "Low", measure = "TT")` students because it is
+undefined for a student without a vertical line. The intervals of the two
+groups overlap on every measure.
+
+## Group comparison
+
+The `compare_rqa()` function compares each measure between the groups.
+`mean_a` and `mean_b` are the group means, and `difference` is the first
+minus the second, with a bootstrap interval in `ci_lower` and `ci_upper`. `g`
+is Hedges' g (Hedges, 1981), the standardized difference, with its interval
+in `g_lower` and `g_upper`. `p` comes from a permutation test that reassigns
+the students to the groups `permutations` times, and `p_adjusted` applies the
+Benjamini-Hochberg correction over the rows. `effect_size` is the difference
+divided by the standard deviation of the permuted differences.
+
+```{r comparison}
+comparison <- compare_rqa(fit, measures = c("RR", "DET", "L", "LAM", "TT"), iter = 1000, seed = 1)
+comparison
+```
+
+```{r comparison-table, include = FALSE}
+differences <- summary(comparison)
+```
+
+Hedges' g lies between `r two(min(values(differences, "g")))` and
+`r two(max(values(differences, "g")))`, every interval includes 0, and the smallest
+adjusted `p` is `r three(min(values(differences, "p_adjusted")))`. The comparison shows no
+difference between high and low achievers on any of the five measures in
+these twenty teams.
+
+The plot shows Hedges' g of each measure with its interval. A filled marker
+indicates an adjusted `p` below 0.05, and all five markers are open.
+
+```{r plot-comparison, fig.height = 4.5}
+plot(comparison)
+```
+
+## Order patterns of a continuous series
+
+A continuous series can be analysed with the same verbs after its values are
+replaced by categories of order. The `order_patterns()` function replaces
+every run of `embed` consecutive values by its order pattern, the ranks of
+the values in time order (Bandt & Pompe, 2002): `"123"` is a rise and `"321"`
+a fall. Of two equal values, the earlier one ranks lower (`ties = "first"`).
+Two positions recur when they have the same pattern (Groth, 2005), so no
+radius is needed. In `regulation_diary`, ten learners each have 78 or 79
+`Motivation` scores.
+
+```{r patterns}
+patterns <- order_patterns(regulation_diary, actor = "name", value = "Motivation",
+                           order = "occasion", embed = 3)
+patterns
+```
+
+The result has one row per learner and pattern, `r nrow(patterns)` in all.
+`position` is the occasion at which the pattern starts. A series of 78 or 79
+scores gives 76 or 77 patterns. The table is passed to `rqa()` with
+`actor = "unit"` and `action = "pattern"`.
+
+```{r pattern-fit}
+pattern_fit <- rqa(patterns, actor = "unit", action = "pattern")
+pattern_fit
+```
+
+```{r pattern-table, include = FALSE}
+pattern_measures <- summary(pattern_fit)
+```
+
+With six possible patterns, `RR` lies between
+`r two(min(values(pattern_measures, "RR")))` and `r two(max(values(pattern_measures, "RR")))` for
+the ten learners, and `DET` between `r two(min(values(pattern_measures, "DET")))` and
+`r two(max(values(pattern_measures, "DET")))`. The verbs of the earlier sections apply
+to `pattern_fit` as to any categorical fit.
+
+## Reference
+
+The calls below list other tables, views and settings available for these
+objects. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(fit)                         # the measures, one row per student
+summary(null)                        # the surrogate test of every measure
+summary(comparison)                  # the comparison as a data frame
+print(states, n = 20)                # more rows of any table
+line_lengths(fit, unit = "6")        # diagonal and vertical lines of one student
+white_lines(fit)                     # gaps between recurrences
+state_recurrence(pattern_fit)        # recurrence of each order pattern
+block_entropy(pattern_fit)           # block entropy of the pattern plots
+
+# Plots
+plot(fit, unit = "6", style = "sequence")             # one colour, with the sequence on both axes
+plot(fit, type = "lines", unit = "6")                 # distribution of line lengths
+plot(fit, type = "metrics", measure = "DET")          # one measure across students, by group
+plot(null, measure = "DET", unit = "3")               # surrogate values of one student
+plot(pattern_fit, unit = "Tariq", style = "states")   # pattern plot of one learner
+
+# Other settings
+heterogeneous_recurrence(fit, order = 2)                            # returns to pairs of consecutive states
+surrogate_rqa(fit, method = "shuffle", iter = 199, seed = 1)        # surrogates that keep only the state frequencies
+group_measures(fit, measures = "DET", interval = "bca", seed = 1)   # bias-corrected and accelerated interval
+compare_rqa(fit, measures = "DET", interval = "bca", seed = 1)      # the same interval for the comparison
+```
+
+## Assumptions
+
+- The sequences are short, with a median of `r median(actions)` actions and
+  `r sum(actions < 10)` of `r length(actions)` students below ten. The
+  measures are imprecise and the tests have little power.
+- Two actions recur only when they carry the same code, so every result
+  depends on the nine categories.
+- The main diagonal is kept (`theiler = 0`). A sequence without a repeated
+  action has a `DET` of 100.
+- The measures depend on the length of a sequence (Thaikkandi & Sharika,
+  2023), and the group results average sequences of different lengths.
+- The comparison treats the students as independent. Their teams of ten are
+  left out of the model.
+- Heterogeneous recurrence depends on the order in which the states are
+  coded.
+- Consecutive order patterns share two values, so a pattern limits the
+  patterns that can follow it.
+
+## References
+
+Altschul, S. F., & Erickson, B. W. (1985). Significance of nucleotide
+sequence alignments: A method for random sequence permutation that preserves
+dinucleotide and codon usage. *Molecular Biology and Evolution, 2*(6),
+526-538.
+
+Bandt, C., & Pompe, B. (2002). Permutation entropy: A natural complexity
+measure for time series. *Physical Review Letters, 88*(17), 174102.
+
+Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+Unidimensional and multidimensional methods for recurrence quantification
+analysis with crqa. *The R Journal, 13*(1), 145-163.
+
+Groth, A. (2005). Visualization of coupling in time series by order
+recurrence plots. *Physical Review E, 72*(4), 046220.
+
+Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
+size and related estimators. *Journal of Educational Statistics, 6*(2),
+107-128.
+
+Leonardi, G. (2018). A method for the computation of entropy in the
+recurrence quantification analysis of categorical time series. *Physica A:
+Statistical Mechanics and its Applications, 512*, 824-836.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Thaikkandi, S., & Sharika, K. M. (2023). Analyzing time series of unequal
+durations using multidimensional recurrence quantification analysis (MdRQA):
+validation and implementation using Python. *arXiv*, 2307.11675.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+Yang, H., & Chen, Y. (2014). Heterogeneous recurrence monitoring and control
+of nonlinear stochastic processes. *Chaos, 24*(1), 013138.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

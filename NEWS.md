@@ -1,3 +1,9 @@
+# DynRQA 0.1.11
+
+* New dataset `regulation_diary`: six self-report scales answered by ten learners on 78 or 79 occasions, with pseudonyms in place of the participants.
+* The help pages are rewritten in one layout: each page describes the method, lists the columns of the returned table and the conditions it raises, and gives full references. Statements that did not match the functions are corrected (the thirteen measures of `sensitivity_rqa()`, the inputs of `surrogate_rqa()`, the columns of `window_profile()`, `diagonal_profile()` and `sync_network()`, the undefined ratios of `anisotropy()`).
+* Tutorials in `Tutorial_docs/`: an individual series, one long series, several series, categorical sequences, the structure of the plot, how the package is validated, and choosing an analysis. The chapter reproduction now includes `block_entropy()`.
+
 # DynRQA 0.1.10
 
 * New verbs, each checked against a reference implementation:

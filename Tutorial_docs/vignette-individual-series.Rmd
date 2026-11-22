@@ -1,0 +1,320 @@
+---
+title: "Recurrence quantification of individual time series"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5,
+                      fig.height = 6, fig.align = "center", dpi = 96)
+old_options <- options(width = 130)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+cell <- function(table, who, column) {
+  formatC(table[[column]][table$unit == who], format = "f", digits = 2)
+}
+others <- function(table, column, pick, without = "Tariq") {
+  formatC(pick(table[[column]][!table$unit %in% without]), format = "f", digits = 2)
+}
+```
+
+Recurrence quantification analysis captures how a time series returns to
+values it has taken before. A recurrence plot marks every pair of time points
+with similar values, and the measures summarize how many pairs recur and
+whether the recurrences form lines, which indicate repeated sequences or
+persistence at one level.
+
+In this vignette, ten learners each contribute one series of repeated
+Motivation scores. Each series is analysed separately with the same settings,
+so the measures can be compared across persons. A surrogate test, a bootstrap
+interval and a sensitivity analysis then examine how far the measures can be
+relied on.
+
+## Data
+
+`regulation_diary` has one row per person and occasion:
+`r nrow(regulation_diary)` rows from ten learners, with 78 or 79 occasions
+each. `rqa()` requires a person identifier, an ordering variable and a value.
+
+- **Person:** `name` identifies the series of each learner. The names are
+  pseudonyms.
+- **Order:** `occasion` numbers the answers of each person from 1. The data
+  carry no dates, so time is counted in occasions.
+- **Value:** `Motivation`, one of six self-report scales scored from 0 to 100.
+  The others are `Enjoyment`, `Anxiety`, `Efficacy`, `Effort` and
+  `Regulation`.
+
+The ten learners are those with the most occasions among the participants who
+consented to the use of their data; `?regulation_diary` gives the source.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+head(regulation_diary)
+```
+
+## Radius
+
+Two occasions recur when their scores differ by at most the radius. The
+`choose_radius()` function finds, for each person, the smallest radius at
+which the percentage of recurrent pairs reaches `target`. A common recurrence
+rate keeps the measures comparable across persons (Marwan, 2011). The
+`normalize = "zscore"` argument standardizes each series with its own mean and
+standard deviation, so the radius is expressed in standard deviations of that
+person's scores.
+
+```{r radius}
+radius <- choose_radius(regulation_diary, actor = "name", value = "Motivation",
+                        order = "occasion", target = 10, normalize = "zscore")
+radius
+```
+
+The column `RR` is the recurrence rate reached. It exceeds the target for
+every person because the scale has few distinct scores, so many pairs lie at
+exactly the same distance and become recurrent together. Tariq has the
+smallest radius, `r cell(summary(radius), "Tariq", "radius")`, and the highest
+rate, `r cell(summary(radius), "Tariq", "RR")`.
+
+## Fit
+
+`rqa()` takes the same arguments, with the target given as `target_rr`, and
+returns the measures of Marwan et al. (2007) for each person. `RR` is the
+percentage of pairs that recur. `DET` (determinism) is the percentage of
+recurrent points on diagonal lines of at least two points, which form when a
+run of scores is repeated in the same order. `LAM` (laminarity) is the same
+percentage for vertical lines, which form when the scores stay near one level
+on consecutive occasions. `?rqa` defines the other columns.
+
+```{r fit}
+fit <- rqa(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
+           normalize = "zscore", target_rr = 10)
+fit
+```
+
+```{r fit-table, include = FALSE}
+measures <- summary(fit)
+```
+
+`DET` lies between `r others(measures, "DET", min)` and
+`r others(measures, "DET", max)` for nine persons and is
+`r cell(measures, "Tariq", "DET")` for Tariq, who also has the highest `LAM`.
+`maxL`, the longest diagonal line, equals `n` because every occasion recurs
+with itself and this main diagonal is kept by default (`theiler = 0`).
+
+## Recurrence plot
+
+The recurrence plot of one person, selected with `unit`, shows where the
+recurrences fall. Both axes are the occasion number, and a filled cell marks
+two occasions that recur.
+
+```{r plot-tariq}
+plot(fit, unit = "Tariq")
+```
+
+Tariq's recurrences fill blocks from about occasion 30 onward. His scores
+varied widely at first and then stayed within a narrow band. Kenji has the
+lowest `LAM`, and his recurrences are scattered over the whole plot as single
+cells and short runs.
+
+```{r plot-kenji}
+plot(fit, unit = "Kenji")
+```
+
+The `style = "distance"` view shades every cell by the distance between its
+two occasions, darkest where they are closest, so the picture does not depend
+on the radius. The dark square over Tariq's later occasions is still there,
+which indicates that the blocks hold at wider radii.
+
+```{r plot-distance}
+plot(fit, unit = "Tariq", style = "distance")
+```
+
+The `style = "difference"` view adds the direction of each difference. A
+cell shows the score on the horizontal axis minus the score on the vertical
+axis, blue where it is higher, red where it is lower and white where the two
+are nearly equal, in colour steps placed at shares of all pairs and listed in
+the key. This view is a display of this package with no counterpart in the
+recurrence literature, so it is read as a picture of the data.
+
+```{r plot-difference}
+plot(fit, unit = "Tariq", style = "difference")
+```
+
+The upper left of the plot is blue and the lower right is red, so Tariq's
+scores on the early occasions were higher than those on the later ones. The
+pale square over the later occasions shows scores that differ little from one
+another.
+
+## Line lengths
+
+The `line_lengths()` function tabulates the lines behind `DET` and `LAM`. The
+column `count` is the number of lines of each `length`, and `counted` marks
+the lengths that reach the minimum of two points.
+
+```{r line-lengths}
+diagonals <- line_lengths(fit, unit = "Tariq", type = "diagonal")
+diagonals
+```
+
+Most of Tariq's diagonal lines have two or three points, and the longest
+apart from the main diagonal has seven. The single line of 79 points is the
+main diagonal.
+
+## Change over time
+
+The `window_rqa()` function recomputes the measures in windows of `window`
+consecutive occasions, moved forward by `step`, with the settings and each
+person's radius from the fit. The result has one row per person and window.
+The columns `start` and `end` give the occasions covered.
+
+```{r windows}
+windows <- window_rqa(fit, window = 30, step = 10)
+windows
+```
+
+The plot shows one measure across the windows, here for one person.
+
+```{r plot-windows, fig.height = 4.5}
+plot(windows, measure = "DET", unit = "Tariq")
+```
+
+Tariq's `DET` rises from about 39 in the first window to about 63 in the
+last, in line with the blocks in his recurrence plot.
+
+## Surrogate test
+
+The `surrogate_rqa()` function compares each measure with its values in
+surrogate series (Theiler et al., 1992). With `method = "shuffle"`, the order
+of each person's scores is permuted `iter` times. The scores and the
+recurrence rate stay the same, and any dependence on order is removed.
+`summary()` returns one row per person for the measures named in `measures`.
+The column `observed` is the value of the fit, `surrogate_mean` and
+`surrogate_sd` describe the shuffled series, and `p_adjusted` corrects `p`
+for the ten tests with the Benjamini-Hochberg method.
+
+```{r surrogate}
+null <- surrogate_rqa(fit, method = "shuffle", iter = 199, seed = 1)
+det_test <- summary(null, measures = "DET")
+det_test
+```
+
+For nine persons the observed `DET` is close to the mean of the shuffled
+series, so a `DET` near 30 is what their scores give in any order. Tariq's
+`r cell(det_test, "Tariq", "observed")` lies above every shuffle of his
+scores, whose mean is `r cell(det_test, "Tariq", "surrogate_mean")`. With 199
+surrogates the smallest possible `p` is 0.005, which gives the adjusted value
+of 0.05.
+
+The plot shows the surrogate values of one person, with the observed value as
+a dashed line.
+
+```{r plot-surrogate, fig.height = 4.5}
+plot(null, measure = "DET", unit = "Tariq")
+```
+
+## Uncertainty
+
+The `bootstrap_rqa()` function gives a confidence interval for a line measure
+of one plot by resampling its lines with replacement (Schinkel et al., 2009).
+The main diagonal is one line as long as the series and would dominate the
+resamples, so the fit is repeated with `theiler = 1`, which leaves it out.
+The columns `lower` and `upper` are the bounds of the 95% percentile interval.
+
+```{r bootstrap}
+off_diagonal <- rqa(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
+                    normalize = "zscore", target_rr = 10, theiler = 1)
+bounds <- bootstrap_rqa(off_diagonal, measures = "DET", iter = 1000, seed = 1)
+bounds
+```
+
+Without the main diagonal Tariq's `DET` is
+`r cell(bounds, "Tariq", "observed")`, with an interval from
+`r cell(bounds, "Tariq", "lower")` to `r cell(bounds, "Tariq", "upper")` that
+lies above the intervals of the other nine persons. The resampling treats
+lines as independent, which holds only approximately, so the intervals are a
+lower bound on the uncertainty.
+
+## Sensitivity to settings
+
+The `sensitivity_rqa()` function repeats the fit over other values of a
+setting, here three target recurrence rates. The result has one row per
+setting and person. The print shows the first setting.
+
+```{r sensitivity}
+sensitivity <- sensitivity_rqa(fit, target_rr = c(5, 10, 20))
+sensitivity
+```
+
+At a target of 5, Tariq's `DET` of 34.05 is still the highest, by a smaller
+margin over the next value, 30.43.
+
+## Reference
+
+The calls below list other tables, views and settings available for these
+objects. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(fit)                         # the measures, one row per person
+summary(null)                        # the surrogate test of every measure
+summary(windows)                     # every person and window
+summary(sensitivity)                 # every setting and person
+line_lengths(fit)                    # diagonal and vertical lines of every person
+white_lines(fit)                     # times between recurrences
+recurrence_trend(fit)                # fading of recurrence with time distance
+recurrence_lacunarity(fit)           # unevenness of the plot at several box sizes
+
+# Plots
+plot(radius, unit = "Tariq")                    # recurrence rate against the radius
+plot(fit, unit = "Tariq", style = "sequence")   # the plot with the series on both axes
+plot(fit, type = "lines", unit = "Tariq")       # distribution of line lengths
+plot(fit, type = "metrics", measure = "DET")    # one measure across persons
+plot(windows, measure = "LAM")                  # every person, with the mean
+plot(sensitivity, measure = "DET")              # mean of a measure against the setting
+
+# Other settings
+surrogate_rqa(fit, method = "iaaft", iter = 199, seed = 1)   # surrogates that keep the autocorrelation
+bootstrap_rqa(off_diagonal, measures = "LAM", seed = 1)      # intervals for laminarity
+sensitivity_rqa(fit, min_diag = c(2, 3))                     # another minimum line length
+```
+
+## Assumptions
+
+- Each series is standardized with one mean and one standard deviation, which
+  suits a series with a stable level. Tariq's level changed during the series.
+- The measures depend on the target rate, the minimum line length of two and
+  the absence of embedding (`embed = 1`).
+- Time is counted in occasions. The interval between occasions is unknown.
+- The scale has few distinct scores, so the recurrence rate exceeds the
+  target by a different amount for each person.
+- The shuffle test responds to any dependence on order, a change in level as
+  well as a repeated sequence, and does not tell them apart.
+- Series of 78 or 79 occasions give few lines per plot, so the measures are
+  imprecise and the test has limited power.
+
+## References
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot based
+data analysis. *International Journal of Bifurcation and Chaos, 21*(4),
+1003-1017.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence bounds
+of recurrence-based complexity measures. *Physics Letters A, 373*(26),
+2245-2250.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

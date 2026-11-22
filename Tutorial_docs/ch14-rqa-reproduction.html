@@ -1737,10 +1737,17 @@ digit.</p>
  99.388776 26.132092  200 4.932580 0.000500 3.350124</code></pre>
 <p>The chapter prints RR 19.9845, DET 98.57515, NRLINE 54541, maxL 2000,
 L 14.44766, ENTR 3.349063, rENTR 0.632698, LAM 99.38878, TT 26.13209 and
-catH 4.514792. The first nine agree. DynRQA does not compute
-<code>catH</code> (the block entropy of categorical plots).
-<code>maxV</code>, <code>RATIO</code>, <code>DIV</code> and
-<code>VENTR</code> are measures the chapter does not report.</p>
+catH 4.514792. The first nine agree. <code>maxV</code>,
+<code>RATIO</code>, <code>DIV</code> and <code>VENTR</code> are measures
+the chapter does not report.</p>
+<p>The tenth, <code>catH</code>, is the entropy of the areas of the
+rectangular blocks of recurrent points in a categorical plot (Leonardi,
+2018). It has its own verb.</p>
+<pre class="r"><code>narrator_blocks &lt;- block_entropy(narrator_aRQA, digits = 6)
+narrator_blocks</code></pre>
+<pre><code> unit blocks     catH
+    1   2723 4.514792</code></pre>
+<p><code>catH</code> agrees with the chapter as well.</p>
 <p>For the listener the chapter gives RR = 15.13 and DET = 95.9 in its
 text:</p>
 <pre class="r"><code>summary(Listener_aRQA, digits = 6)</code></pre>
@@ -2097,6 +2104,9 @@ quantification analysis with crqa. <em>The R Journal, 13</em>(1),
 <p>Dever, D. Detecting nonlinear patterns in education research: A
 tutorial on recurrence quantification analysis. In <em>Learning
 analytics methods and tutorials</em>, chapter 14. <a href="https://lamethods.org/book2/chapters/ch14-rqa/ch14-rqa.html" class="uri">https://lamethods.org/book2/chapters/ch14-rqa/ch14-rqa.html</a></p>
+<p>Leonardi, G. (2018). A method for the computation of entropy in the
+recurrence quantification analysis of categorical time series.
+<em>Physica A, 512</em>, 824-836.</p>
 <p>Kandel, D., Matias, Y., Unger, R., &amp; Winkler, P. (1996).
 Shuffling biological sequences. <em>Discrete Applied Mathematics,
 71</em>(1-3), 171-185.</p>
