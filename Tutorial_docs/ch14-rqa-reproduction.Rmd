@@ -1,6 +1,6 @@
 ---
-title: "Reproducing the RQA chapter with DynRQA"
-subtitle: "Learning Analytics Methods and Tutorials, chapter 14 (Dever)"
+title: "Reproducing the RQA chapter with DynRQA, line by line"
+subtitle: "Learning Analytics Methods and Tutorials, book 2, chapter 14 (Dever)"
 output:
   html_document:
     toc: true
@@ -10,58 +10,467 @@ output:
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 6.5,
                       fig.height = 6, comment = "")
-library(DynRQA)
+pkgload::load_all("..", quiet = TRUE)
 ```
 
-The chapter runs three recurrence quantification analyses with the `crqa`
-package: auto-RQA of two gaze sequences, cross-RQA of the pair, and
-multidimensional RQA of three simulated learners. This document runs the same
-analyses with DynRQA and reports where the results agree. It then adds the
-tests that the chapter's interpretations need.
+This document follows the tutorial code of the chapter in its own order. For
+every step it shows the chapter's lines as they are printed there, and then
+the same step with DynRQA. Objects keep the chapter's names, and an argument
+is replaced only where DynRQA names it differently or does not need it. The
+chapter's printed numbers are quoted under each result.
 
-## The data
+The second part adds the tests that the chapter's interpretations need. It is
+not in the chapter.
 
-What do the sequences look like? The chapter uses `eyemovement` from `crqa`:
-the objects fixated by a narrator and a listener (Richardson & Dale, 2005),
-2000 samples each, coded as integers.
+# Part 1. The chapter, line by line
+
+## How the arguments map
+
+The chapter calls `crqa()` with sixteen arguments given by position. DynRQA
+takes them by name:
+
+| crqa argument (chapter value) | DynRQA | Change |
+|---|---|---|
+| `ts1`, `ts2` | `data`, `y` | auto-RQA takes the series once; cross-RQA takes the second as `y` |
+| `delay = 1` | `delay = delay` | same name |
+| `embed = 1` | `embed = embed` | same name |
+| `rescale = 0` | none | applies to distances; exact matching has none |
+| `radius = 0` | none | categorical data recur on exact matches |
+| `normalize = 0` | none | applies to continuous data |
+| `mindiagline = 2` | `min_diag = mindiagline` | renamed |
+| `minvertline = 2` | `min_vert = minvertline` | renamed |
+| `tw = 0` | `theiler = tw` | renamed |
+| `whiteline = FALSE` | none | white lines have their own verb, `white_lines()` |
+| `recpt = FALSE` | none | the input is always the series |
+| `side = "both"` | none | the whole plot is always used |
+| `method = 'crqa'` | none | the verb says it: `rqa()`, `cross_rqa()`, `md_rqa()` |
+| `metric = 'euclidean'` | none | no distance in exact matching |
+| `datatype = "categorical"` | `type = datatype` | renamed |
+
+## aRQA tutorial
+
+### Load the package
+
+Chapter:
+
+```
+# Load and activate crqa package
+# install.packages('crqa')
+library('crqa')
+```
+
+DynRQA:
+
+```{r load, eval = FALSE}
+# Load and activate DynRQA package
+library('DynRQA')
+```
+
+### Call the data
+
+Chapter:
+
+```
+data(crqa) # calling data
+```
+
+DynRQA: the gaze data belong to the crqa package, so the call names it.
 
 ```{r data}
-data("crqa", package = "crqa")
+data(crqa, package = "crqa") # calling data
+```
+
+### View the dataset
+
+Chapter:
+
+```
+View(eyemovement) #View the dataset
+```
+
+DynRQA: unchanged. Here the first rows are printed instead of opening the
+viewer.
+
+```{r view}
+head(eyemovement) #View the dataset
+```
+
+### One dataset per participant
+
+Chapter:
+
+```
+#Deleting the second column
+eyemovement_onlylistener <- eyemovement[-c(2)]
+#Deleting the first column
+eyemovement_onlynarrator <- eyemovement[-c(1)]
+#changed to factor
+eyemovement_onlylistener$listener<-as.factor(eyemovement_onlylistener$listener)
+#changed to factor
+eyemovement_onlynarrator$narrator<-as.factor(eyemovement_onlynarrator$narrator)
+```
+
+DynRQA: the same two datasets with the same names. `subset()` and
+`transform()` do in one call what the chapter does in two.
+
+```{r split}
+#Keeping the listener column, changed to factor
+eyemovement_onlylistener <- transform(
+  subset(eyemovement, select = listener), listener = as.factor(listener)
+)
+#Keeping the narrator column, changed to factor
+eyemovement_onlynarrator <- transform(
+  subset(eyemovement, select = narrator), narrator = as.factor(narrator)
+)
+```
+
+### aRQA parameters
+
+Chapter and DynRQA: unchanged.
+
+```{r parameters}
+#aRQA Parameters
+delay = 1; embed = 1; rescale = 0; radius = 0;
+normalize = 0; mindiagline = 2; minvertline = 2;
+tw = 0; whiteline = FALSE; recpt = FALSE; side = "both"
+method = 'crqa'; metric = 'euclidean';
+datatype = "categorical"
+```
+
+### Run aRQA on the listener
+
+Chapter:
+
+```
+# Renaming our dataset for ease of use
+ts1 <- eyemovement_onlylistener
+# Running aRQA on time series
+Listener_aRQA <- crqa(ts1, ts1,
+                         delay, embed, rescale, radius, normalize,
+                         mindiagline, minvertline, tw, whiteline,
+                         recpt, side, method, metric, datatype)
+```
+
+DynRQA: the series is given once, `action` names its column, and the
+parameters go by name.
+
+```{r listener}
+# Renaming our dataset for ease of use
+ts1 <- eyemovement_onlylistener
+# Running aRQA on time series
+Listener_aRQA <- rqa(ts1, action = "listener",
+                     delay = delay, embed = embed,
+                     min_diag = mindiagline, min_vert = minvertline,
+                     theiler = tw, type = datatype)
+```
+
+The chapter notes a warning that factors are recoded as numerical
+identifiers. DynRQA reads the states as they are and gives no warning.
+
+### Save the data
+
+Chapter and DynRQA: unchanged.
+
+```{r save-listener, eval = FALSE}
+saveRDS(Listener_aRQA, file = "Listener_aRQA.rds") #Save Data
+```
+
+### View the results
+
+Chapter:
+
+```
+View(Listener_aRQA) #View dataframe
+gt::gt_preview(Listener_aRQA) #View dataframe
+```
+
+DynRQA: printing the result shows the settings and the table of measures.
+
+```{r view-listener}
+Listener_aRQA #View the measures
+```
+
+### Repeat for the narrator
+
+Chapter:
+
+```
+ts2 <- eyemovement_onlynarrator
+narrator_aRQA <- crqa(ts2, ts2,
+                      delay, embed, rescale, radius, normalize,
+                      mindiagline, minvertline, tw, whiteline,
+                      recpt, side, method, metric, datatype)
+saveRDS(narrator_aRQA, file = "narrator_aRQA.rds")
+```
+
+DynRQA:
+
+```{r narrator}
+ts2 <- eyemovement_onlynarrator
+narrator_aRQA <- rqa(ts2, action = "narrator",
+                     delay = delay, embed = embed,
+                     min_diag = mindiagline, min_vert = minvertline,
+                     theiler = tw, type = datatype)
+```
+
+```{r save-narrator, eval = FALSE}
+saveRDS(narrator_aRQA, file = "narrator_aRQA.rds")
+```
+
+### The narrator's output
+
+Chapter:
+
+```
+narrator_aRQA
+```
+
+DynRQA: `summary()` with six decimals, to compare digit by digit.
+
+```{r narrator-output}
+summary(narrator_aRQA, digits = 6)
+```
+
+The chapter prints RR 19.9845, DET 98.57515, NRLINE 54541, maxL 2000,
+L 14.44766, ENTR 3.349063, rENTR 0.632698, LAM 99.38878, TT 26.13209 and
+catH 4.514792. The first nine agree. DynRQA does not compute `catH` (the
+block entropy of categorical plots). `maxV`, `RATIO`, `DIV` and `VENTR` are
+measures the chapter does not report.
+
+For the listener the chapter gives RR = 15.13 and DET = 95.9 in its text:
+
+```{r listener-output}
+summary(Listener_aRQA, digits = 6)
+```
+
+### The recurrence plots
+
+Chapter:
+
+```
+plot1 <- Listener_aRQA$RP
+plot2 <- narrator_aRQA$RP
+plot_rp(plot1)
+plot_rp(plot2)
+```
+
+DynRQA: the result is plotted directly. These are the chapter's Figure 2
+(left: listener, right: narrator).
+
+```{r plots, fig.show = "hold", out.width = "50%"}
+plot(Listener_aRQA)
+plot(narrator_aRQA)
+```
+
+## cRQA tutorial
+
+### Call and view the data
+
+Chapter:
+
+```
+data(crqa)
+View(eyemovement) #View the dataset
+```
+
+DynRQA:
+
+```{r cross-data}
+data(crqa, package = "crqa")
+head(eyemovement) #View the dataset
+```
+
+### cRQA parameters
+
+Chapter and DynRQA: unchanged.
+
+```{r cross-parameters}
+#cRQA parameters
+delay = 1; embed = 1; rescale = 0; radius = 0;
+normalize = 0; mindiagline = 2; minvertline = 2;
+tw = 0; whiteline = FALSE; recpt = FALSE; side = "both"
+method = 'crqa'; metric = 'euclidean';
+datatype = "categorical"
+```
+
+### Run cRQA
+
+Chapter:
+
+```
+Tutorial_cRQA <- crqa(eyemovement$narrator, eyemovement$listener,
+                      delay, embed, rescale, radius, normalize,
+                      mindiagline, minvertline, tw, whiteline,
+                      recpt, side, method, metric, datatype)
+```
+
+DynRQA: the narrator is the first series and the listener is `y`, as in the
+chapter. `with()` reads the two columns from the dataset.
+
+```{r cross}
+Tutorial_cRQA <- with(eyemovement,
+                      cross_rqa(narrator, y = listener,
+                                delay = delay, embed = embed,
+                                min_diag = mindiagline, min_vert = minvertline,
+                                theiler = tw, type = datatype))
+```
+
+### Recurrence rate and determinism
+
+Chapter:
+
+```
+crqaMetrics <- c(Tutorial_cRQA[1], Tutorial_cRQA[2])
+crqaMetrics
+```
+
+DynRQA: the table already holds every measure, so nothing is picked out by
+position.
+
+```{r cross-metrics}
+crqaMetrics <- summary(Tutorial_cRQA, digits = 5)
+crqaMetrics
+```
+
+The chapter prints RR 12.5229 and DET 98.95931. Both agree.
+
+### The cross-recurrence plot
+
+Chapter:
+
+```
+cplot <- Tutorial_cRQA$RP
+plot_rp(cplot)
+```
+
+DynRQA: the chapter's Figure 3.
+
+```{r cross-plot}
+plot(Tutorial_cRQA)
+```
+
+## MdRQA tutorial
+
+### Load the function
+
+Chapter:
+
+```
+source("mdrqa.R")
+# Install and Call new needed library
+# install.packages("SDMTools") # Install SDMTools package
+# devtools::install_github("jjvanderwal/SDMTools") # Github version
+library("SDMTools") #call library
+```
+
+DynRQA: not needed. `md_rqa()` is part of the package, and SDMTools (which is
+no longer on CRAN) is not used.
+
+### Create the dataset
+
+Chapter:
+
+```
+# Set the number of rows
+num_rows <- 2000
+
+# Define the strategies
+strategies <- c("planning", "monitoring", "goalsetting", "contentevaluation", "notetaking", "rereading")
+
+# Create the dataset
+dataset <- data.frame(
+  ParticipantA = sample(strategies, num_rows, replace = TRUE),
+  ParticipantB = sample(strategies, num_rows, replace = TRUE),
+  ParticipantC = sample(strategies, num_rows, replace = TRUE)
+)
+```
+
+DynRQA: unchanged, with one added line. The chapter sets no seed, so its
+random draws cannot be repeated; this run uses `2026`.
+
+```{r md-data}
+set.seed(2026)
+# Set the number of rows
+num_rows <- 2000
+
+# Define the strategies
+strategies <- c("planning", "monitoring", "goalsetting", "contentevaluation", "notetaking", "rereading")
+
+# Create the dataset
+dataset <- data.frame(
+  ParticipantA = sample(strategies, num_rows, replace = TRUE),
+  ParticipantB = sample(strategies, num_rows, replace = TRUE),
+  ParticipantC = sample(strategies, num_rows, replace = TRUE)
+)
+```
+
+### View the dataset
+
+Chapter:
+
+```
+dataset
+```
+
+DynRQA: unchanged; the first rows are printed.
+
+```{r md-view}
+head(dataset)
+```
+
+### Run MdRQA
+
+Chapter:
+
+```
+mdrqa_res <- mdrqa(data = as.matrix(dataset), emb = 1, del = 1, norm = "euc", rad = 0)
+mdrqa_res
+```
+
+DynRQA: `emb` and `del` become `embed` and `delay`. `norm` and `rad` are not
+needed for exact matching, and the data frame is read as it is.
+
+```{r md}
+mdrqa_res <- md_rqa(data = dataset, embed = 1, delay = 1)
+mdrqa_res
+```
+
+The chapter prints RR 10.0483, DET 19.47543, NRLINE 36115, maxL 2000,
+L 2.167465, ENTR 0.3638623, rENTR 0.2030754, LAM 19.58814, TT 2.132071 and
+catH 0.6078642. These do not agree with the result above, and the difference
+is not due to the seed.
+
+Two time points recur when all three learners use the same strategies at
+both. For independent uniform draws from six strategies the probability is
+(1/6)^3 = 0.46%. The 2000 points of the line of identity add 0.05%, giving
+0.51%, which is what DynRQA reports. A recurrence rate of 10% cannot come
+from data drawn this way.
+
+### The recurrence plot
+
+Chapter:
+
+```
+image(mdrqa_res) # show recurrence plot
+```
+
+DynRQA: the chapter's Figure 4.
+
+```{r md-plot}
+plot(mdrqa_res)
+```
+
+# Part 2. Beyond the chapter
+
+The chapter reads its numbers without a test. This part adds the tests. It
+uses the two gaze sequences in one long table, so that one call covers both
+participants.
+
+```{r gaze}
 gaze <- stack(eyemovement)
-head(gaze)
-```
-
-`stack()` puts the two columns into one long table. `values` is the fixated
-object and `ind` the participant.
-
-## Auto-RQA
-
-How repetitive is each participant's gaze? The chapter's settings are exact
-matching (categorical data), no embedding, minimum line length 2 and no
-Theiler window.
-
-```{r auto}
 auto <- rqa(gaze, actor = "ind", action = "values", type = "categorical")
-auto
+pair <- cross_rqa(gaze, actor = "ind", action = "values", type = "categorical")
 ```
-
-These are the chapter's values. Narrator: RR = 19.98, DET = 98.58,
-NRLINE = 54541, maxL = 2000, L = 14.45, ENTR = 3.35, rENTR = 0.63, LAM = 99.39,
-TT = 26.13. Listener: RR = 15.13, DET = 95.91.
-
-RR is the percentage of recurrent points and DET the percentage of those on
-diagonal lines (Marwan et al., 2007). The narrator returns to the same objects
-more often than the listener (RR 19.98 against 15.13). The narrator's
-repetitions also come more often as repeated sequences (DET 98.58 against
-95.91). The chapter's `catH` (block entropy of categorical plots) is not
-computed by DynRQA.
-
-```{r auto-plots, fig.show = "hold", out.width = "50%"}
-plot(auto, unit = "listener")
-plot(auto, unit = "narrator")
-```
-
-The recurrence plots are the chapter's Figure 14.2.
 
 ## The line of identity
 
@@ -78,23 +487,6 @@ summary(rqa(gaze, actor = "ind", action = "values", type = "categorical",
 The longest line falls to 123 (listener) and 199 (narrator). RR and DET change
 by less than 0.1, because the 2000 identity points are few among the
 recurrent ones.
-
-## Cross-RQA
-
-How alike are the two gaze sequences, position by position?
-
-```{r cross}
-pair <- cross_rqa(gaze, actor = "ind", action = "values",
-                  type = "categorical")
-pair
-```
-
-RR = 12.52 and DET = 98.96, as in the chapter. The cross-recurrence plot is
-the chapter's Figure 14.3.
-
-```{r cross-plot}
-plot(pair)
-```
 
 ## Is the cross determinism coordination?
 
@@ -156,37 +548,6 @@ surrogates allow.
 
 The narrator's gaze does not depart from first-order dynamics: DET p = 0.52,
 L p = 0.53, LAM p = 0.07, TT p = 0.06.
-
-## Multidimensional RQA
-
-The chapter's third example draws three learners' strategies at random,
-independently and uniformly from six strategies. The chapter sets no seed;
-this run uses `2026`.
-
-```{r md-data}
-set.seed(2026)
-strategies <- c("planning", "monitoring", "goalsetting",
-                "contentevaluation", "notetaking", "rereading")
-dataset <- data.frame(
-  ParticipantA = sample(strategies, 2000, replace = TRUE),
-  ParticipantB = sample(strategies, 2000, replace = TRUE),
-  ParticipantC = sample(strategies, 2000, replace = TRUE)
-)
-team <- md_rqa(dataset)
-team
-```
-
-Two time points recur when all three learners use the same strategies at
-both. For independent uniform draws, the probability is (1/6)^3 = 0.46%. The
-2000 identity points add 0.05%, giving 0.51%, which is what DynRQA reports
-(RR = 0.51). Of the 20,548 recurrent points, the 2000 on the line of identity
-give almost all of DET = 10.53; off that line, recurrences are nearly all
-isolated points. The chapter reports RR = 10.05 and DET = 19.48 for data drawn
-this way, which these data cannot produce.
-
-```{r md-plot}
-plot(team)
-```
 
 ## When to use which
 

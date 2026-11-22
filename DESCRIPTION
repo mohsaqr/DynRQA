@@ -1,7 +1,7 @@
 Package: DynRQA
 Type: Package
 Title: Recurrence Quantification Analysis of Sequences, Dyads and Teams
-Version: 0.1.3
+Version: 0.1.4
 Authors@R:
     person("Mohammed", "Saqr", email = "saqr@saqr.me",
            role = c("aut", "cre", "cph"))
@@ -31,4 +31,4 @@ Suggests:
     tna
 Config/testthat/edition: 3
 LazyData: true
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.1
