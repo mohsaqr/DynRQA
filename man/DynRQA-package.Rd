@@ -7,11 +7,11 @@
 \title{DynRQA: Recurrence Quantification Analysis of Sequences, Dyads and Teams}
 \description{
 Recurrence quantification analysis (RQA) for categorical and continuous
-sequences. [rqa()] analyses each sequence against itself, [cross_rqa()]
-analyses pairs, [md_rqa()] analyses several variables or team members at
-once, [diagonal_profile()] measures lead and lag within pairs and
-[sync_network()] builds directed team synchrony networks with surrogate
-tests. Every table comes from `summary()` or a verb named after what it
+sequences. \code{\link[=rqa]{rqa()}} analyses each sequence against itself, \code{\link[=cross_rqa]{cross_rqa()}}
+analyses pairs, \code{\link[=md_rqa]{md_rqa()}} analyses several variables or team members at
+once, \code{\link[=diagonal_profile]{diagonal_profile()}} measures lead and lag within pairs and
+\code{\link[=sync_network]{sync_network()}} builds directed team synchrony networks with surrogate
+tests. Every table comes from \code{summary()} or a verb named after what it
 returns.
 }
 \author{

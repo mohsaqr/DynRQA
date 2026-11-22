@@ -10,29 +10,29 @@ team_network(x, team = NULL)
 \method{print}{dynrqa_team_network}(x, ...)
 }
 \arguments{
-\item{x}{For `team_network()`: a `dynrqa_sync` result. For `print()`: a
-`dynrqa_team_network`.}
+\item{x}{For \code{team_network()}: a \code{dynrqa_sync} result. For \code{print()}: a
+\code{dynrqa_team_network}.}
 
 \item{team}{The team (a team label or its position). Default: the first.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `c("dynrqa_team_network", "cograph_network")`:
-  a list with `weights` (the directed weight matrix, leaders in rows),
-  `nodes` (with `n` and the member's own `RR`), `edges` (`from`, `to` as
-  node indices, `weight`, `lag`,
-  `recurrence`, `chance`, and `surrogates`, `p`, `p_adjusted` when tested),
-  `directed`, `team` and `meta$splot` (the style). `print()` returns `x`
-  invisibly.
+An object of class \code{c("dynrqa_team_network", "cograph_network")}:
+a list with \code{weights} (the directed weight matrix, leaders in rows),
+\code{nodes} (with \code{n} and the member's own \code{RR}), \code{edges} (\code{from}, \code{to} as
+node indices, \code{weight}, \code{lag},
+\code{recurrence}, \code{chance}, and \code{surrogates}, \code{p}, \code{p_adjusted} when tested),
+\code{directed}, \code{team} and \code{meta$splot} (the style). \code{print()} returns \code{x}
+invisibly.
 }
 \description{
-Returns the network of one team from a [sync_network()] result as a
-`cograph_network`, ready for `cograph::splot()` or any other cograph
+Returns the network of one team from a \code{\link[=sync_network]{sync_network()}} result as a
+\code{cograph_network}, ready for \code{cograph::splot()} or any other cograph
 function. The object declares the DynRQA house style through cograph's
-`meta$splot` contract, so `cograph::splot()` draws it in that style and any
-argument passed to `splot()` overrides it. The style: donut nodes whose
-ring fills to the member's own recurrence rate (auto-RQA `RR`), blue edges
+\code{meta$splot} contract, so \code{cograph::splot()} draws it in that style and any
+argument passed to \code{splot()} overrides it. The style: donut nodes whose
+ring fills to the member's own recurrence rate (auto-RQA \code{RR}), blue edges
 above chance and red below, line type for the lag (solid 1,
 dashed 2, dotted 3, ...), and, when the edges were tested, non-significant
 edges (BH p >= .05) faded and unlabelled while significant ones show their

@@ -7,15 +7,17 @@
 \format{
 A data frame with 861 rows and 4 columns:
 \describe{
-  \item{date}{Calendar day, as text in the form `YYYY-MM-DD`.}
-  \item{Steps}{Number of steps on that day (numeric, 120 to 25,096).}
-  \item{Seq}{Day number (integer, 1 to 861).}
-  \item{ID}{Identifier of the person (`"Saqr"` on every row).}
+\item{date}{Calendar day, as text in the form \code{YYYY-MM-DD}.}
+\item{Steps}{Number of steps on that day (numeric, 120 to 25,096).}
+\item{Seq}{Day number (integer, 1 to 861).}
+\item{ID}{Identifier of the person (\code{"Saqr"} on every row).}
 }
 }
 \source{
 Personal activity-tracker data of the package author, also
-  distributed with the tsnetworks package; see `data-raw/saqrsteps.R`.
+distributed with the tsnetworks package. \code{data-raw/saqrsteps.R} builds
+the dataset from \code{saqrsteps.RDS} of that package, which is not part of
+this repository.
 }
 \usage{
 saqrsteps

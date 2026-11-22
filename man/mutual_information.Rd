@@ -7,18 +7,18 @@
 mutual_information(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A `dynrqa_delay` result.}
+\item{x}{A \code{dynrqa_delay} result.}
 
-\item{unit}{`NULL` (all sequences), or unit labels or row numbers.}
+\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table`: the unit columns, `lag`
-  and `ami` (nats).
+A data frame of class \code{dynrqa_table}: the unit columns, \code{lag}
+and \code{ami} (nats).
 }
 \description{
-Returns the AMI curves behind an [estimate_delay()] result: one row per
+Returns the AMI curves behind an \code{\link[=estimate_delay]{estimate_delay()}} result: one row per
 sequence and lag.
 }
 \examples{

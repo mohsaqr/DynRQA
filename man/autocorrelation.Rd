@@ -7,19 +7,19 @@
 autocorrelation(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A `dynrqa_delay` result computed with `method = "acf"`.}
+\item{x}{A \code{dynrqa_delay} result computed with \code{method = "acf"}.}
 
-\item{unit}{`NULL` (all sequences), or unit labels or row numbers.}
+\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table`: the unit columns, `lag`
-  and `acf`.
+A data frame of class \code{dynrqa_table}: the unit columns, \code{lag}
+and \code{acf}.
 }
 \description{
 Returns the autocorrelation curves behind an
-`estimate_delay(method = "acf")` result: one row per sequence and lag.
+\code{estimate_delay(method = "acf")} result: one row per sequence and lag.
 }
 \examples{
 autocorrelation(estimate_delay(sunspot.year, method = "acf", lag_max = 10))

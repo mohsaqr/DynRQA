@@ -7,19 +7,19 @@
 recurrence_times(x, digits = 2L)
 }
 \arguments{
-\item{x}{A categorical `dynrqa` result from [rqa()] or [md_rqa()].}
+\item{x}{A categorical \code{dynrqa} result from \code{\link[=rqa]{rqa()}} or \code{\link[=md_rqa]{md_rqa()}}.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table` with one row per unit and
-  state: the unit columns, `state`, `occurrences`, `returns` (number of
-  recurrence times, `occurrences - 1`), `mean`, `median`, `sd`, `min` and
-  `max` of the recurrence times (`NA` without a return).
+A data frame of class \code{dynrqa_table} with one row per unit and
+state: the unit columns, \code{state}, \code{occurrences}, \code{returns} (number of
+recurrence times, \code{occurrences - 1}), \code{mean}, \code{median}, \code{sd}, \code{min} and
+\code{max} of the recurrence times (\code{NA} without a return).
 }
 \description{
-`recurrence_times()` reports, for every unit of a categorical [rqa()] or
-[md_rqa()] result and every state, the times between successive
+\code{recurrence_times()} reports, for every unit of a categorical \code{\link[=rqa]{rqa()}} or
+\code{\link[=md_rqa]{md_rqa()}} result and every state, the times between successive
 occurrences of the state: the recurrence times (return times) that make
 up the white vertical gaps of the recurrence plot. For a stationary
 Markov chain the mean recurrence time of a state is one over its
@@ -38,13 +38,13 @@ recurrence_times(fit)
 }
 \references{
 Kac, M. (1947). On the notion of recurrence in discrete stochastic
-processes. *Bulletin of the American Mathematical Society, 53*(10),
+processes. \emph{Bulletin of the American Mathematical Society, 53}(10),
 1002-1010.
 
 Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan,
 N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
-statistics. *Physical Review E, 85*(2), 026217.
+statistics. \emph{Physical Review E, 85}(2), 026217.
 }
 \seealso{
-[state_recurrence()], [white_lines()], [rqa()]
+\code{\link[=state_recurrence]{state_recurrence()}}, \code{\link[=white_lines]{white_lines()}}, \code{\link[=rqa]{rqa()}}
 }

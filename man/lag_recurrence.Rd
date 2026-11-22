@@ -7,21 +7,21 @@
 lag_recurrence(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A `dynrqa_profile` result.}
+\item{x}{A \code{dynrqa_profile} result.}
 
-\item{unit}{`NULL` (all pairs), or pair labels (from the `unit` column of
-`summary()`) or row numbers.}
+\item{unit}{\code{NULL} (all pairs), or pair labels (from the \code{unit} column of
+\code{summary()}) or row numbers.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table`: the pair columns (`unit`,
-  `team` when given, `x`, `y`), `lag`, `recurrence` (percent of cells on
-  that diagonal that recur), `chance` (recurrence rate of the whole plot,
-  percent) and `excess` (`recurrence - chance`, percentage points).
+A data frame of class \code{dynrqa_table}: the pair columns (\code{unit},
+\code{team} when given, \code{x}, \code{y}), \code{lag}, \code{recurrence} (percent of cells on
+that diagonal that recur), \code{chance} (recurrence rate of the whole plot,
+percent) and \code{excess} (\code{recurrence - chance}, percentage points).
 }
 \description{
-Returns the full diagonal recurrence profile of a [diagonal_profile()]
+Returns the full diagonal recurrence profile of a \code{\link[=diagonal_profile]{diagonal_profile()}}
 result: one row per pair and lag.
 }
 \examples{

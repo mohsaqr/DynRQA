@@ -7,24 +7,24 @@
 white_lines(x, border = c("drop", "keep"), min_white = 1L, digits = 2L)
 }
 \arguments{
-\item{x}{A result of [rqa()], [cross_rqa()], [md_rqa()] or [joint_rqa()].}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}}.}
 
-\item{border}{`"drop"` (default) leaves out white lines that touch the
-edge of the plot; `"keep"` counts them.}
+\item{border}{\code{"drop"} (default) leaves out white lines that touch the
+edge of the plot; \code{"keep"} counts them.}
 
 \item{min_white}{Shortest white line that is counted (default 1).}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table` with one row per unit: the
-  unit columns, `NWLINE` (number of white lines), `W` (their mean
-  length), `maxW` (the longest) and `WENTR` (the entropy of their
-  lengths). `W`, `maxW` and `WENTR` are `NA` for a unit without a white
-  line.
+A data frame of class \code{dynrqa_table} with one row per unit: the
+unit columns, \code{NWLINE} (number of white lines), \code{W} (their mean
+length), \code{maxW} (the longest) and \code{WENTR} (the entropy of their
+lengths). \code{W}, \code{maxW} and \code{WENTR} are \code{NA} for a unit without a white
+line.
 }
 \description{
-`white_lines()` summarises the white vertical lines of each recurrence
+\code{white_lines()} summarises the white vertical lines of each recurrence
 plot: the runs of non-recurrent cells in a column. The length of a white
 line is the time the system stays away from a state before it returns to
 it, so these are the recurrence times of the plot (Marwan et al. 2007;
@@ -32,13 +32,13 @@ Ngamga et al. 2012). For each unit it reports their number, mean,
 longest and the Shannon entropy (natural log) of their lengths.
 }
 \details{
-Implementations differ on one point, and `border` chooses between them. A
+Implementations differ on one point, and \code{border} chooses between them. A
 white line that touches the top or bottom edge of the plot is cut off by
-the end of the series, so its true length is unknown. `border = "drop"`
-(default) leaves such lines out, as `crqa` does; `border = "keep"` counts
-them at their visible length, as `PyRQA` and `pyunicorn` do. A Theiler
+the end of the series, so its true length is unknown. \code{border = "drop"}
+(default) leaves such lines out, as \code{crqa} does; \code{border = "keep"} counts
+them at their visible length, as \code{PyRQA} and \code{pyunicorn} do. A Theiler
 window set in the analysis makes the excluded cells white, as it does for
-the vertical lines of [rqa()].
+the vertical lines of \code{\link[=rqa]{rqa()}}.
 }
 \examples{
 sun <- rqa(sunspot.year, target_rr = 5, normalize = "zscore")
@@ -46,13 +46,13 @@ white_lines(sun)
 }
 \references{
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 
 Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan,
 N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
-statistics. *Physical Review E, 85*(2), 026217.
+statistics. \emph{Physical Review E, 85}(2), 026217.
 }
 \seealso{
-[rqa()], [recurrence_times()], [line_lengths()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=line_lengths]{line_lengths()}}
 }

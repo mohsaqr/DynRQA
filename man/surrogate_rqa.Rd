@@ -22,16 +22,16 @@ surrogate_rqa(
 \method{plot}{dynrqa_surrogate}(x, measure = "DET", unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{x}{For `surrogate_rqa()`: a `dynrqa` result. For the methods: a
-`dynrqa_surrogate` result.}
+\item{x}{For \code{surrogate_rqa()}: a \code{dynrqa} result. For the methods: a
+\code{dynrqa_surrogate} result.}
 
-\item{method}{`"shuffle"`, `"markov"`, `"shift"`, `"fourier"`, `"aaft"`
-or `"iaaft"` (see Details).}
+\item{method}{\code{"shuffle"}, \code{"markov"}, \code{"shift"}, \code{"fourier"}, \code{"aaft"}
+or \code{"iaaft"} (see Details).}
 
 \item{iter}{Maximum number of surrogates (default 199).}
 
-\item{alternative}{`"two.sided"` (default), `"greater"` (observed above the
-surrogates) or `"less"`.}
+\item{alternative}{\code{"two.sided"} (default), \code{"greater"} (observed above the
+surrogates) or \code{"less"}.}
 
 \item{seed}{Optional seed; the caller's random state is restored.}
 
@@ -39,72 +39,81 @@ surrogates) or `"less"`.}
 
 \item{...}{Ignored.}
 
-\item{object}{A `dynrqa_surrogate` result.}
+\item{object}{A \code{dynrqa_surrogate} result.}
 
-\item{measures}{For `summary()`: measures to keep (default: all).}
+\item{measures}{For \code{summary()}: measures to keep (default: all).}
 
-\item{measure}{For `plot()`: the measure to draw (default `"DET"`).}
+\item{measure}{For \code{plot()}: the measure to draw (default \code{"DET"}).}
 
-\item{unit}{For `plot()`: the unit (label or row number). Default: the
+\item{unit}{For \code{plot()}: the unit (label or row number). Default: the
 first.}
 }
 \value{
-An object of class `dynrqa_surrogate`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per unit and measure: the unit columns, `measure`, `observed`,
-    `surrogate_mean`, `surrogate_sd`, `z` (`(observed - mean) / sd`, `NA`
-    when the surrogates do not vary), `surrogates`, `p` and `p_adjusted`
-    (Benjamini-Hochberg over units, within each measure).
-  - `print()` returns `x` invisibly. `plot()` draws the null distribution
-    of one measure for one unit with the observed value marked, and
-    returns `NULL` invisibly.
+An object of class \code{dynrqa_surrogate}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per unit and measure: the unit columns, \code{measure}, \code{observed},
+\code{surrogate_mean}, \code{surrogate_sd}, \code{z} (\code{(observed - mean) / sd}, \code{NA}
+when the surrogates do not vary), \code{surrogates}, \code{p} and \code{p_adjusted}
+(Benjamini-Hochberg over units, within each measure).
+\item \code{print()} returns \code{x} invisibly. \code{plot()} draws the null distribution
+of one measure for one unit with the observed value marked, and
+returns \code{NULL} invisibly.
+}
 }
 \description{
-`surrogate_rqa()` asks, for every unit of a [rqa()], [cross_rqa()] or
-[md_rqa()] result, whether each measure differs from what sequences
+\code{surrogate_rqa()} asks, for every unit of a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or
+\code{\link[=md_rqa]{md_rqa()}} result, whether each measure differs from what sequences
 without the tested structure would give. Each surrogate keeps part of the
-data and destroys the rest; the measures of `iter` surrogates form the
+data and destroys the rest; the measures of \code{iter} surrogates form the
 null distribution (Theiler et al. 1992; Marwan et al. 2007, sec. 3.5).
 }
 \details{
-- `"shuffle"`: the order of the sequence (for cross results, of `y`) is
-  permuted. Keeps the state frequencies, destroys every sequential
-  dependency. For categorical auto-RQA, `RR` cannot change.
-- `"markov"`: categorical only. A uniformly random sequence with exactly
-  the same transition counts, first and last state (doublet-preserving
-  shuffle; Altschul & Erickson 1985, Kandel et al. 1996). Under a
-  first-order Markov chain all such sequences are equally likely, so the
-  test is exact, and a measure that differs from these surrogates
-  reflects structure beyond first-order dependence. A missing position
-  ends a run; runs are shuffled separately and NAs stay in place.
-- `"shift"`: cross results only. `y` is circularly shifted against `x`.
-  Keeps both sequences intact and breaks their alignment.
-- `"fourier"`: continuous data, one variable. The phases of the Fourier
-  transform are rotated by random angles (Theiler et al. 1992). Keeps the
-  power spectrum, and with it the linear autocorrelation, exactly; the
-  values themselves become Gaussian-like. Null hypothesis: a linear
-  Gaussian process.
-- `"aaft"`: amplitude-adjusted Fourier transform (Theiler et al. 1992).
-  Keeps the values exactly and the power spectrum approximately. Null
-  hypothesis: a linear Gaussian process seen through a monotonic
-  measurement function.
-- `"iaaft"`: iterated amplitude-adjusted Fourier transform (Schreiber &
-  Schmitz 1996). Alternates between restoring the power spectrum and
-  restoring the values until the spectrum stops improving, so it keeps
-  the values exactly and the spectrum more closely than `"aaft"`. A
-  warning (`dynrqa_no_converge`) reports surrogates that reached the
-  iteration limit first.
+\itemize{
+\item \code{"shuffle"}: the order of the sequence (for cross results, of \code{y}) is
+permuted. Keeps the state frequencies, destroys every sequential
+dependency. For categorical auto-RQA, \code{RR} cannot change.
+\item \code{"markov"}: categorical only. A uniformly random sequence with exactly
+the same transition counts, first and last state (doublet-preserving
+shuffle; Altschul & Erickson 1985, Kandel et al. 1996). Under a
+first-order Markov chain all such sequences are equally likely, so the
+test is exact, and a measure that differs from these surrogates
+reflects structure beyond first-order dependence. A missing position
+ends a run; runs are shuffled separately and NAs stay in place.
+\item \code{"shift"}: cross results only. \code{y} is circularly shifted against \code{x}.
+Keeps both sequences intact and breaks their alignment.
+\item \code{"fourier"}: continuous data, one variable. The phases of the Fourier
+transform are rotated by random angles (Theiler et al. 1992). Keeps the
+power spectrum, and with it the linear autocorrelation, exactly; the
+values themselves become Gaussian-like. Null hypothesis: a linear
+Gaussian process.
+\item \code{"aaft"}: amplitude-adjusted Fourier transform (Theiler et al. 1992).
+Keeps the values exactly and the power spectrum approximately. Null
+hypothesis: a linear Gaussian process seen through a monotonic
+measurement function.
+\item \code{"iaaft"}: iterated amplitude-adjusted Fourier transform (Schreiber &
+Schmitz 1996). Alternates between restoring the power spectrum and
+restoring the values until the spectrum stops improving, so it keeps
+the values exactly and the spectrum more closely than \code{"aaft"}. A
+warning (\code{dynrqa_no_converge}) reports surrogates that reached the
+iteration limit first.
+}
+
+Without embedding, the recurrence rate of a continuous series at a fixed
+radius depends only on its values, so \code{RR} cannot change under
+\code{"shuffle"}, \code{"aaft"} or \code{"iaaft"}, which keep the values exactly; read
+the line measures (\code{DET}, \code{LAM}) there.
 
 The three Fourier methods need a sequence without missing values. They
 treat the series as periodic, so a large mismatch between its two ends
 adds spurious high-frequency power (Schreiber & Schmitz 2000).
 
-When a sequence admits at most `iter` distinct shuffles or shifts, each is
-used once and the test is exact; otherwise `iter` distinct ones are drawn
+When a sequence admits at most \code{iter} distinct shuffles or shifts, each is
+used once and the test is exact; otherwise \code{iter} distinct ones are drawn
 (Phipson & Smyth 2010). Markov surrogates are always drawn at random.
 The p-value is (b + 1) / (m + 1) for b of m surrogates at least as
-extreme; surrogates for which a measure is undefined (`NA`) are left out
-of that measure's null, and `surrogates` reports the m used.
+extreme; surrogates for which a measure is undefined (\code{NA}) are left out
+of that measure's null, and \code{surrogates} reports the m used.
 }
 \examples{
 students <- subset(group_regulation_long, Group <= 2)
@@ -116,38 +125,38 @@ plot(null, measure = "DET", unit = "3")
 \references{
 Altschul, S. F., & Erickson, B. W. (1985). Significance of nucleotide
 sequence alignments: A method for random sequence permutation that
-preserves dinucleotide and codon usage. *Molecular Biology and Evolution,
-2*(6), 526-538.
+preserves dinucleotide and codon usage. \emph{Molecular Biology and Evolution,
+2}(6), 526-538.
 
 Jiang, M., Anderson, J., Gillespie, J., & Mayne, M. (2008). uShuffle: A
 useful tool for shuffling biological sequences while preserving the
-k-let counts. *BMC Bioinformatics, 9*, 192.
+k-let counts. \emph{BMC Bioinformatics, 9}, 192.
 
 Kandel, D., Matias, Y., Unger, R., & Winkler, P. (1996). Shuffling
-biological sequences. *Discrete Applied Mathematics, 71*(1-3), 171-185.
+biological sequences. \emph{Discrete Applied Mathematics, 71}(1-3), 171-185.
 
 Wilson, D. B. (1996). Generating random spanning trees more quickly than
-the cover time. In *Proceedings of the 28th Annual ACM Symposium on
-Theory of Computing* (pp. 296-303).
+the cover time. In \emph{Proceedings of the 28th Annual ACM Symposium on
+Theory of Computing} (pp. 296-303).
 
 Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D.
 (1992). Testing for nonlinearity in time series: The method of surrogate
-data. *Physica D, 58*(1-4), 77-94.
+data. \emph{Physica D, 58}(1-4), 77-94.
 
 Schreiber, T., & Schmitz, A. (1996). Improved surrogate data for
-nonlinearity tests. *Physical Review Letters, 77*(4), 635-638.
+nonlinearity tests. \emph{Physical Review Letters, 77}(4), 635-638.
 
-Schreiber, T., & Schmitz, A. (2000). Surrogate time series. *Physica D,
-142*(3-4), 346-382.
+Schreiber, T., & Schmitz, A. (2000). Surrogate time series. \emph{Physica D,
+142}(3-4), 346-382.
 
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 
 Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 zero: Calculating exact p-values when permutations are randomly drawn.
-*Statistical Applications in Genetics and Molecular Biology, 9*(1), 39.
+\emph{Statistical Applications in Genetics and Molecular Biology, 9}(1), 39.
 }
 \seealso{
-[rqa()], [compare_rqa()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=compare_rqa]{compare_rqa()}}
 }

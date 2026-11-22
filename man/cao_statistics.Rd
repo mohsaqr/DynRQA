@@ -7,20 +7,20 @@
 cao_statistics(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A `dynrqa_embedding` result.}
+\item{x}{A \code{dynrqa_embedding} result.}
 
-\item{unit}{`NULL` (all sequences), or unit labels or row numbers.}
+\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table`: the unit columns,
-  `dimension`, `E`, `E_star`, `E1` and `E2` (`E1` and `E2` are `NA` at
-  the largest dimension).
+A data frame of class \code{dynrqa_table}: the unit columns,
+\code{dimension}, \code{E}, \code{E_star}, \code{E1} and \code{E2} (\code{E1} and \code{E2} are \code{NA} at
+the largest dimension).
 }
 \description{
 Returns E, E*, E1 and E2 at every dimension behind an
-[estimate_embedding()] result.
+\code{\link[=estimate_embedding]{estimate_embedding()}} result.
 }
 \examples{
 cao_statistics(estimate_embedding(sunspot.year, delay = 3, dim_max = 6))

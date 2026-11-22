@@ -30,32 +30,32 @@ cross_rqa(
 )
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
+\item{data}{Sequence data: a long event log (with \code{action}), a wide
 data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
+\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
 
-\item{y}{A second sequence, when `data` is a single sequence. Two tables
+\item{y}{A second sequence, when \code{data} is a single sequence. Two tables
 with the same variables in columns and time in rows give
 multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
-when the whole vector of `data` at one time is close to the whole
-vector of `y` at another. Variables are matched by position, so the
+when the whole vector of \code{data} at one time is close to the whole
+vector of \code{y} at another. Variables are matched by position, so the
 columns of the two tables must be in the same order. A table with a
 single row is not a multidimensional series: it is one sequence written
-across its columns, as in wide data. In a long log, several `action`
+across its columns, as in wide data. In a long log, several \code{action}
 columns do the same for every pair of actors.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
@@ -69,55 +69,55 @@ Pairs are formed within teams.}
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
 
-\item{type}{`"auto"` (numeric input is continuous, anything else
-categorical), `"categorical"` or `"continuous"`. For the `plot()`
-method: the view, `"recurrence"` (the recurrence plot of one unit),
-`"lines"` (line-length distribution) or `"metrics"` (one measure across
+\item{type}{\code{"auto"} (numeric input is continuous, anything else
+categorical), \code{"categorical"} or \code{"continuous"}. For the \code{plot()}
+method: the view, \code{"recurrence"} (the recurrence plot of one unit),
+\code{"lines"} (line-length distribution) or \code{"metrics"} (one measure across
 units, by group when the data have one).}
 
 \item{radius}{Recurrence threshold for continuous data: two points recur
-when their distance is at most `radius`. Leave `NULL` for categorical
+when their distance is at most \code{radius}. Leave \code{NULL} for categorical
 data.}
 
-\item{target_rr}{Continuous data, instead of `radius`: a recurrence rate
+\item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate
 in percent. Each unit gets the smallest radius that reaches it (see
-[choose_radius()]); the radius used is reported in a `radius` column.}
+\code{\link[=choose_radius]{choose_radius()}}); the radius used is reported in a \code{radius} column.}
 
 \item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With `embed > 1`, a categorical point is the run of `embed`
-states spaced `delay` apart.}
+embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
+states spaced \code{delay} apart.}
 
-\item{normalize}{Continuous only: `"none"`, `"unit"` (rescale each
-variable to the unit interval) or `"zscore"`.}
+\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
+variable to the unit interval) or \code{"zscore"}.}
 
-\item{rescale}{Continuous only: divide distances by their `"mean"` or
-`"max"` before comparing with `radius` (default `"none"`).}
+\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
+\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
 
-\item{metric}{Distance for continuous data: `"euclidean"`, `"maximum"`
-or `"manhattan"`.}
+\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
+or \code{"manhattan"}.}
 
 \item{min_diag, min_vert}{Minimum number of points in a diagonal or a
 vertical line.}
 
-\item{theiler}{Theiler window. `0` (default) keeps every cell.}
+\item{theiler}{Theiler window. \code{0} (default) keeps every cell.}
 }
 \value{
-A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-  row per pair, with `team` (when given), `x` and `y` (the two sequences),
-  `n_x` and `n_y`.
+A \code{dynrqa} object; see \code{\link[=rqa]{rqa()}} for its methods. \code{summary()} has one
+row per pair, with \code{team} (when given), \code{x} and \code{y} (the two sequences),
+\code{n_x} and \code{n_y}.
 }
 \description{
-`cross_rqa()` compares two sequences with each other: position `j` of the
-first sequence (`x`) against position `i` of the second (`y`) for every
-pair of positions. The cross-recurrence plot has `y` in its rows and `x`
-in its columns, so the vertical measures (`LAM`, `TT`, `maxV`) describe
-runs of `y` that repeat one state of `x`. `RR` and `DET` do not depend on
+\code{cross_rqa()} compares two sequences with each other: position \code{j} of the
+first sequence (\code{x}) against position \code{i} of the second (\code{y}) for every
+pair of positions. The cross-recurrence plot has \code{y} in its rows and \code{x}
+in its columns, so the vertical measures (\code{LAM}, \code{TT}, \code{maxV}) describe
+runs of \code{y} that repeat one state of \code{x}. \code{RR} and \code{DET} do not depend on
 the order of the pair.
 }
 \details{
-Pass two sequences as `data` and `y`, or a long log with `actor`: every
-pair of sequences is analysed, within each `team` when `team` is given.
-Position `i` of each sequence is treated as the same step; sequences of
+Pass two sequences as \code{data} and \code{y}, or a long log with \code{actor}: every
+pair of sequences is analysed, within each \code{team} when \code{team} is given.
+Position \code{i} of each sequence is treated as the same step; sequences of
 unequal length give a rectangular plot and nothing is cut.
 }
 \examples{
@@ -138,14 +138,14 @@ cross_rqa(c("a", "b", "a", "c", "a", "b"),
 \references{
 Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting
 deterministic signals in exceptionally noisy environments using
-cross-recurrence quantification. *Physics Letters A, 246*(1-2), 122-128.
+cross-recurrence quantification. \emph{Physics Letters A, 246}(1-2), 122-128.
 
 Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 Unidimensional and multidimensional methods for recurrence
-quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+quantification analysis with crqa. \emph{The R Journal, 13}(1), 145-163.
 
 Wallot, S. (2019). Multidimensional cross-recurrence quantification
 analysis (MdCRQA): a method for quantifying correlation between
-multivariate time-series. *Multivariate Behavioral Research, 54*(2),
+multivariate time-series. \emph{Multivariate Behavioral Research, 54}(2),
 173-191.
 }

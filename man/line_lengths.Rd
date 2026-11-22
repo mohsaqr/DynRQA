@@ -7,25 +7,25 @@
 line_lengths(x, unit = NULL, type = c("all", "diagonal", "vertical"))
 }
 \arguments{
-\item{x}{A `dynrqa` result.}
+\item{x}{A \code{dynrqa} result.}
 
-\item{unit}{`NULL` (all units), or unit labels (from the `unit` column of
-`summary()`) or row numbers.}
+\item{unit}{\code{NULL} (all units), or unit labels (from the \code{unit} column of
+\code{summary()}) or row numbers.}
 
-\item{type}{`"all"`, `"diagonal"` or `"vertical"`.}
+\item{type}{\code{"all"}, \code{"diagonal"} or \code{"vertical"}.}
 }
 \value{
-A data frame of class `dynrqa_table`, one row per unit, line type
-  and length: `unit`, `type` (`"diagonal"` or `"vertical"`), `length`,
-  `count` (number of lines of that length) and `counted` (`TRUE` when the
-  length reaches `min_diag` or `min_vert`).
+A data frame of class \code{dynrqa_table}, one row per unit, line type
+and length: \code{unit}, \code{type} (\code{"diagonal"} or \code{"vertical"}), \code{length},
+\code{count} (number of lines of that length) and \code{counted} (\code{TRUE} when the
+length reaches \code{min_diag} or \code{min_vert}).
 }
 \description{
 Returns every diagonal and vertical line of the recurrence plots in a
-[rqa()], [cross_rqa()] or [md_rqa()] result, tabulated by length. Runs
+\code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result, tabulated by length. Runs
 shorter than the minimum line length are included and marked
-`counted = FALSE`, so the table shows the full distribution behind `DET`,
-`L`, `ENTR`, `LAM` and `TT`.
+\code{counted = FALSE}, so the table shows the full distribution behind \code{DET},
+\code{L}, \code{ENTR}, \code{LAM} and \code{TT}.
 }
 \examples{
 fit <- rqa(c("a", "b", "a", "b", "a", "c", "a", "b"))

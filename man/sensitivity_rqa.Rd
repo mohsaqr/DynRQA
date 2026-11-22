@@ -25,36 +25,38 @@ sensitivity_rqa(
 \method{plot}{dynrqa_sensitivity}(x, measure = "DET", ...)
 }
 \arguments{
-\item{x}{For `sensitivity_rqa()`: a `dynrqa` result. For the methods: a
-`dynrqa_sensitivity` result.}
+\item{x}{For \code{sensitivity_rqa()}: a \code{dynrqa} result. For the methods: a
+\code{dynrqa_sensitivity} result.}
 
 \item{radius, target_rr, embed, delay, min_diag, min_vert, theiler}{Values to
-try. `NULL` keeps the value used in `x`. Varying `radius` fixes the
-radius; varying `target_rr` (or a result fitted with `target_rr`)
+try. \code{NULL} keeps the value used in \code{x}. Varying \code{radius} fixes the
+radius; varying \code{target_rr} (or a result fitted with \code{target_rr})
 chooses each unit's radius for that recurrence rate.}
 
 \item{digits}{Decimals shown (default 2).}
 
 \item{...}{Ignored.}
 
-\item{object}{A `dynrqa_sensitivity` result.}
+\item{object}{A \code{dynrqa_sensitivity} result.}
 
-\item{measure}{For `plot()`: the measure to draw (default `"DET"`).}
+\item{measure}{For \code{plot()}: the measure to draw (default \code{"DET"}).}
 }
 \value{
-An object of class `dynrqa_sensitivity`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per setting and unit: `setting` (its number), the varied settings,
-    the unit columns and the ten measures.
-  - `print()` returns `x` invisibly. `plot()` draws the mean of a measure
-    against the first varied setting (one labelled line per value of a
-    second varied setting, or per group) and returns `NULL` invisibly.
+An object of class \code{dynrqa_sensitivity}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per setting and unit: \code{setting} (its number), the varied settings,
+the unit columns and the ten measures.
+\item \code{print()} returns \code{x} invisibly. \code{plot()} draws the mean of a measure
+against the first varied setting (one labelled line per value of a
+second varied setting, or per group) and returns \code{NULL} invisibly.
+}
 }
 \description{
-`sensitivity_rqa()` reruns a [rqa()], [cross_rqa()] or [md_rqa()] result
+\code{sensitivity_rqa()} reruns a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result
 over a grid of alternative settings: every combination of the values
-given for `radius` or `target_rr`, `embed`, `delay`, `min_diag`,
-`min_vert` and `theiler`, with the other settings as in `x`. It shows
+given for \code{radius} or \code{target_rr}, \code{embed}, \code{delay}, \code{min_diag},
+\code{min_vert} and \code{theiler}, with the other settings as in \code{x}. It shows
 whether a result depends on an arbitrary choice (Marwan et al. 2007;
 Wallot 2017).
 }
@@ -69,13 +71,13 @@ plot(grid, measure = "DET")
 }
 \references{
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 
 Wallot, S. (2017). Recurrence quantification analysis of processes and
-products of discourse: A tutorial in R. *Discourse Processes, 54*(5-6),
+products of discourse: A tutorial in R. \emph{Discourse Processes, 54}(5-6),
 382-405.
 }
 \seealso{
-[rqa()], [window_rqa()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=window_rqa]{window_rqa()}}
 }

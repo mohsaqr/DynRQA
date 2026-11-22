@@ -29,85 +29,86 @@ md_rqa(
 )
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+\item{data}{Variables observed at the same time points: a matrix or data
+frame with variables in columns and time in rows, or a long log read
+with several \code{action} columns or with \code{team}.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{With several `action` columns: as in [rqa()], each sequence
-is split into one piece per group value. With `team`: one column that
+\item{group}{With several \code{action} columns: as in \code{\link[=rqa]{rqa()}}, each sequence
+is split into one piece per group value. With \code{team}: one column that
 is constant within a sequence; teams are not split.}
 
 \item{team}{Column name of a team identifier (constant within an actor).
-Pairs are formed within teams.}
+The members of a team are its variables.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
 
-\item{type}{`"auto"` (numeric input is continuous, anything else
-categorical), `"categorical"` or `"continuous"`. For the `plot()`
-method: the view, `"recurrence"` (the recurrence plot of one unit),
-`"lines"` (line-length distribution) or `"metrics"` (one measure across
+\item{type}{\code{"auto"} (numeric input is continuous, anything else
+categorical), \code{"categorical"} or \code{"continuous"}. For the \code{plot()}
+method: the view, \code{"recurrence"} (the recurrence plot of one unit),
+\code{"lines"} (line-length distribution) or \code{"metrics"} (one measure across
 units, by group when the data have one).}
 
 \item{radius}{Recurrence threshold for continuous data: two points recur
-when their distance is at most `radius`. Leave `NULL` for categorical
+when their distance is at most \code{radius}. Leave \code{NULL} for categorical
 data.}
 
-\item{target_rr}{Continuous data, instead of `radius`: a recurrence rate
+\item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate
 in percent. Each unit gets the smallest radius that reaches it (see
-[choose_radius()]); the radius used is reported in a `radius` column.}
+\code{\link[=choose_radius]{choose_radius()}}); the radius used is reported in a \code{radius} column.}
 
 \item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With `embed > 1`, a categorical point is the run of `embed`
-states spaced `delay` apart.}
+embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
+states spaced \code{delay} apart.}
 
-\item{normalize}{Continuous only: `"none"`, `"unit"` (rescale each
-variable to the unit interval) or `"zscore"`.}
+\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
+variable to the unit interval) or \code{"zscore"}.}
 
-\item{rescale}{Continuous only: divide distances by their `"mean"` or
-`"max"` before comparing with `radius` (default `"none"`).}
+\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
+\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
 
-\item{metric}{Distance for continuous data: `"euclidean"`, `"maximum"`
-or `"manhattan"`.}
+\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
+or \code{"manhattan"}.}
 
 \item{min_diag, min_vert}{Minimum number of points in a diagonal or a
 vertical line.}
 
-\item{theiler}{Theiler window. `0` (default) keeps every cell.}
+\item{theiler}{Theiler window. \code{0} (default) keeps every cell.}
 }
 \value{
-A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-  row per unit (team or sequence) with `members` (the variables) and `n`.
+A \code{dynrqa} object; see \code{\link[=rqa]{rqa()}} for its methods. \code{summary()} has one
+row per unit (team or sequence) with \code{members} (the variables) and \code{n}.
 }
 \description{
-`md_rqa()` treats several variables observed at the same time points as
+\code{md_rqa()} treats several variables observed at the same time points as
 one multidimensional sequence. A time point recurs when the whole vector
 recurs: for categorical data, when every variable repeats its state; for
 continuous data, when the distance between the two vectors is at most
-`radius` (Wallot, Roepstorff & Mønster 2016).
+\code{radius} (Wallot, Roepstorff & Mønster 2016).
 }
 \details{
 The variables come from one of three sources:
-- `team`: the members of each team are the variables, aligned by
-  position. Members must have sequences of equal length; nothing is cut.
-- `action` with two or more columns: the variables of each sequence.
-- a matrix or data frame without `action`: one multivariate sequence with
-  variables in columns and time in rows.
+\itemize{
+\item \code{team}: the members of each team are the variables, aligned by
+position. Members must have sequences of equal length; nothing is cut.
+\item \code{action} with two or more columns: the variables of each sequence.
+\item a matrix or data frame without \code{action}: one multivariate sequence with
+variables in columns and time in rows.
+}
 }
 \examples{
 # Four European stock indices as one 4-dimensional series
@@ -118,10 +119,10 @@ plot(stocks)
 \references{
 Wallot, S., Roepstorff, A., & Mønster, D. (2016). Multidimensional
 recurrence quantification analysis (MdRQA) for the analysis of
-multidimensional time-series. *Frontiers in Psychology, 7*, 1835.
+multidimensional time-series. \emph{Frontiers in Psychology, 7}, 1835.
 
 Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
 cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
 profiles (DCRP), and multidimensional recurrence quantification analysis
-(MdRQA) - a tutorial in R. *Frontiers in Psychology, 9*, 2232.
+(MdRQA) - a tutorial in R. \emph{Frontiers in Psychology, 9}, 2232.
 }

@@ -30,94 +30,87 @@ joint_rqa(
 )
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+\item{data}{Variables observed at the same time points: a matrix or data
+frame with variables in columns and time in rows, or a long log read
+with several \code{action} columns or with \code{team}.}
 
-\item{y}{A second sequence, when `data` is a single sequence. Two tables
-with the same variables in columns and time in rows give
-multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
-when the whole vector of `data` at one time is close to the whole
-vector of `y` at another. Variables are matched by position, so the
-columns of the two tables must be in the same order. A table with a
-single row is not a multidimensional series: it is one sequence written
-across its columns, as in wide data. In a long log, several `action`
-columns do the same for every pair of actors.}
+\item{y}{A second sequence of the same length as \code{data}. The two
+sequences become the two variables of the joint plot. Give \code{data} and
+\code{y} directly, without \code{action}, \code{value} or \code{team}.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{With several `action` columns: as in [rqa()], each sequence
-is split into one piece per group value. With `team`: one column that
+\item{group}{With several \code{action} columns: as in \code{\link[=rqa]{rqa()}}, each sequence
+is split into one piece per group value. With \code{team}: one column that
 is constant within a sequence; teams are not split.}
 
 \item{team}{Column name of a team identifier (constant within an actor).
-Pairs are formed within teams.}
+The members of a team are its variables.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
 
-\item{type}{`"auto"` (numeric input is continuous, anything else
-categorical), `"categorical"` or `"continuous"`. For the `plot()`
-method: the view, `"recurrence"` (the recurrence plot of one unit),
-`"lines"` (line-length distribution) or `"metrics"` (one measure across
+\item{type}{\code{"auto"} (numeric input is continuous, anything else
+categorical), \code{"categorical"} or \code{"continuous"}. For the \code{plot()}
+method: the view, \code{"recurrence"} (the recurrence plot of one unit),
+\code{"lines"} (line-length distribution) or \code{"metrics"} (one measure across
 units, by group when the data have one).}
 
 \item{radius}{Continuous data: one radius, or one per variable (recycled).}
 
-\item{target_rr}{Continuous data, instead of `radius`: a recurrence rate
+\item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate
 in percent that each variable's own plot reaches (Romano et al. 2004
 fix the recurrence rate of each subsystem).}
 
 \item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With `embed > 1`, a categorical point is the run of `embed`
-states spaced `delay` apart.}
+embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
+states spaced \code{delay} apart.}
 
-\item{normalize}{Continuous only: `"none"`, `"unit"` (rescale each
-variable to the unit interval) or `"zscore"`.}
+\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
+variable to the unit interval) or \code{"zscore"}.}
 
-\item{rescale}{Continuous only: divide distances by their `"mean"` or
-`"max"` before comparing with `radius` (default `"none"`).}
+\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
+\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
 
-\item{metric}{Distance for continuous data: `"euclidean"`, `"maximum"`
-or `"manhattan"`.}
+\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
+or \code{"manhattan"}.}
 
 \item{min_diag, min_vert}{Minimum number of points in a diagonal or a
 vertical line.}
 
-\item{theiler}{Theiler window. `0` (default) keeps every cell.}
+\item{theiler}{Theiler window. \code{0} (default) keeps every cell.}
 }
 \value{
-A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-  row per unit with `members`, `n` and, for continuous data, `radii` (the
-  radius of each variable).
+A \code{dynrqa} object; see \code{\link[=rqa]{rqa()}} for its methods. \code{summary()} has one
+row per unit with \code{members}, \code{n} and, for continuous data, \code{radii} (the
+radius of each variable).
 }
 \description{
-`joint_rqa()` analyses several variables observed at the same time points
+\code{joint_rqa()} analyses several variables observed at the same time points
 through their joint recurrence plot (Romano et al. 2004): two times recur
 jointly when every variable recurs there in its own recurrence plot.
-Unlike [md_rqa()], which thresholds one distance across all variables,
+Unlike \code{\link[=md_rqa]{md_rqa()}}, which thresholds one distance across all variables,
 each variable keeps its own radius (or its own target recurrence rate), so
 variables on different scales enter on equal terms.
 }
 \details{
-The variables come from the same sources as in [md_rqa()]: two sequences
-(`data` and `y`), team members (`team`), two or more `action` columns, or
+The variables come from the same sources as in \code{\link[=md_rqa]{md_rqa()}}: two sequences
+(\code{data} and \code{y}), team members (\code{team}), two or more \code{action} columns, or
 a matrix with variables in columns. All variables must have the same
 length; nothing is cut. For categorical data a joint recurrence is a
-repeat of the whole state vector, the same as [md_rqa()].
+repeat of the whole state vector, the same as \code{\link[=md_rqa]{md_rqa()}}.
 }
 \examples{
 # DAX and FTSE: each index recurs within its own 5\% of distances
@@ -127,12 +120,12 @@ plot(markets)
 }
 \references{
 Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). Multivariate
-recurrence plots. *Physics Letters A, 330*(3-4), 214-223.
+recurrence plots. \emph{Physics Letters A, 330}(3-4), 214-223.
 
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 }
 \seealso{
-[md_rqa()], [cross_rqa()]
+\code{\link[=md_rqa]{md_rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}
 }

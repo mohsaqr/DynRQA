@@ -7,18 +7,18 @@
 \format{
 A data frame with 27,533 rows and 6 columns:
 \describe{
-  \item{Actor}{Student identifier (integer, 1-2000).}
-  \item{Achiever}{Achievement level of the student (`"High"` or `"Low"`).}
-  \item{Group}{Team identifier (1-200); constant within a student.}
-  \item{Course}{Course identifier (`"A"`, `"B"` or `"C"`).}
-  \item{Time}{Time stamp of the action (POSIXct).}
-  \item{Action}{Regulation action: `adapt`, `cohesion`, `consensus`,
-    `coregulate`, `discuss`, `emotion`, `monitor`, `plan` or `synthesis`.}
+\item{Actor}{Student identifier (integer, 1-2000).}
+\item{Achiever}{Achievement level of the student (\code{"High"} or \code{"Low"}).}
+\item{Group}{Team identifier (1-200); constant within a student.}
+\item{Course}{Course identifier (\code{"A"}, \code{"B"} or \code{"C"}).}
+\item{Time}{Time stamp of the action (POSIXct).}
+\item{Action}{Regulation action: \code{adapt}, \code{cohesion}, \code{consensus},
+\code{coregulate}, \code{discuss}, \code{emotion}, \code{monitor}, \code{plan} or \code{synthesis}.}
 }
 }
 \source{
 Copied unchanged from the Nestimate package (MIT licence);
-  see `data-raw/group_regulation_long.R`.
+see \code{data-raw/group_regulation_long.R}.
 }
 \usage{
 group_regulation_long

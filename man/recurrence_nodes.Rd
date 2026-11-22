@@ -7,21 +7,21 @@
 recurrence_nodes(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A `dynrqa_network` result.}
+\item{x}{A \code{dynrqa_network} result.}
 
-\item{unit}{`NULL` (all units), or unit labels or row numbers.}
+\item{unit}{\code{NULL} (all units), or unit labels or row numbers.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table`: the unit columns, `node`
-  (the time point), `degree`, `local_clustering` (`NA` for nodes with
-  fewer than two neighbours), `betweenness` and `closeness` (`NA` for a
-  node without a link).
+A data frame of class \code{dynrqa_table}: the unit columns, \code{node}
+(the time point), \code{degree}, \code{local_clustering} (\code{NA} for nodes with
+fewer than two neighbours), \code{betweenness} and \code{closeness} (\code{NA} for a
+node without a link).
 }
 \description{
 Returns the degree, local clustering coefficient, betweenness and
-closeness of every time point (node) behind a [recurrence_network()]
+closeness of every time point (node) behind a \code{\link[=recurrence_network]{recurrence_network()}}
 result. Along time, they show where the dynamics change (Marwan et al.
 2009; Donner et al. 2010).
 }
@@ -29,10 +29,10 @@ result. Along time, they show where the dynamics change (Marwan et al.
 Betweenness is the number of shortest paths between other nodes that
 pass through the node, a path that can go several ways being split
 equally and each pair of end points counted once (Freeman 1977; the
-unnormalised value of `igraph::betweenness()`). Closeness is the number
+unnormalised value of \code{igraph::betweenness()}). Closeness is the number
 of nodes the node can reach divided by the sum of its distances to them,
 so it is computed within the node's component, as
-`igraph::closeness(normalized = TRUE)` does.
+\code{igraph::closeness(normalized = TRUE)} does.
 }
 \examples{
 sun <- rqa(sunspot.year,

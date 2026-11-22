@@ -31,33 +31,33 @@ estimate_embedding(
 \method{plot}{dynrqa_embedding}(x, unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
+\item{data}{Sequence data: a long event log (with \code{action}), a wide
 data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
+\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
 \item{group}{Column name(s) to analyse by: each actor and session is
 split into one sequence per group value, and the value is carried into
-the results. See [rqa()].}
+the results. See \code{\link[=rqa]{rqa()}}.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
 
-\item{delay}{Embedding delay (e.g. from [estimate_delay()]; default 1).}
+\item{delay}{Embedding delay (e.g. from \code{\link[=estimate_delay]{estimate_delay()}}; default 1).}
 
 \item{dim_max}{Largest dimension evaluated (default 10).}
 
@@ -66,30 +66,32 @@ the results. See [rqa()].}
 \item{max_change}{Largest relative change of E1 that counts as stable
 (default 0.1).}
 
-\item{metric}{`"maximum"` (default, Cao 1997) or `"euclidean"`.}
+\item{metric}{\code{"maximum"} (default, Cao 1997) or \code{"euclidean"}.}
 
-\item{x, object}{A `dynrqa_embedding` result.}
+\item{x, object}{A \code{dynrqa_embedding} result.}
 
 \item{digits}{Decimals shown (default 2).}
 
 \item{...}{Ignored.}
 
-\item{unit}{For `plot()`: the sequence to draw (label or row number).
+\item{unit}{For \code{plot()}: the sequence to draw (label or row number).
 Default: the first.}
 }
 \value{
-An object of class `dynrqa_embedding`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per sequence: the unit columns, `dimension` (`NA` with a
-    `dynrqa_no_dimension` warning when E1 does not saturate below
-    `dim_max`) and `E1` there.
-  - [cao_statistics()] returns E, E*, E1 and E2 at every dimension.
-  - `print()` returns `x` invisibly; `plot()` draws E1 and E2 of one
-    sequence against d, with the chosen dimension marked, and returns
-    `NULL` invisibly.
+An object of class \code{dynrqa_embedding}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per sequence: the unit columns, \code{dimension} (\code{NA} with a
+\code{dynrqa_no_dimension} warning when E1 does not saturate below
+\code{dim_max}) and \code{E1} there.
+\item \code{\link[=cao_statistics]{cao_statistics()}} returns E, E*, E1 and E2 at every dimension.
+\item \code{print()} returns \code{x} invisibly; \code{plot()} draws E1 and E2 of one
+sequence against d, with the chosen dimension marked, and returns
+\code{NULL} invisibly.
+}
 }
 \description{
-`estimate_embedding()` applies Cao's (1997) method to every continuous
+\code{estimate_embedding()} applies Cao's (1997) method to every continuous
 sequence. For each dimension d, E(d) is the mean ratio of the distance
 between a point and its nearest neighbour in d + 1 dimensions to their
 distance in d dimensions; E1(d) = E(d + 1) / E(d). E1 stops changing once
@@ -98,16 +100,16 @@ the next values of nearest neighbours; E2(d) = E*(d + 1) / E*(d) stays
 near 1 at every d for random data.
 }
 \details{
-The chosen dimension is the first d with E1(d) >= `threshold` whose E1
-changes by less than `max_change` (relative) at d + 1, the rule of
-`nonlinearTseries::estimateEmbeddingDim()`. Each sequence is z-scored
+The chosen dimension is the first d with E1(d) >= \code{threshold} whose E1
+changes by less than \code{max_change} (relative) at d + 1, the rule of
+\code{nonlinearTseries::estimateEmbeddingDim()}. Each sequence is z-scored
 first, as there. Distances use the maximum norm, as in Cao (1997), for
 both the neighbour search and the separation in d + 1 dimensions
-(`metric = "euclidean"` uses Euclidean distance for both).
+(\code{metric = "euclidean"} uses Euclidean distance for both).
 nonlinearTseries (0.3.1) searches neighbours by Euclidean distance but
 measures the separation with the maximum norm, so its E agrees with
 this function only at d = 1. E and E* equal NeuroKit2's
-`complexity_dimension(method = "afn")` statistics with no Theiler
+\code{complexity_dimension(method = "afn")} statistics with no Theiler
 window. When two neighbours are equally near (frequent under the maximum
 norm, because delay vectors share coordinates), the earlier point is
 used; other implementations may pick the other one.
@@ -119,13 +121,13 @@ plot(dims)
 }
 \references{
 Cao, L. (1997). Practical method for determining the minimum embedding
-dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
+dimension of a scalar time series. \emph{Physica D, 110}(1-2), 43-50.
 
 Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining
 embedding dimension for phase-space reconstruction using a geometrical
-construction. *Physical Review A, 45*(6), 3403-3411.
+construction. \emph{Physical Review A, 45}(6), 3403-3411.
 }
 \seealso{
-[cao_statistics()], [false_neighbors()], [estimate_delay()],
-  [rqa()]
+\code{\link[=cao_statistics]{cao_statistics()}}, \code{\link[=false_neighbors]{false_neighbors()}}, \code{\link[=estimate_delay]{estimate_delay()}},
+\code{\link[=rqa]{rqa()}}
 }

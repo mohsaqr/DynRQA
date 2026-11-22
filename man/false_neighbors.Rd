@@ -22,33 +22,33 @@ false_neighbors(
 )
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
+\item{data}{Sequence data: a long event log (with \code{action}), a wide
 data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
+\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
 \item{group}{Column name(s) to analyse by: each actor and session is
 split into one sequence per group value, and the value is carried into
-the results. See [rqa()].}
+the results. See \code{\link[=rqa]{rqa()}}.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
 
-\item{delay}{Embedding delay (e.g. from [estimate_delay()]; default 1).}
+\item{delay}{Embedding delay (e.g. from \code{\link[=estimate_delay]{estimate_delay()}}; default 1).}
 
 \item{dim_max}{Largest dimension evaluated (default 10).}
 
@@ -59,35 +59,37 @@ the results. See [rqa()].}
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table` with one row per sequence
-  and dimension: the unit columns, `dimension`, `neighbors` (points
-  tested), and the percentages of false neighbours by the first test
-  (`distance`), by the second (`size`) and by either (`fnn`).
+A data frame of class \code{dynrqa_table} with one row per sequence
+and dimension: the unit columns, \code{dimension}, \code{neighbors} (points
+tested), and the percentages of false neighbours by the first test
+(\code{distance}), by the second (\code{size}) and by either (\code{fnn}).
 }
 \description{
-`false_neighbors()` applies the false nearest neighbours test of Kennel,
+\code{false_neighbors()} applies the false nearest neighbours test of Kennel,
 Brown and Abarbanel (1992) to every continuous sequence. In an embedding
 that is too small, points lie close together only because the attractor
 is projected onto too few dimensions. For each point the test takes its
-nearest neighbour in `d` dimensions (Euclidean distance) and adds the
+nearest neighbour in \code{d} dimensions (Euclidean distance) and adds the
 next delay coordinate. The neighbour is false when either
-- the added coordinate separates the two by more than `rtol` times their
-  distance in `d` dimensions (their eq. 4), or
-- their distance in `d + 1` dimensions exceeds `atol` times the standard
-  deviation of the series (their eq. 5).
+\itemize{
+\item the added coordinate separates the two by more than \code{rtol} times their
+distance in \code{d} dimensions (their eq. 4), or
+\item their distance in \code{d + 1} dimensions exceeds \code{atol} times the standard
+deviation of the series (their eq. 5).
+}
 }
 \details{
-The percentage of false neighbours falls as `d` grows; the embedding
+The percentage of false neighbours falls as \code{d} grows; the embedding
 dimension is read off where it reaches (nearly) zero. No dimension is
-chosen here: [estimate_embedding()] chooses one by Cao's method, which
+chosen here: \code{\link[=estimate_embedding]{estimate_embedding()}} chooses one by Cao's method, which
 was proposed to avoid the tolerance settings of this test.
 
 A point's own position is never its neighbour, and neither is a point at
 distance zero, for which the first ratio is undefined; a point with no
 other neighbour is not tested, and a dimension in which no point can be
-tested has `NA` percentages. The standard deviation divides by n, as in
-the implementations this function agrees with (`nolitsa` and
-`DelayEmbeddings.jl`, with no Theiler window). Both tests are unchanged
+tested has \code{NA} percentages. The standard deviation divides by n, as in
+the implementations this function agrees with (\code{nolitsa} and
+\code{DelayEmbeddings.jl}, with no Theiler window). Both tests are unchanged
 by rescaling the series, and the series is standardised before the
 distances are computed.
 }
@@ -97,8 +99,8 @@ false_neighbors(sunspot.year, delay = 3, dim_max = 6)
 \references{
 Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining
 embedding dimension for phase-space reconstruction using a geometrical
-construction. *Physical Review A, 45*(6), 3403-3411.
+construction. \emph{Physical Review A, 45}(6), 3403-3411.
 }
 \seealso{
-[estimate_embedding()], [estimate_delay()], [rqa()]
+\code{\link[=estimate_embedding]{estimate_embedding()}}, \code{\link[=estimate_delay]{estimate_delay()}}, \code{\link[=rqa]{rqa()}}
 }

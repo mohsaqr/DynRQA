@@ -16,47 +16,49 @@ window_rqa(x, window = 50L, step = NULL)
 \method{plot}{dynrqa_window}(x, measure = "DET", unit = NULL, ...)
 }
 \arguments{
-\item{x}{For `window_rqa()`: a `dynrqa` result. For the methods: a
-`dynrqa_window` result.}
+\item{x}{For \code{window_rqa()}: a \code{dynrqa} result. For the methods: a
+\code{dynrqa_window} result.}
 
 \item{window}{Window length in positions (default 50).}
 
-\item{step}{Distance between window starts (default `window %/% 5`, at
+\item{step}{Distance between window starts (default \code{window \%/\% 5}, at
 least 1).}
 
 \item{digits}{Decimals shown (default 2).}
 
 \item{...}{Ignored.}
 
-\item{object}{A `dynrqa_window` result.}
+\item{object}{A \code{dynrqa_window} result.}
 
-\item{measure}{For `plot()`: the measure to draw (default `"DET"`).}
+\item{measure}{For \code{plot()}: the measure to draw (default \code{"DET"}).}
 
-\item{unit}{For `plot()`: units to draw (labels from the `unit` column of
-`summary()`, or row numbers of the original result). Default: all.}
+\item{unit}{For \code{plot()}: units to draw (labels from the \code{unit} column of
+\code{summary()}, or row numbers of the original result). Default: all.}
 }
 \value{
-An object of class `dynrqa_window`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per unit and window: the unit columns, `window` (its number), `start`,
-    `end`, and `RR`, `DET`, `NRLINE`, `maxL`, `L`, `ENTR`, `rENTR`, `LAM`,
-    `TT`, `maxV`, `RATIO`, `DIV`, `VENTR`.
-  - `print()` returns `x` invisibly. `plot()` draws the measure against
-    the window centre (one labelled line per unit; with more than eight
-    units, grey lines and their mean) and returns `NULL` invisibly.
+An object of class \code{dynrqa_window}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per unit and window: the unit columns, \code{window} (its number), \code{start},
+\code{end}, and \code{RR}, \code{DET}, \code{NRLINE}, \code{maxL}, \code{L}, \code{ENTR}, \code{rENTR}, \code{LAM},
+\code{TT}, \code{maxV}, \code{RATIO}, \code{DIV}, \code{VENTR}.
+\item \code{print()} returns \code{x} invisibly. \code{plot()} draws the measure against
+the window centre (one labelled line per unit; with more than eight
+units, grey lines and their mean) and returns \code{NULL} invisibly.
+}
 }
 \description{
-`window_rqa()` recomputes the RQA measures of a [rqa()], [cross_rqa()] or
-[md_rqa()] result inside windows of `window` consecutive positions, moved
-forward by `step` positions, with the same settings. The result tracks how
+\code{window_rqa()} recomputes the RQA measures of a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or
+\code{\link[=md_rqa]{md_rqa()}} result inside windows of \code{window} consecutive positions, moved
+forward by \code{step} positions, with the same settings. The result tracks how
 recurrence, determinism or laminarity change over the course of each
 sequence (Webber & Zbilut 2005). For cross and multidimensional results
 the window covers the same positions of both sequences.
 }
 \details{
-Positions are those of the analysed (embedded) series: with `embed = 1`
-they are the original positions. A unit shorter than `window` has no
-window; it is reported in a `dynrqa_window_too_long` warning.
+Positions are those of the analysed (embedded) series: with \code{embed = 1}
+they are the original positions. A unit shorter than \code{window} has no
+window; it is reported in a \code{dynrqa_window_too_long} warning.
 }
 \examples{
 sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
@@ -67,9 +69,9 @@ plot(trend, measure = "DET")
 \references{
 Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis
 of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
-*Tutorials in contemporary nonlinear methods for the behavioral sciences*
+\emph{Tutorials in contemporary nonlinear methods for the behavioral sciences}
 (pp. 26-94). National Science Foundation.
 }
 \seealso{
-[rqa()], [sensitivity_rqa()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=sensitivity_rqa]{sensitivity_rqa()}}
 }

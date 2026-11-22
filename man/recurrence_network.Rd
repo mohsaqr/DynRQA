@@ -21,36 +21,38 @@ recurrence_network(x)
 )
 }
 \arguments{
-\item{x}{For `recurrence_network()`: a continuous `dynrqa` result from
-[rqa()], [md_rqa()] or [joint_rqa()]. For the methods: a
-`dynrqa_network` result.}
+\item{x}{For \code{recurrence_network()}: a continuous \code{dynrqa} result from
+\code{\link[=rqa]{rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}}. For the methods: a
+\code{dynrqa_network} result.}
 
 \item{digits}{Decimals shown (default 2).}
 
 \item{...}{Ignored.}
 
-\item{object}{A `dynrqa_network` result.}
+\item{object}{A \code{dynrqa_network} result.}
 
-\item{unit}{For `plot()`: the unit to draw (label or row number).
+\item{unit}{For \code{plot()}: the unit to draw (label or row number).
 Default: the first.}
 
-\item{measure}{For `plot()`: `"local_clustering"` (default),
-`"degree"`, `"betweenness"` or `"closeness"`, drawn along time.}
+\item{measure}{For \code{plot()}: \code{"local_clustering"} (default),
+\code{"degree"}, \code{"betweenness"} or \code{"closeness"}, drawn along time.}
 }
 \value{
-An object of class `dynrqa_network`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per unit: the unit columns, `nodes`, `links`, `density`,
-    `transitivity`, `clustering`, `path_length`, `assortativity` and
-    `components`.
-  - [recurrence_nodes()] returns the degree, local clustering,
-    betweenness and closeness of every time point.
-  - `print()` returns `x` invisibly; `plot()` draws one node measure of
-    one unit along time and returns `NULL` invisibly.
+An object of class \code{dynrqa_network}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per unit: the unit columns, \code{nodes}, \code{links}, \code{density},
+\code{transitivity}, \code{clustering}, \code{path_length}, \code{assortativity} and
+\code{components}.
+\item \code{\link[=recurrence_nodes]{recurrence_nodes()}} returns the degree, local clustering,
+betweenness and closeness of every time point.
+\item \code{print()} returns \code{x} invisibly; \code{plot()} draws one node measure of
+one unit along time and returns \code{NULL} invisibly.
+}
 }
 \description{
-`recurrence_network()` reads the recurrence plot of each unit of a
-continuous [rqa()], [md_rqa()] or [joint_rqa()] result as an undirected
+\code{recurrence_network()} reads the recurrence plot of each unit of a
+continuous \code{\link[=rqa]{rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}} result as an undirected
 network: time points are nodes, and two time points are linked when they
 recur (Marwan et al. 2009; Donner et al. 2010). Following that
 definition, a point is not linked to itself: the adjacency matrix is the
@@ -62,15 +64,17 @@ its links.
 \details{
 The network measures describe the geometry of the reconstructed state
 space:
-- `density`: the share of possible links present (the recurrence rate
-  without the line of identity);
-- `transitivity`: three times the number of triangles over the number of
-  connected triples;
-- `clustering`: the mean local clustering coefficient, nodes with fewer
-  than two neighbours counting as 0 (Watts & Strogatz 1998);
-- `path_length`: the mean shortest-path length over connected pairs;
-- `assortativity`: the degree correlation across links (Newman 2002);
-- `components`: the number of connected components.
+\itemize{
+\item \code{density}: the share of possible links present (the recurrence rate
+without the line of identity);
+\item \code{transitivity}: three times the number of triangles over the number of
+connected triples;
+\item \code{clustering}: the mean local clustering coefficient, nodes with fewer
+than two neighbours counting as 0 (Watts & Strogatz 1998);
+\item \code{path_length}: the mean shortest-path length over connected pairs;
+\item \code{assortativity}: the degree correlation across links (Newman 2002);
+\item \code{components}: the number of connected components.
+}
 
 Categorical recurrence networks are not offered: exact matching links
 every pair of equal states, so the network is a set of disjoint cliques,
@@ -88,24 +92,24 @@ plot(net)
 \references{
 Marwan, N., Donges, J. F., Zou, Y., Donner, R. V., & Kurths, J. (2009).
 Complex network approach for recurrence analysis of time series.
-*Physics Letters A, 373*(46), 4246-4254.
+\emph{Physics Letters A, 373}(46), 4246-4254.
 
 Donner, R. V., Zou, Y., Donges, J. F., Marwan, N., & Kurths, J. (2010).
 Recurrence networks: A novel paradigm for nonlinear time series
-analysis. *New Journal of Physics, 12*(3), 033025.
+analysis. \emph{New Journal of Physics, 12}(3), 033025.
 
 Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of
-"small-world" networks. *Nature, 393*(6684), 440-442.
+"small-world" networks. \emph{Nature, 393}(6684), 440-442.
 
-Newman, M. E. J. (2002). Assortative mixing in networks. *Physical Review
-Letters, 89*(20), 208701.
+Newman, M. E. J. (2002). Assortative mixing in networks. \emph{Physical Review
+Letters, 89}(20), 208701.
 
 Freeman, L. C. (1977). A set of measures of centrality based on
-betweenness. *Sociometry, 40*(1), 35-41.
+betweenness. \emph{Sociometry, 40}(1), 35-41.
 
 Brandes, U. (2001). A faster algorithm for betweenness centrality.
-*Journal of Mathematical Sociology, 25*(2), 163-177.
+\emph{Journal of Mathematical Sociology, 25}(2), 163-177.
 }
 \seealso{
-[recurrence_nodes()], [rqa()], [choose_radius()]
+\code{\link[=recurrence_nodes]{recurrence_nodes()}}, \code{\link[=rqa]{rqa()}}, \code{\link[=choose_radius]{choose_radius()}}
 }

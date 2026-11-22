@@ -33,38 +33,28 @@ choose_radius(
 \method{plot}{dynrqa_radius}(x, unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with `action`), a wide
+\item{data}{Sequence data: a long event log (with \code{action}), a wide
 data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a `tna`, `group_tna`, `netobject`,
-`netobject_group`, `nestimate_data` or `stslist` object.}
+vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
+\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
 
 \item{actor, session}{Column names that identify sequences in a long log.
-In wide data, `actor` names an id column that labels the rows.}
+In wide data, \code{actor} names an id column that labels the rows.}
 
 \item{action, value}{Column name of the states (categorical) or values
 (continuous) in a long log. The two arguments mean the same thing:
-`action` reads naturally for coded events, `value` for a measured
+\code{action} reads naturally for coded events, \code{value} for a measured
 series. Give one of them.}
 
 \item{time}{Column name of event times (POSIXct, Date, numeric seconds,
 or text readable as a date-time). Orders events and, without
-`session`, splits sequences at gaps longer than `time_threshold`.}
+\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
 
 \item{order}{Column name of an explicit ordering key.}
 
-\item{group}{Column name(s) to analyse by. Each actor and session is
-split into one sequence per group value, so one call covers every group
-(e.g. `group = "year"` for a series of several years); a group that is
-constant within a sequence (e.g. a condition) only labels it. The value
-is carried into the results as the `group` column (several columns are
-joined with `" / "`) and, when a sequence was split, into the unit
-labels. Each piece is normalised and, with `target_rr`, given its radius
-on its own; for the same absolute distance in every piece use
-`normalize = "none"` with a fixed `radius` (Marwan 2011). A group value
-that returns after another one within a sequence is an error
-(`dynrqa_bad_grouping`): its runs are not adjacent in time, so add a
-`session` column that numbers them. See [group_measures()] for one row
-per group.}
+\item{group}{Column name(s) to analyse by: each actor and session is
+split into one sequence per group value. Each piece is normalised on
+its own and gets the radius that reaches \code{target}.}
 
 \item{time_threshold}{Gap in seconds that starts a new sequence (default
 900).}
@@ -72,53 +62,55 @@ per group.}
 \item{target}{Target recurrence rate in percent (default 5).}
 
 \item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With `embed > 1`, a categorical point is the run of `embed`
-states spaced `delay` apart.}
+embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
+states spaced \code{delay} apart.}
 
-\item{normalize}{Continuous only: `"none"`, `"unit"` (rescale each
-variable to the unit interval) or `"zscore"`.}
+\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
+variable to the unit interval) or \code{"zscore"}.}
 
-\item{rescale}{Continuous only: divide distances by their `"mean"` or
-`"max"` before comparing with `radius` (default `"none"`).}
+\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
+\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
 
-\item{metric}{Distance for continuous data: `"euclidean"`, `"maximum"`
-or `"manhattan"`.}
+\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
+or \code{"manhattan"}.}
 
-\item{theiler}{Theiler window. `0` (default) keeps every cell.}
+\item{theiler}{Theiler window. \code{0} (default) keeps every cell.}
 
-\item{x, object}{A `dynrqa_radius` result.}
+\item{x, object}{A \code{dynrqa_radius} result.}
 
 \item{digits}{Decimals shown (default 2).}
 
 \item{...}{Ignored.}
 
-\item{unit}{For `plot()`: the sequence to draw (label or row number).
+\item{unit}{For \code{plot()}: the sequence to draw (label or row number).
 Default: the first.}
 }
 \value{
-An object of class `dynrqa_radius`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per sequence: the unit columns, `target`, `radius` and `RR` (the
-    recurrence rate achieved at that radius).
-  - `print()` returns `x` invisibly; `plot()` draws the recurrence rate
-    of one sequence as a function of the radius with the chosen radius
-    marked, and returns `NULL` invisibly.
+An object of class \code{dynrqa_radius}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per sequence: the unit columns, \code{target}, \code{radius} and \code{RR} (the
+recurrence rate achieved at that radius).
+\item \code{print()} returns \code{x} invisibly; \code{plot()} draws the recurrence rate
+of one sequence as a function of the radius with the chosen radius
+marked, and returns \code{NULL} invisibly.
+}
 }
 \description{
-`choose_radius()` finds, for every continuous sequence, the smallest
-radius at which the recurrence rate reaches `target` percent: the
+\code{choose_radius()} finds, for every continuous sequence, the smallest
+radius at which the recurrence rate reaches \code{target} percent: the
 order statistic of all pairwise distances (the same cells the RQA
 counts, including the line of identity unless a Theiler window removes
 it). Fixing the recurrence rate rather than the radius keeps RQA
 measures comparable across sequences and embedding dimensions (Marwan
-2011; Kraemer et al. 2018). The verbs that take `radius` also take
-`target_rr =`, which applies this rule to each unit inside the call.
+2011; Kraemer et al. 2018). The verbs that take \code{radius} also take
+\verb{target_rr =}, which applies this rule to each unit inside the call.
 }
 \details{
 The radius is the empirical quantile of the distances at
-`target / 100` (`stats::quantile(type = 1)`, the smallest distance whose
+\code{target / 100} (\code{stats::quantile(type = 1)}, the smallest distance whose
 share of cells reaches the target). Ties can push the achieved RR
-above the target; `RR` reports it.
+above the target; \code{RR} reports it.
 }
 \examples{
 r <- choose_radius(sunspot.year,
@@ -132,14 +124,14 @@ rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 }
 \references{
 Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
-based data analysis. *International Journal of Bifurcation and Chaos,
-21*(4), 1003-1017.
+based data analysis. \emph{International Journal of Bifurcation and Chaos,
+21}(4), 1003-1017.
 
 Kraemer, K. H., Donner, R. V., Heitzig, J., & Marwan, N. (2018).
 Recurrence threshold selection for obtaining robust recurrence
-characteristics in different embedding dimensions. *Chaos, 28*(8),
+characteristics in different embedding dimensions. \emph{Chaos, 28}(8),
 085720.
 }
 \seealso{
-[rqa()], [estimate_delay()], [estimate_embedding()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=estimate_delay]{estimate_delay()}}, \code{\link[=estimate_embedding]{estimate_embedding()}}
 }

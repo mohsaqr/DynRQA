@@ -7,31 +7,31 @@
 state_recurrence(x, digits = 2L)
 }
 \arguments{
-\item{x}{A categorical `dynrqa` result.}
+\item{x}{A categorical \code{dynrqa} result.}
 
 \item{digits}{Decimals (default 2).}
 }
 \value{
-A data frame of class `dynrqa_table` with one row per unit and
-  state: the unit columns, `state`, `occurrences` (positions of the state
-  in `x`; for cross results, in the first sequence), `points` (its
-  recurrent points), `share` (percent of the unit's recurrent points),
-  `DET` and `LAM` (percent of the state's recurrent points on diagonal and
-  vertical lines) and `TT` (mean length of its vertical lines).
+A data frame of class \code{dynrqa_table} with one row per unit and
+state: the unit columns, \code{state}, \code{occurrences} (positions of the state
+in \code{x}; for cross results, in the first sequence), \code{points} (its
+recurrent points), \code{share} (percent of the unit's recurrent points),
+\code{DET} and \code{LAM} (percent of the state's recurrent points on diagonal and
+vertical lines) and \code{TT} (mean length of its vertical lines).
 }
 \description{
-`state_recurrence()` splits the recurrence of a categorical [rqa()],
-[cross_rqa()] or [md_rqa()] result by state: how many recurrent points
+\code{state_recurrence()} splits the recurrence of a categorical \code{\link[=rqa]{rqa()}},
+\code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result by state: how many recurrent points
 each state contributes, and how much of that recurrence lies on diagonal
-lines (`DET`) and on vertical lines (`LAM`, `TT`). It shows which states
+lines (\code{DET}) and on vertical lines (\code{LAM}, \code{TT}). It shows which states
 carry the repeated sequences and which carry the dwelling. A recurrent
 point belongs to the state that recurs there (for embedded data, the run
 of states starting there).
 }
 \details{
-The per-state values add up to the whole: the `points` of all states sum
-to the recurrent points of the plot, and their `DET` weighted by `points`
-is the unit's `DET`.
+The per-state values add up to the whole: the \code{points} of all states sum
+to the recurrent points of the plot, and their \code{DET} weighted by \code{points}
+is the unit's \code{DET}.
 }
 \examples{
 fit <- rqa(subset(group_regulation_long, Group <= 2),
@@ -42,9 +42,9 @@ state_recurrence(fit)
 }
 \references{
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 }
 \seealso{
-[recurrence_times()], [rqa()]
+\code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=rqa]{rqa()}}
 }

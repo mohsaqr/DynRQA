@@ -25,31 +25,31 @@ compare_rqa(
 \method{plot}{dynrqa_comparison}(x, digits = 2L, ...)
 }
 \arguments{
-\item{x}{For `compare_rqa()`: a `dynrqa` result whose units carry a group
-(`rqa(..., group = )`). For the methods: a `dynrqa_comparison` result.}
+\item{x}{For \code{compare_rqa()}: a \code{dynrqa} result whose units carry a group
+(\code{rqa(..., group = )}). For the methods: a \code{dynrqa_comparison} result.}
 
 \item{group}{Name of the unit column that defines the groups (default
-`"group"`).}
+\code{"group"}).}
 
-\item{measures}{Measures to compare (default `RR`, `DET`, `L`, `ENTR`,
-`LAM`, `TT`).}
+\item{measures}{Measures to compare (default \code{RR}, \code{DET}, \code{L}, \code{ENTR},
+\code{LAM}, \code{TT}).}
 
 \item{iter}{Number of bootstrap resamples and maximum number of
 permutations (default 1000).}
 
 \item{ci}{Confidence level of the intervals (default 0.95).}
 
-\item{block}{`"auto"` (block by actor when an actor has several units),
-`"actor"` or `"none"`.}
+\item{block}{\code{"auto"} (block by actor when an actor has several units),
+\code{"actor"} or \code{"none"}.}
 
 \item{seed}{Optional seed; the caller's random state is restored.}
 
-\item{interval}{`"percentile"` (default) or `"bca"`: the bias-corrected
+\item{interval}{\code{"percentile"} (default) or \code{"bca"}: the bias-corrected
 and accelerated interval of Efron (1987), exactly as
-`boot::boot.ci(type = "bca")` with jackknife influence values over the
+\code{boot::boot.ci(type = "bca")} with jackknife influence values over the
 resampled blocks. It corrects the percentile interval for bias and
-skewness of the bootstrap distribution. It is `NA`, with a
-`dynrqa_no_interval` warning, when it cannot be computed: every
+skewness of the bootstrap distribution. It is \code{NA}, with a
+\code{dynrqa_no_interval} warning, when it cannot be computed: every
 bootstrap replicate lies on one side of the estimate, the data do not
 vary, or leaving one block out leaves a group too small for the
 statistic (Hedges' g needs two units per group).}
@@ -58,39 +58,41 @@ statistic (Hedges' g needs two units per group).}
 
 \item{...}{Ignored.}
 
-\item{object}{A `dynrqa_comparison` result.}
+\item{object}{A \code{dynrqa_comparison} result.}
 }
 \value{
-An object of class `dynrqa_comparison`.
-  - `summary()` returns a data frame of class `dynrqa_table` with one row
-    per measure and pair of groups: `measure`, `group_a`, `group_b`,
-    `n_a`, `n_b`, `mean_a`, `mean_b`, `difference` (`mean_a - mean_b`),
-    `ci_lower`, `ci_upper`, `g` (Hedges' g), `g_lower`, `g_upper`,
-    `effect_size` (the difference divided by the standard deviation of
-    the permuted differences, as in Nestimate's and tna's
-    `permutation_test()`), `permutations`, `p` and `p_adjusted`.
-  - `print()` returns `x` invisibly. `plot()` draws Hedges' g with its
-    interval for every row (filled marker when `p_adjusted < .05`) and
-    returns `NULL` invisibly.
+An object of class \code{dynrqa_comparison}.
+\itemize{
+\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
+per measure and pair of groups: \code{measure}, \code{group_a}, \code{group_b},
+\code{n_a}, \code{n_b}, \code{mean_a}, \code{mean_b}, \code{difference} (\code{mean_a - mean_b}),
+\code{ci_lower}, \code{ci_upper}, \code{g} (Hedges' g), \code{g_lower}, \code{g_upper},
+\code{effect_size} (the difference divided by the standard deviation of
+the permuted differences, as in Nestimate's and tna's
+\code{permutation_test()}), \code{permutations}, \code{p} and \code{p_adjusted}.
+\item \code{print()} returns \code{x} invisibly. \code{plot()} draws Hedges' g with its
+interval for every row (filled marker when \code{p_adjusted < .05}) and
+returns \code{NULL} invisibly.
+}
 }
 \description{
-`compare_rqa()` compares each RQA measure between every pair of groups of
-a [rqa()], [cross_rqa()] or [md_rqa()] result. For each measure and pair
+\code{compare_rqa()} compares each RQA measure between every pair of groups of
+a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result. For each measure and pair
 it reports the group means, their difference with a bootstrap percentile
 confidence interval, Hedges' g with its interval, the permutation effect
 size used by Nestimate and tna, and a permutation p-value; p-values are
 adjusted with Benjamini-Hochberg over all rows. Intervals follow
-`boot::boot.ci(type = "perc")` (Davison & Hinkley 1997) on a bootstrap
+\code{boot::boot.ci(type = "perc")} (Davison & Hinkley 1997) on a bootstrap
 stratified by group; the exact permutation p equals
-`coin::oneway_test(distribution = "exact")`.
+\code{coin::oneway_test(distribution = "exact")}.
 }
 \details{
-Units with an undefined measure (`NA`, e.g. `TT` without vertical lines)
-do not enter that measure's comparison; `n_a` and `n_b` count the units
+Units with an undefined measure (\code{NA}, e.g. \code{TT} without vertical lines)
+do not enter that measure's comparison; \code{n_a} and \code{n_b} count the units
 used. When an actor contributes several units (sessions), resampling and
-relabelling move whole actors (`block = "auto"` or `"actor"`), so the
+relabelling move whole actors (\code{block = "auto"} or \code{"actor"}), so the
 test respects the nesting; the group must then be constant within actor.
-When the two groups admit at most `iter` distinct relabellings, each is
+When the two groups admit at most \code{iter} distinct relabellings, each is
 used once and the test is exact.
 }
 \examples{
@@ -106,19 +108,19 @@ plot(cmp)
 }
 \references{
 Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
-size and related estimators. *Journal of Educational Statistics, 6*(2),
+size and related estimators. \emph{Journal of Educational Statistics, 6}(2),
 107-128.
 
-Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods and their
-application*. Cambridge University Press.
+Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap methods and their
+application}. Cambridge University Press.
 
-Efron, B. (1987). Better bootstrap confidence intervals. *Journal of the
-American Statistical Association, 82*(397), 171-185.
+Efron, B. (1987). Better bootstrap confidence intervals. \emph{Journal of the
+American Statistical Association, 82}(397), 171-185.
 
 Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
-rate: A practical and powerful approach to multiple testing. *Journal of
-the Royal Statistical Society: Series B, 57*(1), 289-300.
+rate: A practical and powerful approach to multiple testing. \emph{Journal of
+the Royal Statistical Society: Series B, 57}(1), 289-300.
 }
 \seealso{
-[rqa()], [surrogate_rqa()]
+\code{\link[=rqa]{rqa()}}, \code{\link[=surrogate_rqa]{surrogate_rqa()}}
 }
