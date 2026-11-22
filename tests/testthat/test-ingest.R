@@ -58,3 +58,12 @@ test_that("tna objects are read through their sequence data", {
   model <- tna::tna(wide)
   expect_equal(summary(rqa(model))$RR, summary(rqa(wide))$RR)
 })
+
+test_that("saqrsteps is one complete daily series", {
+  expect_identical(dim(saqrsteps), c(861L, 4L))
+  expect_identical(names(saqrsteps), c("date", "Steps", "Seq", "ID"))
+  expect_false(anyNA(saqrsteps))
+  expect_identical(saqrsteps$Seq, seq_len(861L))
+  expect_true(all(diff(as.Date(saqrsteps$date)) == 1))
+  expect_identical(saqrsteps$Steps[1:3], c(4067, 8596, 8087))
+})

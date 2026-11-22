@@ -22,3 +22,25 @@
 #'   action = "Action", time = "Time"
 #' )
 "group_regulation_long"
+
+#' Daily Step Counts of One Person
+#'
+#' The daily step count of one person on 861 consecutive days, from
+#' 2020-11-18 to 2023-03-28. A single continuous time series with no missing
+#' days, for examples of continuous recurrence quantification.
+#'
+#' @format A data frame with 861 rows and 4 columns:
+#' \describe{
+#'   \item{date}{Calendar day, as text in the form `YYYY-MM-DD`.}
+#'   \item{Steps}{Number of steps on that day (numeric, 120 to 25,096).}
+#'   \item{Seq}{Day number (integer, 1 to 861).}
+#'   \item{ID}{Identifier of the person (`"Saqr"` on every row).}
+#' }
+#' @source Personal activity-tracker data of the package author, also
+#'   distributed with the tsnetworks package; see `data-raw/saqrsteps.R`.
+#' @examples
+#' rqa(saqrsteps,
+#'   value = "Steps", order = "Seq",
+#'   normalize = "zscore", target_rr = 5
+#' )
+"saqrsteps"
