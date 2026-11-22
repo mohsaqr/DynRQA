@@ -32,8 +32,8 @@
 #' @param object A `dynrqa_network` result.
 #' @param unit For `plot()`: the unit to draw (label or row number).
 #'   Default: the first.
-#' @param measure For `plot()`: `"local_clustering"` (default) or
-#'   `"degree"`, drawn along time.
+#' @param measure For `plot()`: `"local_clustering"` (default),
+#'   `"degree"`, `"betweenness"` or `"closeness"`, drawn along time.
 #' @param digits Decimals shown (default 2).
 #' @param ... Ignored.
 #'
@@ -42,8 +42,8 @@
 #'     per unit: the unit columns, `nodes`, `links`, `density`,
 #'     `transitivity`, `clustering`, `path_length`, `assortativity` and
 #'     `components`.
-#'   - [recurrence_nodes()] returns the degree and local clustering of every
-#'     time point.
+#'   - [recurrence_nodes()] returns the degree, local clustering,
+#'     betweenness and closeness of every time point.
 #'   - `print()` returns `x` invisibly; `plot()` draws one node measure of
 #'     one unit along time and returns `NULL` invisibly.
 #'
@@ -61,6 +61,12 @@
 #'
 #' Newman, M. E. J. (2002). Assortative mixing in networks. *Physical Review
 #' Letters, 89*(20), 208701.
+#'
+#' Freeman, L. C. (1977). A set of measures of centrality based on
+#' betweenness. *Sociometry, 40*(1), 35-41.
+#'
+#' Brandes, U. (2001). A faster algorithm for betweenness centrality.
+#' *Journal of Mathematical Sociology, 25*(2), 163-177.
 #'
 #' @seealso [recurrence_nodes()], [rqa()], [choose_radius()]
 #'
@@ -123,6 +129,7 @@ recurrence_network <- function(x) {
   local_clustering <- ifelse(degree >= 2, triangles / pairs, NA_real_)
   links <- sum(a) / 2
   paths <- .path_lengths(adj)
+  central <- .centralities(a)
   list(
     global = data.frame(
       nodes = n, links = as.integer(links),
@@ -139,7 +146,8 @@ recurrence_network <- function(x) {
     ),
     local = data.frame(
       node = seq_len(n), degree = as.integer(degree),
-      local_clustering = local_clustering
+      local_clustering = local_clustering,
+      betweenness = central$betweenness, closeness = central$closeness
     )
   )
 }
@@ -178,6 +186,59 @@ recurrence_network <- function(x) {
       NA_real_
     },
     components = length(unique(per_source[3L, ]))
+  )
+}
+
+# Betweenness and closeness of every node of an undirected, unweighted
+# network (numeric 0/1 adjacency matrix `a`), by Brandes' (2001) algorithm.
+# From each source the shortest paths are counted level by level, then the
+# dependencies are added up from the farthest level back. Both passes need
+# the level before, so they are sequential loops with a data-dependent
+# length: the justified exception to the no-loop rule, as in .path_lengths().
+# - betweenness: the number of shortest paths through a node, a path that
+#   can go several ways being split equally (Freeman 1977); each pair of end
+#   points counts once.
+# - closeness: the number of nodes a node can reach divided by the sum of
+#   its distances to them (the inverse mean distance within its component);
+#   NA for an isolated node.
+.centralities <- function(a) {
+  n <- nrow(a)
+  per_source <- vapply(seq_len(n), \(src) {
+    sigma <- numeric(n)
+    sigma[src] <- 1
+    level_of <- rep(NA_integer_, n)
+    level_of[src] <- 0L
+    levels <- list(src)
+    # Path counts grow exponentially along a long chain of layers, so each
+    # level is divided by its largest count. Only ratios between adjacent
+    # levels are used below, and `scale` puts the divisor back.
+    scale <- 1
+    repeat {
+      frontier <- levels[[length(levels)]]
+      ways <- as.vector(a[, frontier, drop = FALSE] %*% sigma[frontier])
+      nxt <- which(ways > 0 & is.na(level_of))
+      if (length(nxt) == 0L) break
+      biggest <- max(ways[nxt])
+      sigma[nxt] <- ways[nxt] / biggest
+      scale <- c(scale, biggest)
+      level_of[nxt] <- length(levels)
+      levels[[length(levels) + 1L]] <- nxt
+    }
+    delta <- numeric(n)
+    for (k in rev(seq_along(levels))[-length(levels)]) {
+      cur <- levels[[k]]
+      prev <- levels[[k - 1L]]
+      share <- (1 + delta[cur]) / (sigma[cur] * scale[k])
+      delta[prev] <- delta[prev] +
+        sigma[prev] * as.vector(a[prev, cur, drop = FALSE] %*% share)
+    }
+    delta[src] <- 0
+    reached <- sum(!is.na(level_of)) - 1L
+    c(delta, if (reached > 0L) reached / sum(level_of, na.rm = TRUE) else NA_real_)
+  }, numeric(n + 1L))
+  list(
+    betweenness = rowSums(per_source[seq_len(n), , drop = FALSE]) / 2,
+    closeness = per_source[n + 1L, ]
   )
 }
 
@@ -222,12 +283,22 @@ summary.dynrqa_network <- function(object, digits = 2L, ...) {
 #' @rdname recurrence_network
 #' @export
 plot.dynrqa_network <- function(x, unit = NULL,
-                                measure = c("local_clustering", "degree"),
+                                measure = c(
+                                  "local_clustering", "degree", "betweenness",
+                                  "closeness"
+                                ),
                                 ...) {
   measure <- match.arg(measure)
   idx <- .match_unit(x$global$unit, unit)
   label <- x$global$unit[idx]
   nodes <- x$local[x$local$unit == label, , drop = FALSE]
+  .check(any(is.finite(nodes[[measure]])),
+    sprintf(
+      "No node of %s has a defined %s to draw.", sQuote(label, FALSE),
+      gsub("_", " ", measure)
+    ),
+    class = "dynrqa_nothing_to_plot"
+  )
   .plot_trajectories(
     stats::setNames(list(nodes[c("node", measure)]), label),
     measure = gsub("_", " ", measure), xlab = "time point (node)",
@@ -241,17 +312,27 @@ plot.dynrqa_network <- function(x, unit = NULL,
 
 #' Node Measures of Recurrence Networks
 #'
-#' Returns the degree and local clustering coefficient of every time point
-#' (node) behind a [recurrence_network()] result. Along time, they show
-#' where the dynamics change (Marwan et al. 2009).
+#' Returns the degree, local clustering coefficient, betweenness and
+#' closeness of every time point (node) behind a [recurrence_network()]
+#' result. Along time, they show where the dynamics change (Marwan et al.
+#' 2009; Donner et al. 2010).
+#'
+#' Betweenness is the number of shortest paths between other nodes that
+#' pass through the node, a path that can go several ways being split
+#' equally and each pair of end points counted once (Freeman 1977; the
+#' unnormalised value of `igraph::betweenness()`). Closeness is the number
+#' of nodes the node can reach divided by the sum of its distances to them,
+#' so it is computed within the node's component, as
+#' `igraph::closeness(normalized = TRUE)` does.
 #'
 #' @param x A `dynrqa_network` result.
 #' @param unit `NULL` (all units), or unit labels or row numbers.
 #' @param digits Decimals (default 2).
 #'
 #' @return A data frame of class `dynrqa_table`: the unit columns, `node`
-#'   (the time point), `degree` and `local_clustering` (`NA` for nodes with
-#'   fewer than two neighbours).
+#'   (the time point), `degree`, `local_clustering` (`NA` for nodes with
+#'   fewer than two neighbours), `betweenness` and `closeness` (`NA` for a
+#'   node without a link).
 #'
 #' @examples
 #' sun <- rqa(sunspot.year,

@@ -13,7 +13,12 @@ recurrence_network(x)
 
 \method{summary}{dynrqa_network}(object, digits = 2L, ...)
 
-\method{plot}{dynrqa_network}(x, unit = NULL, measure = c("local_clustering", "degree"), ...)
+\method{plot}{dynrqa_network}(
+  x,
+  unit = NULL,
+  measure = c("local_clustering", "degree", "betweenness", "closeness"),
+  ...
+)
 }
 \arguments{
 \item{x}{For `recurrence_network()`: a continuous `dynrqa` result from
@@ -29,8 +34,8 @@ recurrence_network(x)
 \item{unit}{For `plot()`: the unit to draw (label or row number).
 Default: the first.}
 
-\item{measure}{For `plot()`: `"local_clustering"` (default) or
-`"degree"`, drawn along time.}
+\item{measure}{For `plot()`: `"local_clustering"` (default),
+`"degree"`, `"betweenness"` or `"closeness"`, drawn along time.}
 }
 \value{
 An object of class `dynrqa_network`.
@@ -38,8 +43,8 @@ An object of class `dynrqa_network`.
     per unit: the unit columns, `nodes`, `links`, `density`,
     `transitivity`, `clustering`, `path_length`, `assortativity` and
     `components`.
-  - [recurrence_nodes()] returns the degree and local clustering of every
-    time point.
+  - [recurrence_nodes()] returns the degree, local clustering,
+    betweenness and closeness of every time point.
   - `print()` returns `x` invisibly; `plot()` draws one node measure of
     one unit along time and returns `NULL` invisibly.
 }
@@ -94,6 +99,12 @@ Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of
 
 Newman, M. E. J. (2002). Assortative mixing in networks. *Physical Review
 Letters, 89*(20), 208701.
+
+Freeman, L. C. (1977). A set of measures of centrality based on
+betweenness. *Sociometry, 40*(1), 35-41.
+
+Brandes, U. (2001). A faster algorithm for betweenness centrality.
+*Journal of Mathematical Sociology, 25*(2), 163-177.
 }
 \seealso{
 [recurrence_nodes()], [rqa()], [choose_radius()]

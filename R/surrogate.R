@@ -18,6 +18,25 @@
 #'   ends a run; runs are shuffled separately and NAs stay in place.
 #' - `"shift"`: cross results only. `y` is circularly shifted against `x`.
 #'   Keeps both sequences intact and breaks their alignment.
+#' - `"fourier"`: continuous data, one variable. The phases of the Fourier
+#'   transform are rotated by random angles (Theiler et al. 1992). Keeps the
+#'   power spectrum, and with it the linear autocorrelation, exactly; the
+#'   values themselves become Gaussian-like. Null hypothesis: a linear
+#'   Gaussian process.
+#' - `"aaft"`: amplitude-adjusted Fourier transform (Theiler et al. 1992).
+#'   Keeps the values exactly and the power spectrum approximately. Null
+#'   hypothesis: a linear Gaussian process seen through a monotonic
+#'   measurement function.
+#' - `"iaaft"`: iterated amplitude-adjusted Fourier transform (Schreiber &
+#'   Schmitz 1996). Alternates between restoring the power spectrum and
+#'   restoring the values until the spectrum stops improving, so it keeps
+#'   the values exactly and the spectrum more closely than `"aaft"`. A
+#'   warning (`dynrqa_no_converge`) reports surrogates that reached the
+#'   iteration limit first.
+#'
+#' The three Fourier methods need a sequence without missing values. They
+#' treat the series as periodic, so a large mismatch between its two ends
+#' adds spurious high-frequency power (Schreiber & Schmitz 2000).
 #'
 #' When a sequence admits at most `iter` distinct shuffles or shifts, each is
 #' used once and the test is exact; otherwise `iter` distinct ones are drawn
@@ -28,7 +47,8 @@
 #'
 #' @param x For `surrogate_rqa()`: a `dynrqa` result. For the methods: a
 #'   `dynrqa_surrogate` result.
-#' @param method `"shuffle"`, `"markov"` or `"shift"` (see Details).
+#' @param method `"shuffle"`, `"markov"`, `"shift"`, `"fourier"`, `"aaft"`
+#'   or `"iaaft"` (see Details).
 #' @param iter Maximum number of surrogates (default 199).
 #' @param alternative `"two.sided"` (default), `"greater"` (observed above the
 #'   surrogates) or `"less"`.
@@ -72,6 +92,12 @@
 #' (1992). Testing for nonlinearity in time series: The method of surrogate
 #' data. *Physica D, 58*(1-4), 77-94.
 #'
+#' Schreiber, T., & Schmitz, A. (1996). Improved surrogate data for
+#' nonlinearity tests. *Physical Review Letters, 77*(4), 635-638.
+#'
+#' Schreiber, T., & Schmitz, A. (2000). Surrogate time series. *Physica D,
+#' 142*(3-4), 346-382.
+#'
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 #' 237-329.
@@ -89,7 +115,11 @@
 #' null
 #' plot(null, measure = "DET", unit = "3")
 #' @export
-surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
+surrogate_rqa <- function(x,
+                          method = c(
+                            "shuffle", "markov", "shift", "fourier", "aaft",
+                            "iaaft"
+                          ),
                           iter = 199L,
                           alternative = c("two.sided", "greater", "less"),
                           seed = NULL) {
@@ -110,6 +140,11 @@ surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
     class = "dynrqa_bad_surrogate"
   )
 
+  spectral <- method %in% c("fourier", "aaft", "iaaft")
+  .check(!spectral || x$settings$type == "continuous",
+    sprintf("method = \"%s\" needs continuous data.", method),
+    class = "dynrqa_bad_surrogate"
+  )
   rows <- .with_seed(seed, lapply(seq_along(x$raw), \(u) {
     r <- x$raw[[u]]
     target <- if (is.null(r$y)) r$x else r$y
@@ -154,6 +189,37 @@ surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
 # Surrogate versions of one sequence (vector or matrix with time in rows).
 .surrogate_sequences <- function(v, method, iter) {
   n <- NROW(v)
+  if (method %in% c("fourier", "aaft", "iaaft")) {
+    .check(NCOL(v) == 1L && is.numeric(v) && !anyNA(v) && n >= 4L,
+      sprintf(paste0(
+        "method = \"%s\" needs one numeric variable of at least four ",
+        "values without NA."
+      ), method),
+      class = "dynrqa_bad_surrogate"
+    )
+    v <- as.numeric(v)
+    .check(stats::var(v) > 0, "A constant sequence has no surrogate.",
+      class = "dynrqa_bad_surrogate"
+    )
+    out <- lapply(seq_len(iter), \(b) {
+      switch(method,
+        fourier = .rotate_phases(v, .random_phases(n)),
+        aaft = .aaft_surrogate(v, stats::rnorm(n), .random_phases(n)),
+        iaaft = .iaaft_surrogate(v, v[sample.int(n)])
+      )
+    })
+    stuck <- sum(vapply(out, \(s) isFALSE(attr(s, "converged")), logical(1)))
+    if (stuck > 0L) {
+      .warn(
+        sprintf(
+          "%d of %d IAAFT surrogates reached the iteration limit.",
+          stuck, iter
+        ),
+        "dynrqa_no_converge"
+      )
+    }
+    return(lapply(out, as.numeric))
+  }
   take <- \(idx) if (is.matrix(v)) v[idx, , drop = FALSE] else v[idx]
   if (method == "markov") {
     return(lapply(seq_len(iter), \(b) .markov_surrogate(v)))
@@ -169,7 +235,8 @@ surrogate_rqa <- function(x, method = c("shuffle", "markov", "shift"),
     }
     (outer(s, seq_len(n) - 1L, "+") %% n) + 1L
   }
-  .check(!is.null(idx), "A sequence of length 1 has no surrogate.",
+  .check(!is.null(idx) && nrow(idx) >= 1L,
+    "A sequence of length 1 has no surrogate.",
     class = "dynrqa_too_short"
   )
   lapply(seq_len(nrow(idx)), \(b) take(idx[b, ]))
@@ -358,4 +425,74 @@ plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
     xlab = measure, p = row$p, digits = digits
   )
   invisible(NULL)
+}
+
+# ---- Fourier-based surrogates of a continuous series -------------------------
+# The discrete Fourier transform of n real values has floor((n - 1) / 2)
+# free phases: frequency 0 (the mean) and, for even n, the Nyquist frequency
+# are real and stay as they are.
+
+# One uniform random angle for each free phase.
+.random_phases <- function(n) {
+  stats::runif((n - 1L) %/% 2L, 0, 2 * pi)
+}
+
+# Rotate the free phases of `v` by `phi`, mirrored so the result is real.
+# The amplitudes, and so the power spectrum, are unchanged.
+.rotate_phases <- function(v, phi) {
+  n <- length(v)
+  k <- seq_along(phi)
+  f <- stats::fft(v)
+  f[k + 1L] <- f[k + 1L] * exp(1i * phi)
+  f[n - k + 1L] <- Conj(f[k + 1L])
+  Re(stats::fft(f, inverse = TRUE)) / n
+}
+
+# Values of `sorted_from` arranged in the rank order of `like`.
+.match_ranks <- function(sorted_from, like) {
+  sort(sorted_from)[rank(like, ties.method = "first")]
+}
+
+# Theiler et al. (1992): Gaussian values `gauss` put in the rank order of
+# `v`, phase-randomised, and the original values put back in the rank order
+# of the result.
+.aaft_surrogate <- function(v, gauss, phi) {
+  .match_ranks(v, .rotate_phases(.match_ranks(gauss, v), phi))
+}
+
+# Schreiber & Schmitz (1996) from the shuffle `start`: give the current
+# series the amplitudes of `v`, then put the values of `v` back in its rank
+# order. Stops when the root-mean-square error of the squared amplitudes
+# changes by no more than atol + rtol * its previous value (the rule of
+# nolitsa.surrogates.iaaft), or after `max_iter` rounds; `converged` says
+# which. Each round needs the result of the one before, so the rounds are a
+# bounded loop: the justified exception to the no-loop rule here.
+.iaaft_surrogate <- function(v, start, max_iter = 1000L, atol = 1e-8,
+                             rtol = 1e-10) {
+  n <- length(v)
+  half <- seq_len(n %/% 2L + 1L)
+  amp <- Mod(stats::fft(v))
+  current <- start
+  previous <- -1
+  converged <- FALSE
+  for (round in seq_len(max_iter)) {
+    f <- stats::fft(current)
+    size <- Mod(f)
+    # a frequency the current series does not contain has no phase to keep:
+    # phase zero there (exactly zero is the case that has no direction)
+    direction <- ifelse(size == 0, 1 + 0i, f / size)
+    spectral <- Re(stats::fft(amp * direction, inverse = TRUE)) / n
+    current <- .match_ranks(v, spectral)
+    error <- sqrt(mean((amp[half]^2 - Mod(stats::fft(current))[half]^2)^2))
+    .check(is.finite(error),
+      "The values are too large for the IAAFT spectrum: rescale the series.",
+      class = "dynrqa_bad_surrogate"
+    )
+    if (abs(error - previous) <= atol + rtol * abs(previous)) {
+      converged <- TRUE
+      break
+    }
+    previous <- error
+  }
+  structure(current, converged = converged)
 }

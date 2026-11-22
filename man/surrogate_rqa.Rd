@@ -9,7 +9,7 @@
 \usage{
 surrogate_rqa(
   x,
-  method = c("shuffle", "markov", "shift"),
+  method = c("shuffle", "markov", "shift", "fourier", "aaft", "iaaft"),
   iter = 199L,
   alternative = c("two.sided", "greater", "less"),
   seed = NULL
@@ -25,7 +25,8 @@ surrogate_rqa(
 \item{x}{For `surrogate_rqa()`: a `dynrqa` result. For the methods: a
 `dynrqa_surrogate` result.}
 
-\item{method}{`"shuffle"`, `"markov"` or `"shift"` (see Details).}
+\item{method}{`"shuffle"`, `"markov"`, `"shift"`, `"fourier"`, `"aaft"`
+or `"iaaft"` (see Details).}
 
 \item{iter}{Maximum number of surrogates (default 199).}
 
@@ -78,6 +79,25 @@ null distribution (Theiler et al. 1992; Marwan et al. 2007, sec. 3.5).
   ends a run; runs are shuffled separately and NAs stay in place.
 - `"shift"`: cross results only. `y` is circularly shifted against `x`.
   Keeps both sequences intact and breaks their alignment.
+- `"fourier"`: continuous data, one variable. The phases of the Fourier
+  transform are rotated by random angles (Theiler et al. 1992). Keeps the
+  power spectrum, and with it the linear autocorrelation, exactly; the
+  values themselves become Gaussian-like. Null hypothesis: a linear
+  Gaussian process.
+- `"aaft"`: amplitude-adjusted Fourier transform (Theiler et al. 1992).
+  Keeps the values exactly and the power spectrum approximately. Null
+  hypothesis: a linear Gaussian process seen through a monotonic
+  measurement function.
+- `"iaaft"`: iterated amplitude-adjusted Fourier transform (Schreiber &
+  Schmitz 1996). Alternates between restoring the power spectrum and
+  restoring the values until the spectrum stops improving, so it keeps
+  the values exactly and the spectrum more closely than `"aaft"`. A
+  warning (`dynrqa_no_converge`) reports surrogates that reached the
+  iteration limit first.
+
+The three Fourier methods need a sequence without missing values. They
+treat the series as periodic, so a large mismatch between its two ends
+adds spurious high-frequency power (Schreiber & Schmitz 2000).
 
 When a sequence admits at most `iter` distinct shuffles or shifts, each is
 used once and the test is exact; otherwise `iter` distinct ones are drawn
@@ -113,6 +133,12 @@ Theory of Computing* (pp. 296-303).
 Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D.
 (1992). Testing for nonlinearity in time series: The method of surrogate
 data. *Physica D, 58*(1-4), 77-94.
+
+Schreiber, T., & Schmitz, A. (1996). Improved surrogate data for
+nonlinearity tests. *Physical Review Letters, 77*(4), 635-638.
+
+Schreiber, T., & Schmitz, A. (2000). Surrogate time series. *Physica D,
+142*(3-4), 346-382.
 
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 plots for the analysis of complex systems. *Physics Reports, 438*(5-6),

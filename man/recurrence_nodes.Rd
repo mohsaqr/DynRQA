@@ -15,13 +15,24 @@ recurrence_nodes(x, unit = NULL, digits = 2L)
 }
 \value{
 A data frame of class `dynrqa_table`: the unit columns, `node`
-  (the time point), `degree` and `local_clustering` (`NA` for nodes with
-  fewer than two neighbours).
+  (the time point), `degree`, `local_clustering` (`NA` for nodes with
+  fewer than two neighbours), `betweenness` and `closeness` (`NA` for a
+  node without a link).
 }
 \description{
-Returns the degree and local clustering coefficient of every time point
-(node) behind a [recurrence_network()] result. Along time, they show
-where the dynamics change (Marwan et al. 2009).
+Returns the degree, local clustering coefficient, betweenness and
+closeness of every time point (node) behind a [recurrence_network()]
+result. Along time, they show where the dynamics change (Marwan et al.
+2009; Donner et al. 2010).
+}
+\details{
+Betweenness is the number of shortest paths between other nodes that
+pass through the node, a path that can go several ways being split
+equally and each pair of end points counted once (Freeman 1977; the
+unnormalised value of `igraph::betweenness()`). Closeness is the number
+of nodes the node can reach divided by the sum of its distances to them,
+so it is computed within the node's component, as
+`igraph::closeness(normalized = TRUE)` does.
 }
 \examples{
 sun <- rqa(sunspot.year,
