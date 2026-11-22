@@ -1,3 +1,9 @@
+# DynRQA 0.1.9
+
+* A distance that exceeds the radius only by rounding error now counts as within it (a relative margin of about 1.5e-8). Decimal values are not stored exactly, so a pair exactly at the radius on paper could fall on either side: `rqa(c(0, 0.2, 0.9, 1.1), target_rr = 30)` gave a recurrence rate of 37.5, and the same series times 10 gave 50. Both now give 50. Results on data without such ties are unchanged.
+* A Theiler window at least as wide as the plot gives an empty plot (RR 0, the other measures `NA`). It used to stop with an R error, and one short sequence stopped the whole call.
+* The local equivalence suite grew from 15 to 31 files (180 tests) with 23 more reference implementations in R, Python, Julia, Octave and C++.
+
 # DynRQA 0.1.8
 
 * The repository carries its test configuration (`.mini-ci`). `R CMD check --as-cran` gives no errors or warnings.

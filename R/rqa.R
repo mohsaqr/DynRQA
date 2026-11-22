@@ -71,7 +71,10 @@
 #'   `"lines"` (line-length distribution) or `"metrics"` (one measure across
 #'   units, by group when the data have one).
 #' @param radius Recurrence threshold for continuous data: two points recur
-#'   when their distance is at most `radius`. Leave `NULL` for categorical
+#'   when their distance is at most `radius`. Distances that exceed the
+#'   radius only by rounding error (a relative difference below about
+#'   1.5e-8) count as within it, so the result does not depend on the unit
+#'   of the data: 1.1 - 0.9 is stored as slightly more than 0.2. Leave `NULL` for categorical
 #'   data.
 #' @param target_rr Continuous data, instead of `radius`: a recurrence rate
 #'   in percent. Each unit gets the smallest radius that reaches it (see

@@ -71,7 +71,10 @@ The network view uses the DynRQA house style described in
 \code{\link[=team_network]{team_network()}}; a key under the plot explains it.}
 
 \item{radius}{Recurrence threshold for continuous data: two points recur
-when their distance is at most \code{radius}. Leave \code{NULL} for categorical
+when their distance is at most \code{radius}. Distances that exceed the
+radius only by rounding error (a relative difference below about
+1.5e-8) count as within it, so the result does not depend on the unit
+of the data: 1.1 - 0.9 is stored as slightly more than 0.2. Leave \code{NULL} for categorical
 data.}
 
 \item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate

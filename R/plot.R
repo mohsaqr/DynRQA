@@ -185,7 +185,9 @@
     )
     # the share of all cells at or below the cut: the recurrence rate that
     # cut would give as a radius
-    below <- vapply(at, \(a) 100 * sum(v <= a) / cells, numeric(1))
+    below <- vapply(
+      at, \(a) 100 * sum(.within_radius(v, a)) / cells, numeric(1)
+    )
     return(list(
       at = at,
       labels = sprintf(

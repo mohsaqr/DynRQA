@@ -144,6 +144,18 @@
 # Recurrence of the index pairs (x[jx], y[iy]); NA compares as FALSE.
 # A joint series recurs where every one of its variables recurs, each with
 # its own radius and distance scale (Romano et al. 2004).
+# A distance is within the radius when it is at most the radius, up to
+# rounding error. Decimal values are not stored exactly (1.1 - 0.9 is
+# 0.20000000000000007), so a pair that is exactly at the radius on paper
+# could fall on either side of a literal `<=`, and the answer would change
+# with the unit of the data. The margin is relative: sqrt of the machine
+# epsilon (about 1.5e-8) times the radius. A radius of 0 stays exact.
+.tie_margin <- sqrt(.Machine$double.eps)
+
+.within_radius <- function(d, radius) {
+  d <= radius * (1 + .tie_margin)
+}
+
 .rec_idx <- function(px, py, jx, iy, settings) {
   if (px$kind == "joint") {
     return(Reduce(`&`, Map(\(a, b) {
@@ -156,10 +168,13 @@
   r <- if (px$kind == "categorical") {
     px$id[jx] == py$id[iy]
   } else {
-    .row_dist(
-      px$v[jx, , drop = FALSE], py$v[iy, , drop = FALSE],
-      settings$metric
-    ) / settings$scale <= settings$radius
+    .within_radius(
+      .row_dist(
+        px$v[jx, , drop = FALSE], py$v[iy, , drop = FALSE],
+        settings$metric
+      ) / settings$scale,
+      settings$radius
+    )
   }
   r[is.na(r)] <- FALSE
   r
@@ -215,7 +230,7 @@
     r <- .rec_idx(px, py, j, j + k, settings)
     list(n = sum(r), runs = .runs_true(r))
   })
-  n_rec <- sum(vapply(diag_parts, `[[`, integer(1), "n"))
+  n_rec <- as.integer(sum(vapply(diag_parts, `[[`, integer(1), "n")))
   diag_runs <- unlist(lapply(diag_parts, `[[`, "runs"), use.names = FALSE)
 
   rows_y <- seq_len(n_y)
@@ -253,6 +268,9 @@
 # RR uses all n_x * n_y cells. With no recurrent point the ratios are NA;
 # with no line the line statistics are NA (never a pseudo-count).
 .rqa_metrics <- function(n_rec, n_x, n_y, diag_runs, vert_runs, settings) {
+  # a Theiler window as wide as the plot leaves no diagonal and no run
+  diag_runs <- as.integer(diag_runs)
+  vert_runs <- as.integer(vert_runs)
   dl <- diag_runs[diag_runs >= settings$min_diag]
   vl <- vert_runs[vert_runs >= settings$min_vert]
   has_rec <- n_rec > 0L

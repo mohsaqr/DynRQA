@@ -667,7 +667,9 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
     d <- .all_distances(pp$px, pp$py, s)
     r <- .radius_for_rr(d, pp$px$n * pp$py$n, target)
     list(
-      radius = r, RR = 100 * sum(d <= r) / (pp$px$n * pp$py$n),
+      radius = r,
+      RR = 100 * sum(.within_radius(d, r), na.rm = TRUE) /
+        (pp$px$n * pp$py$n),
       distances = d, cells = pp$px$n * pp$py$n
     )
   })

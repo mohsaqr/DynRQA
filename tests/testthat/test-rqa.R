@@ -198,3 +198,33 @@ test_that("white_lines is NA where a plot has no white line", {
   expect_identical(none$NWLINE, 0L)
   expect_true(is.na(none$W) && is.na(none$maxW) && is.na(none$WENTR))
 })
+
+test_that("a Theiler window as wide as the plot leaves an empty plot", {
+  # n = 3 and theiler = 3: every cell has |i - j| < 3, so nothing is left
+  empty <- summary(rqa(c("a", "b", "a"), theiler = 3), digits = 10)
+  expect_equal(empty$RR, 0)
+  expect_identical(empty$NRLINE, 0L)
+  expect_true(is.na(empty$DET) && is.na(empty$L) && is.na(empty$LAM))
+  # one short unit does not stop the others
+  both <- summary(
+    rqa(list(long = rep(c("a", "b"), 10), short = c("a", "b", "a")), theiler = 3)
+  )
+  expect_identical(both$unit, c("long", "short"))
+  expect_true(both$RR[1] > 0 && both$RR[2] == 0)
+})
+
+test_that("a pair exactly at the radius recurs whatever the unit", {
+  # 0, 0.2, 0.9, 1.1: four cells at distance 0 and four at 0.2 (the pairs
+  # 0-0.2 and 0.9-1.1, both ways), so radius 0.2 gives 8 of 16 cells.
+  # 1.1 - 0.9 is stored as slightly more than 0.2.
+  x <- c(0, 0.2, 0.9, 1.1)
+  expect_equal(summary(rqa(x, radius = 0.2), digits = 10)$RR, 50)
+  expect_equal(summary(rqa(10 * x, radius = 2), digits = 10)$RR, 50)
+  # 30% of 16 cells needs 5: the radius is 0.2 and both tied pairs recur
+  target <- summary(rqa(x, target_rr = 30), digits = 10)
+  expect_equal(target$radius, 0.2)
+  expect_equal(target$RR, 50)
+  expect_equal(summary(choose_radius(x, target = 30), digits = 10)$RR, 50)
+  # a pair clearly beyond the radius does not recur
+  expect_equal(summary(rqa(x, radius = 0.19), digits = 10)$RR, 25)
+})
