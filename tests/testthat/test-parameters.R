@@ -33,7 +33,13 @@ test_that("Cao's E(1) and E*(1) match the hand-computed values", {
     cao_statistics(e, digits = 15)
   }
   expect_equal(for_metric("maximum")$E[1], 2)
-  expect_equal(for_metric("euclidean")$E[1], sqrt(5))
+  # with Euclidean distance E1 does not level off on five points, and the
+  # call says so
+  expect_warning(
+    euclidean <- for_metric("euclidean"),
+    class = "dynrqa_no_dimension"
+  )
+  expect_equal(euclidean$E[1], sqrt(5))
   # E*: next-value gaps 2, 2, 4, 8 on the z-scored series
   expect_equal(for_metric("maximum")$E_star[1], 4 / sd(x))
 })

@@ -1,3 +1,7 @@
+# DynRQA 0.1.7
+
+* Tests only: the error tests follow the new `group` behaviour, and the Cao test expects its warning. The shipped suite passes (280 expectations).
+
 # DynRQA 0.1.5
 
 * `value =` now comes right after `action =` in every verb that reads data, so the two names for the same column sit together. Calls that pass `time` or a later argument by position need the name.

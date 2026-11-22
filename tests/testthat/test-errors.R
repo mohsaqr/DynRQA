@@ -6,7 +6,22 @@ test_that("input errors carry classes", {
   expect_error(rqa(d, actor = "nope", action = "act"),
     class = "dynrqa_missing_column"
   )
-  expect_error(rqa(d, actor = "actor", action = "act", group = "grp"),
+  # a group that changes within an actor splits the sequence in rqa() ...
+  expect_identical(
+    summary(rqa(d, actor = "actor", action = "act", group = "grp"))$unit,
+    c("A / g1", "A / g2", "B / g1")
+  )
+  # ... but pairs are not split, so there it is still an error
+  expect_error(
+    cross_rqa(d, actor = "actor", action = "act", group = "grp"),
+    class = "dynrqa_bad_grouping"
+  )
+  # and a group value that comes back within a sequence cannot be split
+  back <- data.frame(
+    actor = "A", act = c("a", "b", "a"), grp = c("g1", "g2", "g1"),
+    stringsAsFactors = FALSE
+  )
+  expect_error(rqa(back, actor = "actor", action = "act", group = "grp"),
     class = "dynrqa_bad_grouping"
   )
   expect_error(rqa(c(1.2, 3.4, 2.2)), class = "dynrqa_missing_radius")
