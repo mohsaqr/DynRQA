@@ -2,42 +2,86 @@
 % Please edit documentation in R/network.R
 \name{recurrence_nodes}
 \alias{recurrence_nodes}
-\title{Node Measures of Recurrence Networks}
+\title{Node measures of recurrence networks}
 \usage{
 recurrence_nodes(x, unit = NULL, digits = 2L)
 }
 \arguments{
 \item{x}{A \code{dynrqa_network} result.}
 
-\item{unit}{\code{NULL} (all units), or unit labels or row numbers.}
+\item{unit}{Optional. Unit labels or row numbers. Default \code{NULL}, every
+unit.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table}: the unit columns, \code{node}
-(the time point), \code{degree}, \code{local_clustering} (\code{NA} for nodes with
-fewer than two neighbours), \code{betweenness} and \code{closeness} (\code{NA} for a
-node without a link).
+A data frame of class \code{dynrqa_table}, one row per unit and time
+point, with the unit columns of the result and
+\describe{
+\item{\code{node}}{integer: the time point.}
+\item{\code{degree}}{integer: the number of time points it recurs with.}
+\item{\code{local_clustering}}{numeric: the share of pairs of its
+neighbours that are linked. It is \code{NA} for a node with fewer than
+two neighbours.}
+\item{\code{betweenness}}{numeric: see \emph{Details}.}
+\item{\code{closeness}}{numeric: see \emph{Details}. It is \code{NA} for a node
+without a link.}
+}
 }
 \description{
-Returns the degree, local clustering coefficient, betweenness and
-closeness of every time point (node) behind a \code{\link[=recurrence_network]{recurrence_network()}}
-result. Along time, they show where the dynamics change (Marwan et al.
-2009; Donner et al. 2010).
+In a recurrence network every time point is a node, so that the
+measures of a node can be followed along time. Their course indicates
+where the dynamics of the series change (Marwan et al. 2009; Donner et
+al. 2010).
+
+\code{recurrence_nodes()} returns the degree, the local clustering
+coefficient, the betweenness and the closeness of every time point
+behind a \code{\link[=recurrence_network]{recurrence_network()}} result.
 }
 \details{
 Betweenness is the number of shortest paths between other nodes that
-pass through the node, a path that can go several ways being split
-equally and each pair of end points counted once (Freeman 1977; the
-unnormalised value of \code{igraph::betweenness()}). Closeness is the number
-of nodes the node can reach divided by the sum of its distances to them,
-so it is computed within the node's component, as
-\code{igraph::closeness(normalized = TRUE)} does.
+pass through the node (Freeman 1977). A path that can take several
+routes is divided equally among them, and each pair of end points is
+counted once. This is the unnormalized betweenness of the igraph
+package. It is computed with the algorithm of Brandes (2001).
+
+Closeness is the number of nodes that the node can reach, divided by
+the sum of its distances to them. It is therefore computed within the
+component of the node, as the normalized closeness of igraph is.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
+}
+}
+
 \examples{
 sun <- rqa(sunspot.year,
   target_rr = 5, embed = 2, delay = 3,
   normalize = "zscore"
 )
-recurrence_nodes(recurrence_network(sun))
+net <- recurrence_network(sun)
+recurrence_nodes(net)
+}
+\references{
+Brandes, U. (2001). A faster algorithm for betweenness centrality.
+\emph{Journal of Mathematical Sociology, 25}(2), 163-177.
+\doi{10.1080/0022250X.2001.9990249}
+
+Donner, R. V., Zou, Y., Donges, J. F., Marwan, N., & Kurths, J. (2010).
+Recurrence networks: A novel paradigm for nonlinear time series
+analysis. \emph{New Journal of Physics, 12}(3), 033025.
+\doi{10.1088/1367-2630/12/3/033025}
+
+Freeman, L. C. (1977). A set of measures of centrality based on
+betweenness. \emph{Sociometry, 40}(1), 35-41. \doi{10.2307/3033543}
+
+Marwan, N., Donges, J. F., Zou, Y., Donner, R. V., & Kurths, J. (2009).
+Complex network approach for recurrence analysis of time series.
+\emph{Physics Letters A, 373}(46), 4246-4254.
+\doi{10.1016/j.physleta.2009.09.042}
+}
+\seealso{
+\code{\link[=recurrence_network]{recurrence_network()}} for the measures of the whole network.
 }

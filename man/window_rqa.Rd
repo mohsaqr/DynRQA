@@ -5,7 +5,7 @@
 \alias{print.dynrqa_window}
 \alias{summary.dynrqa_window}
 \alias{plot.dynrqa_window}
-\title{RQA Measures in Sliding Windows}
+\title{RQA measures in sliding windows}
 \usage{
 window_rqa(x, window = 50L, step = NULL)
 
@@ -16,55 +16,96 @@ window_rqa(x, window = 50L, step = NULL)
 \method{plot}{dynrqa_window}(x, measure = "DET", unit = NULL, ...)
 }
 \arguments{
-\item{x}{For \code{window_rqa()}: a \code{dynrqa} result. For the methods: a
-\code{dynrqa_window} result.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}}. The methods
+take the result of this function.}
 
-\item{window}{Window length in positions (default 50).}
+\item{window}{Window length in positions; an integer of 2 or more.
+Default 50.}
 
-\item{step}{Distance between window starts (default \code{window \%/\% 5}, at
-least 1).}
+\item{step}{Distance between window starts; a positive integer.
+Default: a fifth of \code{window}, rounded down, and at least 1.}
 
-\item{digits}{Decimals shown (default 2).}
+\item{digits}{Number of decimals shown. Default 2.}
 
-\item{...}{Ignored.}
+\item{...}{Not used.}
 
 \item{object}{A \code{dynrqa_window} result.}
 
-\item{measure}{For \code{plot()}: the measure to draw (default \code{"DET"}).}
+\item{measure}{For \code{plot()}: the measure to draw. Default \code{"DET"}.}
 
-\item{unit}{For \code{plot()}: units to draw (labels from the \code{unit} column of
-\code{summary()}, or row numbers of the original result). Default: all.}
+\item{unit}{For \code{plot()}: the units to draw, as labels from the
+\code{unit} column of \code{summary()} or as their positions among the units
+that have a window. Default: all.}
 }
 \value{
 An object of class \code{dynrqa_window}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
-per unit and window: the unit columns, \code{window} (its number), \code{start},
-\code{end}, and \code{RR}, \code{DET}, \code{NRLINE}, \code{maxL}, \code{L}, \code{ENTR}, \code{rENTR}, \code{LAM},
-\code{TT}, \code{maxV}, \code{RATIO}, \code{DIV}, \code{VENTR}.
-\item \code{print()} returns \code{x} invisibly. \code{plot()} draws the measure against
-the window centre (one labelled line per unit; with more than eight
-units, grey lines and their mean) and returns \code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
+unit and window, with the columns
+\describe{
+\item{the unit columns}{\code{unit} and the other columns that describe
+the unit, as in the result.}
+\item{\code{window}}{integer: the number of the window within the unit.}
+\item{\code{start}, \code{end}}{integer: the first and the last position of
+the window.}
+\item{the measures}{the thirteen measures of \code{\link[=rqa]{rqa()}}, from \code{RR} to
+\code{VENTR}, computed inside the window.}
 }
+
+\code{print()} returns \code{x} invisibly. \code{plot()} draws the measure against
+the window centre, with one labelled line per unit. With more than
+eight units it draws grey lines and their mean. It returns \code{NULL}
+invisibly.
 }
 \description{
-\code{window_rqa()} recomputes the RQA measures of a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or
-\code{\link[=md_rqa]{md_rqa()}} result inside windows of \code{window} consecutive positions, moved
-forward by \code{step} positions, with the same settings. The result tracks how
-recurrence, determinism or laminarity change over the course of each
-sequence (Webber & Zbilut 2005). For cross and multidimensional results
-the window covers the same positions of both sequences.
+Windowed recurrence quantification analysis describes how the dynamics
+of a sequence change over its course. The measures are computed within
+windows that move along the sequence, so that shifts in recurrence,
+determinism or laminarity can be located in time (Webber & Zbilut
+2005).
+
+\code{window_rqa()} recomputes the measures of a result within windows of
+\code{window} consecutive positions, moved forward by \code{step} positions, with
+the settings of the fit. The result provides the thirteen measures of
+\code{\link[=rqa]{rqa()}} for every window of every unit.
+
+The analysis applies to results of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} and
+\code{\link[=md_rqa]{md_rqa()}}. For diagonal recurrence profiles within windows, use
+\code{\link[=window_profile]{window_profile()}}.
 }
 \details{
-Positions are those of the analysed (embedded) series: with \code{embed = 1}
-they are the original positions. A unit shorter than \code{window} has no
-window; it is reported in a \code{dynrqa_window_too_long} warning.
+Positions refer to the series after embedding, and without embedding
+they are the original positions. The windows start at position 1 and
+then at every \code{step} positions, as long as a full window fits.
+Positions after the last full window belong to no window. For
+cross-recurrence results a window covers the same positions of both
+sequences, over the positions that both sequences have.
+
+Each window uses the radius of its unit, also when the fit determined
+it with \code{target_rr}, and the normalization of the whole series.
+\code{rescale} is applied within each window. A window holds fewer points
+than the whole sequence, so that its measures are less stable and
+depend on the window length.
 }
 \section{Windows without a scale}{
 
-With \code{rescale = "mean"} or \code{"max"} a window whose distances are all zero
-or missing cannot be rescaled. Its measures are \code{NA}, and a
-\code{dynrqa_constant_series} warning says how many windows this concerns.
+With rescaling by the mean or the maximum, a window whose distances are
+all zero or missing cannot be rescaled. Its measures are \code{NA}, and a
+warning reports the number of such windows.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is a joint result, or is not an RQA
+result.}
+\item{\code{dynrqa_window_too_long}}{This error is raised when every unit
+is shorter than the window. A warning of the same class names the
+units that are too short when other units have a window. These
+units have no row.}
+\item{\code{dynrqa_constant_series}}{This warning is described under
+\emph{Windows without a scale}.}
+}
 }
 
 \examples{
@@ -80,6 +121,7 @@ of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
 (pp. 26-94). National Science Foundation.
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=window_profile]{window_profile()}}, \code{\link[=recurrence_trend]{recurrence_trend()}},
-\code{\link[=sensitivity_rqa]{sensitivity_rqa()}}
+\code{\link[=window_profile]{window_profile()}} for diagonal profiles in sliding windows.
+\code{\link[=recurrence_trend]{recurrence_trend()}} for the drift of the whole plot.
+\code{\link[=group_measures]{group_measures()}}, which averages the windows of each unit.
 }

@@ -1,51 +1,87 @@
-#' Joint Recurrence Quantification Analysis
+#' Joint recurrence quantification analysis
 #'
-#' `joint_rqa()` analyses several variables observed at the same time points
-#' through their joint recurrence plot (Romano et al. 2004): two times recur
-#' jointly when every variable recurs there in its own recurrence plot.
-#' Unlike [md_rqa()], which thresholds one distance across all variables,
-#' each variable keeps its own radius (or its own target recurrence rate), so
-#' variables on different scales enter on equal terms.
+#' @description
+#' Joint recurrence quantification analysis describes the times at which
+#' several variables recur together. Each variable has its own recurrence
+#' plot, and the joint recurrence plot marks the pairs of time points that
+#' are recurrent in every one of them (Romano et al. 2004; Marwan et al.
+#' 2007). Each variable keeps its own radius or its own target recurrence
+#' rate, so that variables on different scales contribute on equal terms.
 #'
-#' The variables come from the same sources as in [md_rqa()]: two sequences
-#' (`data` and `y`), team members (`team`), two or more `action` columns, or
-#' a matrix with variables in columns. All variables must have the same
-#' length; nothing is cut. For categorical data a joint recurrence is a
-#' repeat of the whole state vector, the same as [md_rqa()].
+#' `joint_rqa()` computes the measures of [rqa()] for the joint recurrence
+#' plot of several variables observed at the same time points. The result
+#' provides these measures for each unit, together with the radius of each
+#' variable for continuous data.
+#'
+#' For one radius applied to the distance across all variables, use
+#' [md_rqa()]. For categorical data the two analyses coincide, because a
+#' joint recurrence is then a repeat of the whole vector of states.
+#'
+#' @details
+#' The variables are taken from one of four sources: two sequences given
+#' as `data` and `y`, the members of each team, two or more `action`
+#' columns, or a matrix or data frame with variables in columns and time
+#' in rows. The variables of a unit are required to have the same length,
+#' and they enter in full. Each variable is normalized, embedded and
+#' rescaled separately.
 #'
 #' @inheritParams cross_rqa
 #' @param data Variables observed at the same time points: a matrix or data
-#'   frame with variables in columns and time in rows, or a long log read
-#'   with several `action` columns or with `team`.
-#' @param team Column name of a team identifier (constant within an actor).
-#'   The members of a team are its variables.
-#' @param y A second sequence of the same length as `data`. The two
-#'   sequences become the two variables of the joint plot. Give `data` and
-#'   `y` directly, without `action`, `value` or `team`.
-#' @param group With several `action` columns: as in [rqa()], each sequence
-#'   is split into one piece per group value. With `team`: one column that
-#'   is constant within a sequence; teams are not split.
-#' @param radius Continuous data: one radius, or one per variable (recycled).
-#' @param target_rr Continuous data, instead of `radius`: a recurrence rate
-#'   in percent that each variable's own plot reaches (Romano et al. 2004
-#'   fix the recurrence rate of each subsystem).
+#'   frame with variables in columns and time in rows, a long log read with
+#'   several `action` columns or with `team`, or the first of two sequences
+#'   when `y` is given.
+#' @param team Optional. Name of the column identifying teams. It is
+#'   constant within an actor and requires `actor`. The members of a team
+#'   are its variables.
+#' @param y Optional. A second sequence of the same length as `data`. The
+#'   two sequences form the two variables of the joint plot. `action`,
+#'   `value` and `team` are then left as `NULL`.
+#' @param group Optional. With several `action` columns, each sequence is
+#'   divided into one sequence per group value, as in [rqa()]. With `team`,
+#'   one column that is constant within a sequence, and teams are not
+#'   divided.
+#' @param radius For continuous data: one radius for every variable, or
+#'   one per variable, recycled over the variables; numbers of 0 or more.
+#' @param target_rr For continuous data, an alternative to `radius`: a
+#'   recurrence rate in percent that the plot of each variable reaches
+#'   separately, as Romano et al. (2004) fix the recurrence rate of each
+#'   subsystem. The recurrence rate of the joint plot is at most that of
+#'   any one variable.
 #'
-#' @return A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-#'   row per unit with `members`, `n` and, for continuous data, `radii` (the
-#'   radius of each variable).
+#' @return A `dynrqa` object. See [rqa()] for its methods. `summary()` has
+#'   one row per unit, with the columns of [rqa()] and
+#'   \describe{
+#'     \item{`members`}{character: the variables of the unit, joined with
+#'       commas.}
+#'     \item{`n`}{integer: the number of points of the analysed series.}
+#'     \item{`radii`}{character: the radius of each variable, to four
+#'       significant digits, joined with commas. Present only for
+#'       continuous data.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_not_multivariate`}{The input has a single variable.}
+#'   \item{`dynrqa_unequal_lengths`}{The two sequences, or the members of
+#'     a team, differ in length.}
+#' }
+#' The other conditions are those of [rqa()].
 #'
 #' @references
-#' Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). Multivariate
-#' recurrence plots. *Physics Letters A, 330*(3-4), 214-223.
-#'
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
-#' 237-329.
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' @seealso [md_rqa()], [cross_rqa()]
+#' Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). Multivariate
+#' recurrence plots. *Physics Letters A, 330*(3-4), 214-223.
+#' \doi{10.1016/j.physleta.2004.07.066}
+#'
+#' @seealso [md_rqa()] for one radius across the variables. [cross_rqa()]
+#'   for the cross-recurrence of two sequences. [rqa()] for the measures
+#'   and the methods.
 #'
 #' @examples
-#' # DAX and FTSE: each index recurs within its own 5% of distances
+#' # Four stock indices: each recurs within its own 5 percent of distances.
 #' markets <- joint_rqa(EuStockMarkets, target_rr = 5, normalize = "zscore")
 #' summary(markets)
 #' plot(markets)

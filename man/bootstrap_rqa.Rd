@@ -2,7 +2,7 @@
 % Please edit documentation in R/bootstrap.R
 \name{bootstrap_rqa}
 \alias{bootstrap_rqa}
-\title{Bootstrap Confidence Intervals for the Measures of One Recurrence Plot}
+\title{Bootstrap confidence intervals for the measures of one recurrence plot}
 \usage{
 bootstrap_rqa(
   x,
@@ -14,86 +14,124 @@ bootstrap_rqa(
 )
 }
 \arguments{
-\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}}.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
+\code{\link[=joint_rqa]{joint_rqa()}}.}
 
-\item{measures}{Measures to bootstrap, from \code{"DET"}, \code{"L"}, \code{"ENTR"},
-\code{"LAM"}, \code{"TT"} and \code{"VENTR"} (default \code{DET}, \code{L}, \code{LAM}, \code{TT}, the
-four of Schinkel et al. 2009).}
+\item{measures}{Names of the measures to bootstrap, each given once,
+from \code{"DET"}, \code{"L"}, \code{"ENTR"}, \code{"LAM"}, \code{"TT"} and \code{"VENTR"}. Default
+\code{DET}, \code{L}, \code{LAM} and \code{TT}, the four of Schinkel et al. (2009).}
 
-\item{iter}{Number of bootstrap resamples (default 1000).}
+\item{iter}{Number of bootstrap resamples; a positive integer. Default
+1000.}
 
-\item{ci}{Confidence level of the intervals (default 0.95).}
+\item{ci}{Confidence level of the intervals; between 0 and 1. Default
+0.95.}
 
-\item{seed}{Optional seed; the caller's random state is restored.}
+\item{seed}{Optional. Seed for the resamples; a single number. The
+random number state of the caller is restored afterwards.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per unit and
-measure: the unit columns, \code{measure}, \code{observed} (the value of the
-fit), \code{lower} and \code{upper} (the bounds of the percentile interval at
-level \code{ci}, computed as \code{boot::boot.ci(type = "perc")} does; Davison &
-Hinkley 1997) and \code{resamples} (the number of resamples in which the
-measure was defined; a resample without a line that reaches the minimum
-length has no \code{L}, \code{TT} or entropy and is left out). The bounds are
-\code{NA} when no resample defines the measure, as for a plot without
-recurrent points. \code{DET} and \code{LAM} are percentages, as in \code{summary()}.
+A data frame of class \code{dynrqa_table}, one row per unit and
+measure, with the unit columns of the result and
+\describe{
+\item{\code{measure}}{character: the measure.}
+\item{\code{observed}}{numeric: its value in the fit. \code{DET} and \code{LAM} are
+percentages, as in \code{summary()}.}
+\item{\code{lower}, \code{upper}}{numeric: the bounds of the percentile
+interval at level \code{ci}. They are \code{NA} when no resample defines the
+measure, as for a plot without recurrent points.}
+\item{\code{resamples}}{integer: the number of resamples in which the
+measure was defined. A resample without a line that reaches the
+minimum length has no \code{L}, \code{TT} or entropy and is left out.}
+}
 }
 \description{
-\code{bootstrap_rqa()} gives each line-based RQA measure of each unit a
-confidence interval by resampling the line structures of its recurrence
-plot, the method of Schinkel et al. (2009), first proposed by Marwan et
-al. (2008). The plot is reduced to two lists: the lengths of all its
-diagonal lines and the lengths of all its vertical lines, lines of length
-1 (single recurrent points) included. Each list is drawn again with
-replacement, as many lines as it holds, and the measures are recomputed
-from the drawn lines; the interval is the percentile interval of \code{iter}
-such resamples. Marwan (2011, sec. 3.8) names this resampling of line
-structures as one way to obtain confidence intervals and advises against
-deriving them by shuffling the data.
+A bootstrap of the line structures describes the stability of the line
+measures of a single recurrence plot. The method resamples the lines of
+the plot and recomputes the measures from each resample (Schinkel et
+al. 2009; first proposed by Marwan et al. 2008). Marwan (2011) names
+this resampling of line structures as one way to obtain confidence
+intervals and advises against deriving them by shuffling the data.
+
+\code{bootstrap_rqa()} applies the method to each unit of a result. The plot
+is reduced to two lists, the lengths of its diagonal lines and the
+lengths of its vertical lines, in which single recurrent points count
+as lines of length 1. Each list is drawn again with replacement, with
+as many lines as it holds. The result provides the observed value of
+each measure, together with the percentile interval of \code{iter}
+resamples.
+
+For a test against a null hypothesis, use \code{\link[=surrogate_rqa]{surrogate_rqa()}}.
 }
 \details{
-The measures are recomputed as Schinkel's reference program \code{rqaci} does.
-The share measures divide by the points of the resample, not of the plot:
-\code{DET} is the points on drawn diagonal lines of at least \code{min_diag}
-divided by the points on all drawn diagonal lines, and \code{LAM} the same for
-the vertical list and \code{min_vert}. \code{L} and \code{TT} are the mean length of the
-drawn lines that reach the minimum. The minimum line lengths and the
-Theiler window are those of the fit. Two things differ from \code{rqaci}. The
-percentile rule is the one used elsewhere in this package (see the
-return value) and not MATLAB's \code{prctile}; the two bounds differ by less
-than the gap between two neighbouring resampled values. And a resample in
-which a measure is undefined is left out and counted in \code{resamples},
-where \code{rqaci} keeps it and returns no upper bound.
+The intervals describe the stability of a measure given the lines of
+the plot. A line is treated as one independent observation. In the plot
+of one series against itself, every diagonal line appears twice, once
+in each triangle, and neighbouring lines are dependent. The intervals
+are therefore a lower bound on the uncertainty, as in the reference.
+They do not include the uncertainty of the embedding or of the radius.
 
-What the intervals do and do not say. A line is treated as one
-independent observation. In the plot of one series against itself every
-diagonal line appears twice (once in each triangle), and neighbouring
-lines are dependent, so the intervals are a lower bound on the
-uncertainty, as in the reference. They describe the stability of a
-measure given the lines of this plot; they do not carry the uncertainty
-of the embedding or of the radius.
-
-The line of identity. With \code{theiler = 0}, the default of \code{\link[=rqa]{rqa()}}, the
-plot of a series against itself keeps its main diagonal, which is one
-diagonal line as long as the series. A resample holds that line zero,
-one, two or more times, and each copy adds the whole series length to
-\code{DET} and \code{L}, so their intervals then mostly reflect how often that one
-line was drawn. Fit with \code{theiler = 1} (or more) before bootstrapping,
-as the reference program requires; \code{bootstrap_rqa()} uses the fit as it
-is and warns (class \code{dynrqa_line_of_identity}). Cross-recurrence plots
-have no line of identity and are not affected.
-
-Which measures. Only measures that are a function of a line-length list
-can be resampled this way: \code{DET}, \code{L}, \code{ENTR} (diagonal list) and \code{LAM},
-\code{TT}, \code{VENTR} (vertical list). The entropies are plug-in estimates, which
-are biased downwards in a resample (a resample holds at most the lengths
-of the plot), so their intervals sit low and are offered with that
-caveat. \code{RR} is not a property of the lines; \code{maxL}, \code{maxV} and \code{DIV}
-are extremes, for which the bootstrap is not consistent (Bickel &
-Freedman 1981) and a resample can never exceed the observed value.
-These are not available.
+The entropies are plug-in estimates. They are biased downwards in a
+resample, because a resample holds at most the lengths of the plot.
+Their intervals are correspondingly low and are offered with that
+caveat.
 }
+\section{Available measures}{
+
+The method applies to measures that are a function of a list of line
+lengths. These are \code{DET}, \code{L} and \code{ENTR} from the diagonal list, and
+\code{LAM}, \code{TT} and \code{VENTR} from the vertical list. \code{RR} is not a property
+of the lines. \code{maxL}, \code{maxV} and \code{DIV} are extremes. The bootstrap is
+not consistent for extremes (Bickel & Freedman 1981), and a resample
+cannot exceed the observed value. These four measures are unavailable.
+}
+
+\section{The line of identity}{
+
+Without a Theiler window, which is the default of \code{\link[=rqa]{rqa()}}, the plot of
+a series against itself keeps its main diagonal as one diagonal line of
+the length of the series. A resample contains that line zero, one, two
+or more times, and each copy adds the whole series length to \code{DET} and
+\code{L}. Their intervals then largely reflect how often that one line was
+drawn. The reference program requires a Theiler window, and a fit with
+a window of 1 or more is recommended before bootstrapping.
+\code{bootstrap_rqa()} uses the fit as it is and gives a warning.
+Cross-recurrence plots have no line of identity and are unaffected.
+}
+
+\section{Agreement with the reference program}{
+
+The measures are recomputed as in rqaci, the reference program of
+Schinkel et al. (2009). The share measures divide by the points of the
+resample. \code{DET} is the number of points on drawn diagonal lines that
+reach the minimum length, divided by the number of points on all drawn
+diagonal lines. \code{LAM} is the same for the vertical list. \code{L} and \code{TT}
+are the mean length of the drawn lines that reach the minimum. The
+minimum line lengths and the Theiler window are those of the fit.
+
+Two conventions differ from rqaci. The percentile rule is that of the
+\code{boot.ci()} function of the boot package (Davison & Hinkley 1997),
+which is used throughout this package, whereas rqaci uses the \code{prctile}
+function of MATLAB. The two bounds differ by less than the gap between
+two neighbouring resampled values. A resample in which a measure is
+undefined is omitted here, and \code{resamples} reports the number that
+remain, whereas rqaci keeps it and returns no upper bound.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_measure}}{\code{measures} names a measure that is not a
+function of the line lengths, or names one twice.}
+\item{\code{dynrqa_bad_input}}{Any other invalid argument.}
+\item{\code{dynrqa_line_of_identity}}{This warning is given when the
+result was fitted without a Theiler window and is not a
+cross-recurrence result.}
+}
+}
+
 \examples{
 sun <- rqa(sunspot.year,
   target_rr = 5, normalize = "zscore", theiler = 1
@@ -102,28 +140,29 @@ bootstrap_rqa(sun, iter = 200, seed = 1)
 bootstrap_rqa(sun, measures = c("ENTR", "VENTR"), iter = 200, seed = 1)
 }
 \references{
-Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence
-bounds of recurrence-based complexity measures. \emph{Physics Letters A,
-373}(26), 2245-2250. \doi{10.1016/j.physleta.2009.04.045}
+Bickel, P. J., & Freedman, D. A. (1981). Some asymptotic theory for the
+bootstrap. \emph{The Annals of Statistics, 9}(6), 1196-1217.
+\doi{10.1214/aos/1176345637}
+
+Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap methods and their
+application}. Cambridge University Press.
+\doi{10.1017/CBO9780511802843}
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+based data analysis. \emph{International Journal of Bifurcation and Chaos,
+21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
 
 Marwan, N., Schinkel, S., & Kurths, J. (2008). Significance for a
 recurrence based transition analysis. \emph{Proceedings of the International
 Symposium on Nonlinear Theory and its Applications (NOLTA2008)},
 Budapest, 412-415.
 
-Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
-based data analysis. \emph{International Journal of Bifurcation and Chaos,
-21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
-
-Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap methods and their
-application}. Cambridge University Press.
-
-Bickel, P. J., & Freedman, D. A. (1981). Some asymptotic theory for the
-bootstrap. \emph{The Annals of Statistics, 9}(6), 1196-1217.
-\doi{10.1214/aos/1176345637}
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence
+bounds of recurrence-based complexity measures. \emph{Physics Letters A,
+373}(26), 2245-2250.\cr \doi{10.1016/j.physleta.2009.04.045}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=line_lengths]{line_lengths()}} for the lists that are resampled,
-\code{\link[=surrogate_rqa]{surrogate_rqa()}} for a test against surrogate data, \code{\link[=compare_rqa]{compare_rqa()}}
-for differences between groups of units.
+\code{\link[=line_lengths]{line_lengths()}} for the lists that are resampled.
+\code{\link[=surrogate_rqa]{surrogate_rqa()}} for a test against surrogate data. \code{\link[=compare_rqa]{compare_rqa()}}
+for groups of units.
 }

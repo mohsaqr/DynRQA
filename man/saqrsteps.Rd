@@ -3,14 +3,16 @@
 \docType{data}
 \name{saqrsteps}
 \alias{saqrsteps}
-\title{Daily Step Counts of One Person}
+\title{Daily step counts of one person}
 \format{
 A data frame with 861 rows and 4 columns:
 \describe{
-\item{date}{Calendar day, as text in the form \code{YYYY-MM-DD}.}
-\item{Steps}{Number of steps on that day (numeric, 120 to 25,096).}
-\item{Seq}{Day number (integer, 1 to 861).}
-\item{ID}{Identifier of the person (\code{"Saqr"} on every row).}
+\item{\code{date}}{Character calendar day, in the form \code{YYYY-MM-DD}.}
+\item{\code{Steps}}{Numeric number of steps on that day, 120 to 25,096.
+Pass it as \code{value}.}
+\item{\code{Seq}}{Integer day number, 1 to 861. Pass it as \code{order}.}
+\item{\code{ID}}{Character identifier of the person, \code{"Saqr"} on every
+row.}
 }
 }
 \source{
@@ -23,14 +25,21 @@ this repository.
 saqrsteps
 }
 \description{
-The daily step count of one person on 861 consecutive days, from
-2020-11-18 to 2023-03-28. A single continuous time series with no missing
-days, for examples of continuous recurrence quantification.
+\code{saqrsteps} contains the daily step count of one person on 861
+consecutive days, from 2020-11-18 to 2023-03-28. The data form a single
+continuous time series without missing days.
+
+The dataset illustrates continuous recurrence quantification, in which
+a radius, a normalization and an embedding are chosen by the analyst.
 }
 \examples{
 rqa(saqrsteps,
   value = "Steps", order = "Seq",
   normalize = "zscore", target_rr = 5
 )
+}
+\seealso{
+\code{\link[=rqa]{rqa()}} for the analysis. \code{\link[=estimate_delay]{estimate_delay()}} and
+\code{\link[=choose_radius]{choose_radius()}} to choose its settings.
 }
 \keyword{datasets}

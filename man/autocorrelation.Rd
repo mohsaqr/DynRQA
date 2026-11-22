@@ -2,25 +2,56 @@
 % Please edit documentation in R/parameters.R
 \name{autocorrelation}
 \alias{autocorrelation}
-\title{Autocorrelation by Lag}
+\title{Autocorrelation by lag}
 \usage{
 autocorrelation(x, unit = NULL, digits = 2L)
 }
 \arguments{
 \item{x}{A \code{dynrqa_delay} result computed with \code{method = "acf"}.}
 
-\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
+\item{unit}{Optional. Unit labels or row numbers. Default \code{NULL}, every
+sequence.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table}: the unit columns, \code{lag}
-and \code{acf}.
+A data frame of class \code{dynrqa_table}, one row per sequence and
+lag, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow where they apply.}
+\item{\code{lag}}{integer: the lag, from 0 to \code{lag_max}.}
+\item{\code{acf}}{numeric: the autocorrelation, as \code{\link[stats:acf]{stats::acf()}}
+estimates it. It is \code{NA} at a lag beyond the series.}
+}
 }
 \description{
-Returns the autocorrelation curves behind an
-\code{estimate_delay(method = "acf")} result: one row per sequence and lag.
+The autocorrelation of a series at a lag is the correlation between its
+values and the values that many steps later. It describes linear
+dependence, and its first zero or its decay to 1/e is a simple choice
+for the embedding delay (Kantz & Schreiber 2004).
+
+\code{autocorrelation()} returns the curves behind an \code{\link[=estimate_delay]{estimate_delay()}}
+result computed with the autocorrelation rule, with one row per
+sequence and lag.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} was computed with \code{method = "ami"}.}
+\item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
+}
+}
+
 \examples{
-autocorrelation(estimate_delay(sunspot.year, method = "acf", lag_max = 10))
+lag <- estimate_delay(sunspot.year, method = "acf", lag_max = 10)
+autocorrelation(lag)
+}
+\references{
+Kantz, H., & Schreiber, T. (2004). \emph{Nonlinear time series analysis} (2nd
+ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
+}
+\seealso{
+\code{\link[=estimate_delay]{estimate_delay()}} for the delay chosen from the curve.
+\code{\link[=mutual_information]{mutual_information()}} for the nonlinear counterpart.
 }

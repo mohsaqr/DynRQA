@@ -5,7 +5,7 @@
 \alias{print.dynrqa_sensitivity}
 \alias{summary.dynrqa_sensitivity}
 \alias{plot.dynrqa_sensitivity}
-\title{Sensitivity of RQA Measures to Their Settings}
+\title{Sensitivity of RQA measures to their settings}
 \usage{
 sensitivity_rqa(
   x,
@@ -25,41 +25,83 @@ sensitivity_rqa(
 \method{plot}{dynrqa_sensitivity}(x, measure = "DET", ...)
 }
 \arguments{
-\item{x}{For \code{sensitivity_rqa()}: a \code{dynrqa} result. For the methods: a
-\code{dynrqa_sensitivity} result.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
+\code{\link[=joint_rqa]{joint_rqa()}}. For the methods: a \code{dynrqa_sensitivity} result.}
 
-\item{radius, target_rr, embed, delay, min_diag, min_vert, theiler}{Values to
-try. \code{NULL} keeps the value used in \code{x}. Varying \code{radius} fixes the
-radius; varying \code{target_rr} (or a result fitted with \code{target_rr})
-chooses each unit's radius for that recurrence rate.}
+\item{radius, target_rr}{Optional. Vectors of the values to try, for
+continuous data. One of the two can be varied. Default \code{NULL}, the
+value used in \code{x}.}
 
-\item{digits}{Decimals shown (default 2).}
+\item{embed, delay, min_diag, min_vert, theiler}{Optional. Vectors of the
+values to try. Default \code{NULL}, the value used in \code{x}. At least one
+setting is varied.}
 
-\item{...}{Ignored.}
+\item{digits}{Number of decimals shown. Default 2.}
+
+\item{...}{Not used.}
 
 \item{object}{A \code{dynrqa_sensitivity} result.}
 
-\item{measure}{For \code{plot()}: the measure to draw (default \code{"DET"}).}
+\item{measure}{For \code{plot()}: the measure to draw. Default \code{"DET"}.}
 }
 \value{
 An object of class \code{dynrqa_sensitivity}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
-per setting and unit: \code{setting} (its number), the varied settings,
-the unit columns and the ten measures.
-\item \code{print()} returns \code{x} invisibly. \code{plot()} draws the mean of a measure
-against the first varied setting (one labelled line per value of a
-second varied setting, or per group) and returns \code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
+setting and unit, with the columns
+\describe{
+\item{\code{setting}}{integer: the number of the combination of
+settings.}
+\item{the varied settings}{one column for each argument that was
+given, named after it, with the value used in that setting.}
+\item{the unit columns}{\code{unit} and the other columns that describe
+the unit, as in the result.}
+\item{the measures}{the thirteen measures of \code{\link[=rqa]{rqa()}}, from \code{RR} to
+\code{VENTR}.}
 }
+
+\code{print()} returns \code{x} invisibly. \code{plot()} draws the mean of a measure
+over the units against the first varied setting. It draws one
+labelled line per value of a second varied setting, or one per group
+when a single setting is varied. It returns \code{NULL} invisibly.
 }
 \description{
-\code{sensitivity_rqa()} reruns a \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result
-over a grid of alternative settings: every combination of the values
-given for \code{radius} or \code{target_rr}, \code{embed}, \code{delay}, \code{min_diag},
-\code{min_vert} and \code{theiler}, with the other settings as in \code{x}. It shows
-whether a result depends on an arbitrary choice (Marwan et al. 2007;
-Wallot 2017).
+A sensitivity analysis examines how far a recurrence result depends on
+the settings chosen by the analyst. The radius, the embedding, the
+minimum line lengths and the Theiler window all influence the measures,
+and a conclusion is better supported when it holds across a range of
+plausible values (Marwan et al. 2007; Wallot 2017).
+
+\code{sensitivity_rqa()} repeats the analysis of a result over a grid of
+alternative settings. The grid contains every combination of the values
+given for the radius or the target recurrence rate, the embedding, the
+minimum line lengths and the Theiler window. The result provides the
+measures of every unit under each combination.
+
+The data and the remaining settings are those of the fit. For change
+along a sequence under fixed settings, use \code{\link[=window_rqa]{window_rqa()}}.
 }
+\details{
+The type of the data, the normalization, the rescaling and the metric
+are taken from the fit. Varying \code{radius} fixes the radius at each value
+given. Varying \code{target_rr} determines the radius of each unit for each
+recurrence rate given. When neither is varied, a result fitted with
+\code{target_rr} has the radius of each unit determined again in every
+setting, and a result fitted with \code{radius} keeps that radius. For a
+joint result, a value of \code{radius} applies to every variable.
+}
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is not an RQA result, no setting is
+given, the radius and the target recurrence rate are both given, or
+either is given for categorical data.}
+\item{\code{dynrqa_too_short}}{A sequence is too short for an embedding
+in the grid.}
+}
+A value that is not valid raises the conditions of \code{\link[=rqa]{rqa()}}.
+}
+
 \examples{
 sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
 grid <- sensitivity_rqa(sun,
@@ -72,12 +114,14 @@ plot(grid, measure = "DET")
 \references{
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
-237-329.
+237-329. \doi{10.1016/j.physrep.2006.11.001}
 
 Wallot, S. (2017). Recurrence quantification analysis of processes and
 products of discourse: A tutorial in R. \emph{Discourse Processes, 54}(5-6),
-382-405.
+382-405. \doi{10.1080/0163853X.2017.1297921}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=window_rqa]{window_rqa()}}
+\code{\link[=rqa]{rqa()}} for the settings. \code{\link[=choose_radius]{choose_radius()}} and
+\code{\link[=estimate_delay]{estimate_delay()}} to choose them. \code{\link[=window_rqa]{window_rqa()}} for change along
+the sequence.
 }

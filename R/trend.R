@@ -1,68 +1,89 @@
-#' Recurrence Trend: Paling of the Plot Away From the Main Diagonal
+#' Recurrence trend: paling of the plot away from the main diagonal
 #'
-#' `recurrence_trend()` returns TREND for each unit: how fast the recurrence
-#' plot pales away from the main diagonal. A value near zero means that
-#' states recur as often at long time distances as at short ones; a negative
-#' value means that recurrence fades with the time distance, which is what a
-#' drifting (non-stationary) series gives (Webber & Zbilut 1994; Marwan et
-#' al. 2007).
+#' @description
+#' The trend of a recurrence plot describes how recurrence changes with
+#' the time distance between two points. It is the slope of the recurrence
+#' on a diagonal against the distance of that diagonal from the main
+#' diagonal. A value near zero indicates that states recur as often at
+#' long time distances as at short ones. A negative value indicates that
+#' recurrence fades with the time distance, as it does for a drifting,
+#' non-stationary series (Webber & Zbilut 1994; Marwan et al. 2007).
 #'
-#' TREND is the least-squares slope of the recurrence of a diagonal on its
-#' distance from the main diagonal, times 1000. With \eqn{RR_k} the
-#' percentage of recurrent cells on diagonal \eqn{k} (the cells that pair
-#' position \eqn{j} of `x` with position \eqn{j + k} of `y`; \eqn{n - k}
-#' cells in the plot of one series of length \eqn{n}) and \eqn{K} the last
-#' diagonal used,
+#' `recurrence_trend()` computes the trend of each unit of a result. For
+#' cross-recurrence plots the result provides one trend on each side of
+#' the main diagonal.
+#'
+#' @details
+#' `TREND` is the least-squares slope of the recurrence of a diagonal on
+#' its distance from the main diagonal, multiplied by 1000. Let
+#' \eqn{RR_k} be the percentage of recurrent points on diagonal \eqn{k},
+#' which pairs position \eqn{j} of `x` with position \eqn{j + k} of `y`.
+#' In the plot of one series of length \eqn{n}, this diagonal has
+#' \eqn{n - k} points. With \eqn{K} the last diagonal used,
 #' \deqn{TREND = 1000 \frac{\sum_{k} (k - \bar{k}) (RR_k - \overline{RR})}
 #'   {\sum_{k} (k - \bar{k})^2}, \quad k = 1, \ldots, K.}
-#' The unit is percent recurrence per 1000 steps of time distance. This is
-#' the value of `crqa::wincrqa(trend = TRUE)`, and 100000 times the value of
-#' `nonlinearTseries::rqa()`, which regresses fractions and has no factor
-#' 1000.
+#' The unit is percent recurrence per 1000 steps of time distance.
 #'
-#' The outermost diagonals hold few cells, so their recurrence is noisy and
-#' they are left out: `border` is the number left out, and
-#' \eqn{K = n - 1 - border}. A Theiler window set in the analysis removes the
-#' diagonals inside it, so the regression then starts at `k = theiler`.
-#' TREND is `NA` when fewer than two diagonals are left.
+#' The outermost diagonals hold few points, so that their recurrence is
+#' noisy, and they are omitted. `border` is the number omitted, so that
+#' \eqn{K} is \eqn{n - 1} minus `border`. A Theiler window set in the
+#' analysis removes the diagonals within it, and the regression then
+#' starts at the diagonal whose number equals the Theiler window. `TREND`
+#' is `NA` when fewer than two diagonals remain.
 #'
-#' A cross-recurrence plot is not symmetric, so it has one trend on each
-#' side of the main diagonal (Marwan et al. 2007). `TREND` is that of the
-#' positive lags (`y` later than `x`, as in [diagonal_profile()]) and
-#' `TREND_negative` that of the negative lags (`x` later than `y`). For a
-#' plot of one series against itself the two are equal and only `TREND` is
-#' returned.
+#' A cross-recurrence plot is not symmetric and therefore has one trend on
+#' each side of the main diagonal (Marwan et al. 2007). `TREND` refers to
+#' the positive lags, at which `y` is later than `x`, as in
+#' [diagonal_profile()]. `TREND_negative` refers to the negative lags, at
+#' which `x` is later than `y`. For the plot of one series against itself
+#' the two are equal, and `TREND` alone is returned.
 #'
-#' A second definition is in use: `sRQA` and `RecurrenceAnalysis.jl` centre
-#' the lags half a step away from their mean, which gives another value from
-#' the same diagonals. It is not implemented here.
+#' @section Agreement with other software:
+#' `TREND` equals the trend returned by the `wincrqa()` function of crqa.
+#' It is 100000 times the trend of the `rqa()` function of
+#' nonlinearTseries, which regresses fractions and applies no factor of
+#' 1000. A second definition is in use. sRQA and RecurrenceAnalysis.jl
+#' centre the lags half a step away from their mean, which gives a
+#' different value from the same diagonals. This definition is not
+#' implemented.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or [joint_rqa()].
-#' @param border Number of outermost diagonals left out. Default `NULL`:
-#'   `round(0.1 * n)` for a plot with `n` positions on the side the lag runs
-#'   along, as in `crqa`.
-#' @param digits Decimals (default 2).
+#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
+#'   [joint_rqa()].
+#' @param border Optional. Number of outermost diagonals omitted; an
+#'   integer of 0 or more. By default a tenth of the positions on the side
+#'   along which the lag runs, rounded, as in crqa.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per unit: the
-#'   unit columns, `diagonals` (the number of diagonals in the regression)
-#'   and `TREND`. Results of [cross_rqa()] also have `diagonals_negative`
-#'   and `TREND_negative`, for the negative lags. `TREND` is `NA` where
-#'   fewer than two diagonals are left.
+#' @return A data frame of class `dynrqa_table`, one row per unit, with
+#'   the unit columns of the result and
+#'   \describe{
+#'     \item{`diagonals`}{integer: the number of diagonals in the
+#'       regression.}
+#'     \item{`TREND`}{numeric: the trend. It is `NA` when fewer than two
+#'       diagonals are left.}
+#'     \item{`diagonals_negative`, `TREND_negative`}{the same for the
+#'       negative lags. Present only for cross-recurrence results.}
+#'   }
 #'
 #' @references
-#' Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
-#' physiological systems and states using recurrence plot strategies.
-#' *Journal of Applied Physiology, 76*(2), 965-973.
+#' Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+#' Unidimensional and multidimensional methods for recurrence
+#' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' \doi{10.32614/RJ-2021-062}
 #'
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
-#' 237-329.
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
-#' Unidimensional and multidimensional methods for recurrence quantification
-#' analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
+#' physiological systems and states using recurrence plot strategies.
+#' *Journal of Applied Physiology, 76*(2), 965-973.
+#' \doi{10.1152/jappl.1994.76.2.965}
 #'
-#' @seealso [rqa()], [diagonal_profile()], [window_rqa()]
+#' @seealso [diagonal_profile()] for the recurrence of each diagonal near
+#'   the main one. [window_rqa()] for change along the sequence.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, target_rr = 5, normalize = "zscore")

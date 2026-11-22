@@ -3,35 +3,49 @@
 \docType{data}
 \name{group_regulation_long}
 \alias{group_regulation_long}
-\title{Group Regulation Actions in Collaborative Learning (Long Format)}
+\title{Group regulation actions in collaborative learning}
 \format{
 A data frame with 27,533 rows and 6 columns:
 \describe{
-\item{Actor}{Student identifier (integer, 1-2000).}
-\item{Achiever}{Achievement level of the student (\code{"High"} or \code{"Low"}).}
-\item{Group}{Team identifier (1-200); constant within a student.}
-\item{Course}{Course identifier (\code{"A"}, \code{"B"} or \code{"C"}).}
-\item{Time}{Time stamp of the action (POSIXct).}
-\item{Action}{Regulation action: \code{adapt}, \code{cohesion}, \code{consensus},
-\code{coregulate}, \code{discuss}, \code{emotion}, \code{monitor}, \code{plan} or \code{synthesis}.}
+\item{\code{Actor}}{Integer student identifier, 1 to 2,000. Pass it as
+\code{actor}.}
+\item{\code{Achiever}}{Character achievement level of the student, \code{"High"}
+or \code{"Low"}. Teams 1 to 100 are high achievers and teams 101 to 200
+low achievers.}
+\item{\code{Group}}{Numeric team identifier, 1 to 200. Each student belongs
+to one team. Pass it as \code{team}.}
+\item{\code{Course}}{Character course identifier, \code{"A"}, \code{"B"} or \code{"C"}.}
+\item{\code{Time}}{POSIXct time stamp of the action. Pass it as \code{time}.}
+\item{\code{Action}}{Character regulation action, one of \code{adapt},
+\code{cohesion}, \code{consensus}, \code{coregulate}, \code{discuss}, \code{emotion},
+\code{monitor}, \code{plan} and \code{synthesis}. Pass it as \code{action}.}
 }
 }
 \source{
-Copied unchanged from the Nestimate package (MIT licence);
-see \code{data-raw/group_regulation_long.R}.
+Copied unchanged from the Nestimate package (MIT licence). The
+copy is made by the script \code{group_regulation_long.R} in \code{data-raw}.
 }
 \usage{
 group_regulation_long
 }
 \description{
-An event log of regulation actions coded from the discussions of 2,000
-students working in 200 teams of ten. Each row is one coded action. The
-same dataset ships with the Nestimate and tna packages.
+\code{group_regulation_long} contains coded regulation actions of students
+during collaborative learning. It holds 27,533 timestamped actions by
+2,000 students who worked in 200 teams of ten across three courses. The
+data are an event log in long format, with one row per action.
+
+The dataset illustrates categorical recurrence quantification. Each
+student provides one sequence of actions, students of a team can be
+analysed as pairs, and a team can be analysed as one multidimensional
+sequence. The same dataset is distributed with the Nestimate and tna
+packages.
 }
 \examples{
-rqa(subset(group_regulation_long, Group <= 5),
-  actor = "Actor",
-  action = "Action", time = "Time"
-)
+students <- subset(group_regulation_long, Group <= 5)
+rqa(students, actor = "Actor", action = "Action", time = "Time")
+}
+\seealso{
+\code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} and \code{\link[=sync_network]{sync_network()}}, whose examples
+use these data.
 }
 \keyword{datasets}

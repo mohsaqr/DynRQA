@@ -117,64 +117,128 @@
   as.integer(iter)
 }
 
-#' Diagonal Recurrence Profiles: Lead and Lag Within Pairs
+#' Diagonal recurrence profiles: lead and lag within pairs
 #'
-#' `diagonal_profile()` measures, for every pair of sequences, how often the
-#' second sequence (`y`) repeats the first (`x`) exactly `k` steps later, for
-#' `k` from `-max_lag` to `max_lag` (Wallot & Leonardi 2018). Recurrence at
-#' lag `k` is the percentage of recurrent cells on diagonal `k` of the
-#' cross-recurrence plot. Chance is the recurrence rate of the whole plot:
-#' what alignment would give if it carried no information. Excess is
-#' recurrence minus chance, in percentage points.
+#' @description
+#' The diagonal recurrence profile describes the timing of the coupling
+#' between two sequences. Each diagonal of their cross-recurrence plot
+#' corresponds to one lag, and the recurrence on a diagonal indicates how
+#' often the second sequence repeats the first at that lag. The lag at
+#' which the profile peaks indicates which sequence tends to follow the
+#' other (Richardson & Dale 2005; Wallot & Leonardi 2018).
 #'
-#' A peak at a positive lag means `y` follows `x` (`x` leads); a peak at a
-#' negative lag means `x` follows `y`. With `iter > 0`, a circular-shift
-#' surrogate test asks whether the peak exceeds what the same two sequences
-#' give when their alignment is broken: `y` is shifted by more than
-#' `max_lag` steps, which keeps each sequence's own structure.
+#' `diagonal_profile()` computes the profile of every pair of sequences
+#' for the lags from `-max_lag` to `max_lag`. The result provides the peak
+#' of each profile and the sequence that leads at the peak, together with
+#' a surrogate test of the peak when `iter` is above 0.
+#'
+#' Pairs are formed as in [cross_rqa()]. Use [window_profile()] for the
+#' profile within sliding windows.
+#'
+#' @details
+#' Recurrence at lag \eqn{k} is the percentage of recurrent points on
+#' diagonal \eqn{k}, which pairs position \eqn{j} of `x` with position
+#' \eqn{j + k} of `y`. Chance is the recurrence rate of the whole plot. It
+#' represents the recurrence expected if the alignment of the two
+#' sequences carried no information, and it is unchanged by any reordering
+#' of either sequence. Excess is recurrence minus chance, in percentage
+#' points.
+#'
+#' The peak is the lag with the largest excess. Among equal excesses the
+#' lag closest to 0 is taken, and of two such lags the negative one. A
+#' peak at a positive lag indicates that `y` follows `x`, so that `x`
+#' leads. A peak at a negative lag indicates that `x` follows `y`. A peak
+#' describes the timing of shared states. It does not establish that one
+#' sequence influences the other.
+#'
+#' @section Surrogate test:
+#' The test examines whether the peak exceeds what the same two sequences
+#' produce when their alignment is broken. For each surrogate, `y` is
+#' circularly shifted by more than `max_lag` steps, which preserves the
+#' structure of each sequence. The test statistic is the largest excess
+#' over the lags. When a sequence admits at most `iter` distinct shifts,
+#' each shift is used once and the test is exact. Otherwise `iter`
+#' distinct shifts are drawn. The p-value is \eqn{(b + 1) / (m + 1)} for
+#' \eqn{b} of \eqn{m} surrogates at least as extreme (Phipson & Smyth
+#' 2010). A pair too short to be shifted beyond `max_lag` has no
+#' surrogate, and its p-value is `NA`.
 #'
 #' @inheritParams cross_rqa
-#' @param max_lag Largest lag in steps (default 10).
-#' @param iter Maximum number of surrogates for the test (default 1000; `0`
-#'   skips the test). When a sequence admits at most `iter` distinct
-#'   surrogates, each is used once and the test is exact; otherwise `iter`
-#'   distinct ones are drawn. The p-value is (b + 1) / (m + 1) for b of m
-#'   surrogates at least as extreme (Phipson & Smyth 2010).
-#' @param seed Optional seed for the surrogates; the caller's random state is
-#'   restored afterwards.
+#' @param target_rr For continuous data, an alternative to `radius`: a
+#'   recurrence rate in percent. Each pair receives the smallest radius
+#'   that reaches it in its own plot. The radius is not reported.
+#' @param max_lag Largest lag in steps; an integer of 0 or more. Default
+#'   10.
+#' @param iter Maximum number of surrogates for the test. Default 1000. A
+#'   value of 0 omits the test.
+#' @param seed Optional. Seed for the surrogates; a single number. The
+#'   random number state of the caller is restored afterwards.
 #' @param x,object A `dynrqa_profile` result.
-#' @param digits Decimals shown (default 2). p-values are never rounded.
-#' @param unit For `plot()`: the pair to draw (a label from the `unit`
-#'   column of `summary()`, or its row number). Default: the first.
-#' @param ... Ignored.
+#' @param digits Number of decimals shown. Default 2. p-values are shown
+#'   unrounded.
+#' @param unit For `plot()`: the pair to draw, as a label from the
+#'   `unit` column of `summary()` or as its row number. Default: the first.
+#' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_profile`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per pair: `unit`, `team` (when given), `x`, `y`, `peak_lag`,
-#'     `peak_excess`, `leader` (the sequence that leads at the peak, or
-#'     `"none"` when the peak is at lag 0 or has no excess), and, with
-#'     `iter > 0`, `surrogates` (the number used), `p` and `p_adjusted`
-#'     (Benjamini-Hochberg over pairs).
-#'   - [lag_recurrence()] returns the full profile.
-#'   - `print()` returns `x` invisibly; `plot()` draws the profile of one pair
-#'     and returns `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   pair, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the pair.}
+#'     \item{`team`, `group`}{character: present only when given.}
+#'     \item{`x`, `y`}{character: the labels of the two sequences.}
+#'     \item{`peak_lag`}{integer: the lag with the largest excess.}
+#'     \item{`peak_excess`}{numeric: the excess recurrence at that lag, in
+#'       percentage points.}
+#'     \item{`leader`}{character: the sequence that leads at the peak.
+#'       This is `x` for a positive lag and `y` for a negative one. It is
+#'       `"none"` when the peak is at lag 0 or has no excess.}
+#'     \item{`surrogates`}{integer: the number of surrogates used. This
+#'       column and the next two are present only when the test is run.}
+#'     \item{`p`}{numeric: the p-value of the peak.}
+#'     \item{`p_adjusted`}{numeric: `p` adjusted over the pairs by the
+#'       method of Benjamini and Hochberg (1995).}
+#'   }
+#'
+#'   [lag_recurrence()] returns the full profile. `print()` returns `x`
+#'   invisibly. `plot()` draws the profile of one pair with its chance
+#'   level and peak. It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_no_pairs`}{No team has two sequences.}
+#'   \item{`dynrqa_short_for_surrogates`}{This warning reports how many
+#'     pairs are too short for the test.}
+#' }
+#' The other conditions are those of [cross_rqa()].
 #'
 #' @references
-#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
-#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
-#' profiles (DCRP), and multidimensional recurrence quantification analysis
-#' (MdRQA) - a tutorial in R. *Frontiers in Psychology, 9*, 2232.
+#' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+#' rate: A practical and powerful approach to multiple testing. *Journal of
+#' the Royal Statistical Society: Series B, 57*(1), 289-300.
+#' \doi{10.1111/j.2517-6161.1995.tb02031.x}
 #'
 #' Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 #' zero: Calculating exact p-values when permutations are randomly drawn.
 #' *Statistical Applications in Genetics and Molecular Biology, 9*(1), 39.
+#' \doi{10.2202/1544-6115.1585}
 #'
 #' Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling
 #' between speakers' and listeners' eye movements and its relationship to
 #' discourse comprehension. *Cognitive Science, 29*(6), 1045-1060.
+#' \doi{10.1207/s15516709cog0000_29}
 #'
-#' @seealso [lag_recurrence()], [window_profile()], [anisotropy()],
-#'   [sync_network()], [cross_rqa()]
+#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+#' profiles (DCRP), and multidimensional recurrence quantification analysis
+#' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article 2232.
+#' \doi{10.3389/fpsyg.2018.02232}
+#'
+#' @seealso [lag_recurrence()] for the profile at every lag.
+#'   [window_profile()] for profiles in sliding windows. [sync_network()]
+#'   for team networks built from lagged recurrence. [anisotropy()] for
+#'   another description of a pair.
 #'
 #' @examples
 #' teams <- subset(group_regulation_long, Group <= 2)
@@ -339,20 +403,54 @@ plot.dynrqa_profile <- function(x, unit = NULL, digits = 2L, ...) {
   invisible(NULL)
 }
 
-#' Lag-by-Lag Recurrence of a Diagonal Profile
+#' Lag-by-lag recurrence of a diagonal profile
 #'
-#' Returns the full diagonal recurrence profile of a [diagonal_profile()]
-#' result: one row per pair and lag.
+#' @description
+#' A diagonal recurrence profile gives, for each lag, the percentage of
+#' recurrent points on the corresponding diagonal of the cross-recurrence
+#' plot (Wallot & Leonardi 2018). The shape of the profile indicates
+#' whether the coupling between two sequences is concentrated at one lag
+#' or spread over several.
+#'
+#' `lag_recurrence()` returns the full profile behind a
+#' [diagonal_profile()] result, with one row per pair and lag.
 #'
 #' @param x A `dynrqa_profile` result.
-#' @param unit `NULL` (all pairs), or pair labels (from the `unit` column of
-#'   `summary()`) or row numbers.
-#' @param digits Decimals (default 2).
+#' @param unit Optional. Pair labels from the `unit` column of `summary()`,
+#'   or row numbers. Default `NULL`, every pair.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table`: the pair columns (`unit`,
-#'   `team` when given, `x`, `y`), `lag`, `recurrence` (percent of cells on
-#'   that diagonal that recur), `chance` (recurrence rate of the whole plot,
-#'   percent) and `excess` (`recurrence - chance`, percentage points).
+#' @return A data frame of class `dynrqa_table`, one row per pair and lag,
+#'   with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the pair. The columns `team`
+#'       and `group` follow when given, then `x` and `y`, the labels of
+#'       the two sequences.}
+#'     \item{`lag`}{integer: the lag. Positive lags are `y` later than
+#'       `x`.}
+#'     \item{`recurrence`}{numeric: the percentage of the points on that
+#'       diagonal that are recurrent. It is `NA` for a lag that exceeds
+#'       the length of the pair.}
+#'     \item{`chance`}{numeric: the recurrence rate of the whole plot, in
+#'       percent. It is the same at every lag of a pair.}
+#'     \item{`excess`}{numeric: recurrence minus chance, in percentage
+#'       points.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_unknown_unit`}{A pair does not exist.}
+#' }
+#'
+#' @references
+#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+#' profiles (DCRP), and multidimensional recurrence quantification analysis
+#' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article 2232.
+#' \doi{10.3389/fpsyg.2018.02232}
+#'
+#' @seealso [diagonal_profile()] for the peak of each profile and its
+#'   test.
 #'
 #' @examples
 #' prof <- diagonal_profile(c("a", "b", "c", "a", "b", "c", "a", "b"),

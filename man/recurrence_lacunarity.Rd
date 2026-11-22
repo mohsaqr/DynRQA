@@ -2,55 +2,71 @@
 % Please edit documentation in R/lacunarity.R
 \name{recurrence_lacunarity}
 \alias{recurrence_lacunarity}
-\title{Recurrence Lacunarity}
+\title{Recurrence lacunarity}
 \usage{
 recurrence_lacunarity(x, box = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}}.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
+\code{\link[=joint_rqa]{joint_rqa()}}.}
 
-\item{box}{Box sizes in cells: integers of 1 or more, each once. \code{NULL}
-(default) uses, for each unit, the powers of two from 2 up to one fifth
-of the shorter side of its plot (so that every size has at least 25
-boxes), and 2 alone for a plot with a side below 20.}
+\item{box}{Optional. Box sizes: positive integers, each given once. By
+default the powers of two from 2 up to one fifth of the shorter side
+of the plot of each unit, so that every size has at least 25 boxes. A
+plot with a side below 20 receives the size 2.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per unit and
-box size: the unit columns, \code{box} (the box size), \code{boxes} (the number
-of boxes that fit the plot), \code{lacunarity} and \code{normalized} (the
-normalised lacunarity). \code{lacunarity} is \code{NA} when no box fits (\code{box}
-larger than the plot, \code{boxes} 0) and when the covered part of the plot
-has no recurrent point. \code{normalized} is \code{NA} in those cases and when
-every covered cell is recurrent.
+A data frame of class \code{dynrqa_table}, one row per unit and box
+size, with the unit columns of the result and
+\describe{
+\item{\code{box}}{integer: the box size.}
+\item{\code{boxes}}{integer: the number of boxes that fit the plot.}
+\item{\code{lacunarity}}{numeric: the lacunarity. It is \code{NA} when the
+box is larger than the plot, so that no box fits. It is also \code{NA}
+when the covered part of the plot has no recurrent point.}
+\item{\code{normalized}}{numeric: the normalized lacunarity. It is \code{NA}
+in those cases and when every covered point is recurrent.}
+}
 }
 \description{
-\code{recurrence_lacunarity()} measures how unevenly the recurrent points of
-each recurrence plot fill boxes of a given size (Braun et al. 2021).
-Lacunarity describes the gaps of a pattern (Allain & Cloitre 1991;
-Plotnick et al. 1996): a plot whose points are spread evenly has the
-same number of points in every box and a low lacunarity, a plot with
-dense blocks and wide empty regions has a high one. Read over several
-box sizes it describes the heterogeneity of the recurrences at each time
-scale, without a minimum line length.
+Lacunarity describes how unevenly a pattern fills space (Allain &
+Cloitre 1991; Plotnick et al. 1996). A pattern whose points are spread
+evenly has the same number of points in every box and a low lacunarity,
+whereas a pattern with dense regions and wide gaps has a high one.
+Applied to a recurrence plot over several box sizes, lacunarity
+characterizes the heterogeneity of the recurrences at each time scale,
+and it requires no minimum line length (Braun et al. 2021).
+
+\code{recurrence_lacunarity()} computes the lacunarity of each recurrence
+plot of a result for one or more box sizes. The result provides the
+lacunarity and the normalized lacunarity at each box size, together
+with the number of boxes on which they are based.
 }
 \details{
-The plot is cut into non-overlapping \code{box} x \code{box} boxes that start at
-its first cell; rows and columns left over at the end, fewer than \code{box},
-are not covered. With \code{c} the number of recurrent points in each box,
-lacunarity is \code{mean(c^2) / mean(c)^2 = 1 + var(c) / mean(c)^2} with the
-population variance (Braun et al. 2021, Eq. 3). The normalised
-lacunarity (their Eq. 4) also uses the complement of the plot, where
-recurrent and non-recurrent cells are exchanged: \verb{2 - (1 / lacunarity + 1 / lacunarity of the complement)}. It runs from 0 (every box holds the
-same number of points) towards 1. This is the static box counting of the
-Python package \code{RECLAC} 1.0.0, which this function reproduces.
+The plot is divided into square boxes with sides of \code{box} points, which
+do not overlap and start at the first point of the plot. Rows and
+columns that remain at the end are not covered. Let \eqn{c} be the
+number of recurrent points in a box. Lacunarity is
+\deqn{\Lambda = \frac{\overline{c^2}}{\bar{c}^2}
+  = 1 + \frac{\mathrm{var}(c)}{\bar{c}^2}}{L = mean(c^2) / mean(c)^2
+  = 1 + var(c) / mean(c)^2}
+with means over the boxes and the population variance (Braun et al.
+2021, Eq. 3). The normalized lacunarity (their Eq. 4) also uses the
+lacunarity \eqn{\Lambda_c}{Lc} of the complement of the plot, in which
+recurrent and non-recurrent points are exchanged. It is
+\deqn{2 - \left( \frac{1}{\Lambda} + \frac{1}{\Lambda_c} \right).}{2
+  - (1 / L + 1 / Lc).}
+The normalized lacunarity is 0 when every box holds the same number of
+points, and it increases towards 1. This is the static box counting of
+the Python package RECLAC 1.0.0, which this function reproduces.
 
-The plot is the one the analysis in \code{x} describes: its radius,
-embedding and Theiler window apply, and a Theiler window makes the
-excluded cells non-recurrent. The line of identity is part of the plot
-unless a Theiler window removes it. A cross-recurrence plot of two
-sequences of unequal length is covered by boxes along each side
+The plot is the one described by the analysis in \code{x}, so that its
+radius, embedding and Theiler window apply. A Theiler window makes the
+excluded points non-recurrent, and the line of identity belongs to the
+plot unless a Theiler window excludes it. A cross-recurrence plot of
+two sequences of unequal length is covered by boxes along each side
 separately.
 }
 \examples{
@@ -59,14 +75,14 @@ recurrence_lacunarity(sun)
 recurrence_lacunarity(sun, box = c(5, 10, 20))
 }
 \references{
+Allain, C., & Cloitre, M. (1991). Characterizing the lacunarity of
+random and deterministic fractal sets. \emph{Physical Review A, 44}(6),
+3552-3558. \doi{10.1103/PhysRevA.44.3552}
+
 Braun, T., Unni, V. R., Sujith, R. I., Kurths, J., & Marwan, N. (2021).
 Detection of dynamical regime transitions with lacunarity as a
 multiscale recurrence quantification measure. \emph{Nonlinear Dynamics,
 104}(4), 3955-3973. \doi{10.1007/s11071-021-06457-5}
-
-Allain, C., & Cloitre, M. (1991). Characterizing the lacunarity of
-random and deterministic fractal sets. \emph{Physical Review A, 44}(6),
-3552-3558. \doi{10.1103/PhysRevA.44.3552}
 
 Plotnick, R. E., Gardner, R. H., Hargrove, W. W., Prestegaard, K., &
 Perlmutter, M. (1996). Lacunarity analysis: A general technique for the
@@ -74,5 +90,6 @@ analysis of spatial patterns. \emph{Physical Review E, 53}(5), 5461-5468.
 \doi{10.1103/PhysRevE.53.5461}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=white_lines]{white_lines()}}, \code{\link[=line_lengths]{line_lengths()}}
+\code{\link[=white_lines]{white_lines()}} and \code{\link[=line_lengths]{line_lengths()}} for the line structures
+of the plot.
 }

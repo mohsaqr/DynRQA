@@ -4,15 +4,116 @@
 \name{DynRQA-package}
 \alias{DynRQA}
 \alias{DynRQA-package}
-\title{DynRQA: Recurrence Quantification Analysis of Sequences, Dyads and Teams}
+\title{Recurrence Quantification Analysis of Sequences, Dyads and Teams}
 \description{
-Recurrence quantification analysis (RQA) for categorical and continuous
-sequences. \code{\link[=rqa]{rqa()}} analyses each sequence against itself, \code{\link[=cross_rqa]{cross_rqa()}}
-analyses pairs, \code{\link[=md_rqa]{md_rqa()}} analyses several variables or team members at
-once, \code{\link[=diagonal_profile]{diagonal_profile()}} measures lead and lag within pairs and
-\code{\link[=sync_network]{sync_network()}} builds directed team synchrony networks with surrogate
-tests. Every table comes from \code{summary()} or a verb named after what it
-returns.
+DynRQA is an R package for recurrence quantification analysis (RQA) of
+categorical and continuous sequences. It describes the temporal
+structure of a sequence through its returns to earlier states, the
+structure that two sequences share, and the joint dynamics of the
+members of a team or of several variables.
+
+The package combines these analyses with tools for choosing their
+settings, for describing the recurrence plot in more detail, and for
+assessing uncertainty, significance and robustness. Data are supplied
+in the long format of the transition network packages, with columns for
+actor, action, time, session and order, and every table is returned as
+a tidy data frame.
+}
+\details{
+A recurrence plot marks every pair of time points at which a sequence
+is in the same state. For categorical data, two states recur when they
+match. For continuous data, two points recur when their distance is
+within a radius. The recurrence measures summarize the recurrent points
+and the diagonal and vertical lines that they form (Webber & Zbilut
+1994; Marwan et al. 2007). The measures are computed in base R without
+constructing the full recurrence matrix.
+
+The data are analysed as supplied. Repeated states and the line of
+identity are retained, because the Theiler window defaults to 0, and a
+missing value within a sequence remains a position at which nothing
+recurs. \code{\link[=recurrence_network]{recurrence_network()}} excludes the line of identity, because
+its measures are defined without self-loops.
+}
+\section{Recurrence analyses}{
+
+Use \code{\link[=rqa]{rqa()}} for single sequences and \code{\link[=cross_rqa]{cross_rqa()}} for pairs of
+sequences. \code{\link[=md_rqa]{md_rqa()}} analyses several variables or team members as
+one multidimensional sequence, and \code{\link[=joint_rqa]{joint_rqa()}} analyses them with a
+separate radius for each variable. \code{\link[=diagonal_profile]{diagonal_profile()}} describes lead
+and lag within pairs, and \code{\link[=window_profile]{window_profile()}} follows the profile in
+sliding windows. \code{\link[=sync_network]{sync_network()}} represents a team as a directed
+network of lagged recurrence.
+}
+
+\section{Choosing the settings}{
+
+\code{\link[=estimate_delay]{estimate_delay()}} and \code{\link[=estimate_embedding]{estimate_embedding()}} guide the time-delay
+embedding of continuous data, and \code{\link[=false_neighbors]{false_neighbors()}} provides an
+alternative test for the dimension. \code{\link[=choose_radius]{choose_radius()}} determines the
+radius for a target recurrence rate. \code{\link[=order_patterns]{order_patterns()}} converts a
+continuous series into order patterns, which require no radius.
+}
+
+\section{Describing the plot}{
+
+\code{\link[=line_lengths]{line_lengths()}} and \code{\link[=white_lines]{white_lines()}} describe the lines of a
+recurrence plot. \code{\link[=recurrence_trend]{recurrence_trend()}} describes its drift, and
+\code{\link[=recurrence_lacunarity]{recurrence_lacunarity()}} describes its gaps. \code{\link[=recurrence_network]{recurrence_network()}}
+represents the plot as a network, and \code{\link[=anisotropy]{anisotropy()}} compares the two
+directions of a cross-recurrence plot. \code{\link[=window_rqa]{window_rqa()}} follows the
+measures along a sequence.
+
+For categorical data, \code{\link[=state_recurrence]{state_recurrence()}} and \code{\link[=recurrence_times]{recurrence_times()}}
+describe recurrence state by state. \code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}} and
+\code{\link[=block_entropy]{block_entropy()}} provide further measures for such data.
+}
+
+\section{Uncertainty, tests and comparison}{
+
+\code{\link[=bootstrap_rqa]{bootstrap_rqa()}} provides confidence intervals for the line measures
+of one plot, and \code{\link[=surrogate_rqa]{surrogate_rqa()}} tests measures against surrogate
+sequences. \code{\link[=group_measures]{group_measures()}} summarizes groups of units, and
+\code{\link[=compare_rqa]{compare_rqa()}} compares them. \code{\link[=sensitivity_rqa]{sensitivity_rqa()}} repeats an analysis
+over alternative settings.
+}
+
+\section{Interpretation and assumptions}{
+
+The measures depend on the radius, the embedding, the minimum line
+lengths, the Theiler window and the length of the sequence. Consult the
+page of each function for its definitions and conventions. Measures of
+sequences of unequal length, or measures obtained with different
+settings, are not directly comparable. A surrogate test refers to the
+null hypothesis that the surrogates represent. Lead and lag describe
+the timing of shared states and do not establish influence between
+sequences.
+}
+
+\section{Getting started}{
+
+Each analysis returns an object. \code{summary()} gives its table with one
+row per unit, where a unit is an analysed sequence, pair or team, and
+\code{plot()} draws one view per call. Further tables are returned by verbs
+named after their content, such as \code{\link[=line_lengths]{line_lengths()}} and
+\code{\link[=lag_recurrence]{lag_recurrence()}}. The examples use three bundled datasets:
+\link{group_regulation_long}, \link{saqrsteps} and \link{regulation_diary}.
+}
+
+\references{
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
+237-329. \doi{10.1016/j.physrep.2006.11.001}
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA): A tutorial in R. \emph{Frontiers in Psychology, 9}, Article 2232.
+\doi{10.3389/fpsyg.2018.02232}
+
+Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
+physiological systems and states using recurrence plot strategies.
+\emph{Journal of Applied Physiology, 76}(2), 965-973.
+\doi{10.1152/jappl.1994.76.2.965}
 }
 \author{
 \strong{Maintainer}: Mohammed Saqr \email{saqr@saqr.me} [copyright holder]

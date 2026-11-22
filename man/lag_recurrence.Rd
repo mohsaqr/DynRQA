@@ -2,32 +2,68 @@
 % Please edit documentation in R/profile.R
 \name{lag_recurrence}
 \alias{lag_recurrence}
-\title{Lag-by-Lag Recurrence of a Diagonal Profile}
+\title{Lag-by-lag recurrence of a diagonal profile}
 \usage{
 lag_recurrence(x, unit = NULL, digits = 2L)
 }
 \arguments{
 \item{x}{A \code{dynrqa_profile} result.}
 
-\item{unit}{\code{NULL} (all pairs), or pair labels (from the \code{unit} column of
-\code{summary()}) or row numbers.}
+\item{unit}{Optional. Pair labels from the \code{unit} column of \code{summary()},
+or row numbers. Default \code{NULL}, every pair.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table}: the pair columns (\code{unit},
-\code{team} when given, \code{x}, \code{y}), \code{lag}, \code{recurrence} (percent of cells on
-that diagonal that recur), \code{chance} (recurrence rate of the whole plot,
-percent) and \code{excess} (\code{recurrence - chance}, percentage points).
+A data frame of class \code{dynrqa_table}, one row per pair and lag,
+with the columns
+\describe{
+\item{\code{unit}}{character: the label of the pair. The columns \code{team}
+and \code{group} follow when given, then \code{x} and \code{y}, the labels of
+the two sequences.}
+\item{\code{lag}}{integer: the lag. Positive lags are \code{y} later than
+\code{x}.}
+\item{\code{recurrence}}{numeric: the percentage of the points on that
+diagonal that are recurrent. It is \code{NA} for a lag that exceeds
+the length of the pair.}
+\item{\code{chance}}{numeric: the recurrence rate of the whole plot, in
+percent. It is the same at every lag of a pair.}
+\item{\code{excess}}{numeric: recurrence minus chance, in percentage
+points.}
+}
 }
 \description{
-Returns the full diagonal recurrence profile of a \code{\link[=diagonal_profile]{diagonal_profile()}}
-result: one row per pair and lag.
+A diagonal recurrence profile gives, for each lag, the percentage of
+recurrent points on the corresponding diagonal of the cross-recurrence
+plot (Wallot & Leonardi 2018). The shape of the profile indicates
+whether the coupling between two sequences is concentrated at one lag
+or spread over several.
+
+\code{lag_recurrence()} returns the full profile behind a
+\code{\link[=diagonal_profile]{diagonal_profile()}} result, with one row per pair and lag.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_unknown_unit}}{A pair does not exist.}
+}
+}
+
 \examples{
 prof <- diagonal_profile(c("a", "b", "c", "a", "b", "c", "a", "b"),
   y = c("c", "a", "b", "c", "a", "b", "c", "a"),
   max_lag = 2, iter = 0
 )
 lag_recurrence(prof)
+}
+\references{
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA): A tutorial in R. \emph{Frontiers in Psychology, 9}, Article 2232.
+\doi{10.3389/fpsyg.2018.02232}
+}
+\seealso{
+\code{\link[=diagonal_profile]{diagonal_profile()}} for the peak of each profile and its
+test.
 }

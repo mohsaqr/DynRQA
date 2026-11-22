@@ -2,33 +2,62 @@
 % Please edit documentation in R/rqa.R
 \name{line_lengths}
 \alias{line_lengths}
-\title{Line-Length Distribution of an RQA Result}
+\title{Line-length distribution of an RQA result}
 \usage{
 line_lengths(x, unit = NULL, type = c("all", "diagonal", "vertical"))
 }
 \arguments{
-\item{x}{A \code{dynrqa} result.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
+\code{\link[=joint_rqa]{joint_rqa()}}.}
 
-\item{unit}{\code{NULL} (all units), or unit labels (from the \code{unit} column of
-\code{summary()}) or row numbers.}
+\item{unit}{Optional. Unit labels from the \code{unit} column of \code{summary()},
+or row numbers. Default \code{NULL}, every unit.}
 
-\item{type}{\code{"all"}, \code{"diagonal"} or \code{"vertical"}.}
+\item{type}{\code{"all"} (default), \code{"diagonal"} or \code{"vertical"}.}
 }
 \value{
-A data frame of class \code{dynrqa_table}, one row per unit, line type
-and length: \code{unit}, \code{type} (\code{"diagonal"} or \code{"vertical"}), \code{length},
-\code{count} (number of lines of that length) and \code{counted} (\code{TRUE} when the
-length reaches \code{min_diag} or \code{min_vert}).
+A data frame of class \code{dynrqa_table}, one row per unit, line
+type and length that occurs, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the unit.}
+\item{\code{type}}{character: \code{"diagonal"} or \code{"vertical"}.}
+\item{\code{length}}{integer: the length of the run, from 1.}
+\item{\code{count}}{integer: the number of runs of that length.}
+\item{\code{counted}}{logical: whether the length reaches the minimum
+line length and so enters the line measures.}
+}
+A unit without a recurrent point has no row.
 }
 \description{
-Returns every diagonal and vertical line of the recurrence plots in a
-\code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result, tabulated by length. Runs
-shorter than the minimum line length are included and marked
-\code{counted = FALSE}, so the table shows the full distribution behind \code{DET},
-\code{L}, \code{ENTR}, \code{LAM} and \code{TT}.
+The line measures of recurrence quantification analysis summarize two
+distributions: the lengths of the diagonal lines and the lengths of the
+vertical lines of the recurrence plot (Marwan et al. 2007). The
+distributions show what a single measure condenses, such as whether a
+mean line length reflects many short lines or a few long ones.
+
+\code{line_lengths()} returns both distributions for the units of a result,
+tabulated by length. Runs shorter than the minimum line length are
+included and flagged, so that the table gives the full distribution
+behind \code{DET}, \code{L}, \code{ENTR}, \code{LAM} and \code{TT}.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
+}
+}
+
 \examples{
 fit <- rqa(c("a", "b", "a", "b", "a", "c", "a", "b"))
 line_lengths(fit)
 line_lengths(fit, type = "diagonal")
+}
+\references{
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
+plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
+237-329. \doi{10.1016/j.physrep.2006.11.001}
+}
+\seealso{
+\code{\link[=rqa]{rqa()}} for the measures. \code{\link[=white_lines]{white_lines()}} for the white
+vertical lines. \code{\link[=bootstrap_rqa]{bootstrap_rqa()}}, which resamples these lists.
 }

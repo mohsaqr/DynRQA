@@ -2,26 +2,57 @@
 % Please edit documentation in R/parameters.R
 \name{cao_statistics}
 \alias{cao_statistics}
-\title{Cao's Statistics by Dimension}
+\title{Cao's statistics by dimension}
 \usage{
 cao_statistics(x, unit = NULL, digits = 2L)
 }
 \arguments{
 \item{x}{A \code{dynrqa_embedding} result.}
 
-\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
+\item{unit}{Optional. Unit labels or row numbers. Default \code{NULL}, every
+sequence.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table}: the unit columns,
-\code{dimension}, \code{E}, \code{E_star}, \code{E1} and \code{E2} (\code{E1} and \code{E2} are \code{NA} at
-the largest dimension).
+A data frame of class \code{dynrqa_table}, one row per sequence and
+dimension, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow where they apply.}
+\item{\code{dimension}}{integer: the dimension, from 1 to \code{dim_max}.}
+\item{\code{E}, \code{E_star}}{numeric: \eqn{E(d)} and \eqn{E^*(d)}{E*(d)}.}
+\item{\code{E1}, \code{E2}}{numeric: the ratios to the next dimension. They
+are \code{NA} at the largest dimension.}
+}
 }
 \description{
-Returns E, E*, E1 and E2 at every dimension behind an
-\code{\link[=estimate_embedding]{estimate_embedding()}} result.
+Cao's (1997) method determines the embedding dimension from four
+statistics computed at every dimension: \eqn{E}, \eqn{E^*}{E*},
+\eqn{E1} and \eqn{E2}. Their course over the dimensions indicates how
+clearly \eqn{E1} saturates and whether \eqn{E2} departs from 1. The
+statistics are defined on the page of \code{\link[=estimate_embedding]{estimate_embedding()}}.
+
+\code{cao_statistics()} returns them for the sequences of an
+\code{\link[=estimate_embedding]{estimate_embedding()}} result, with one row per sequence and dimension.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
+}
+}
+
 \examples{
-cao_statistics(estimate_embedding(sunspot.year, delay = 3, dim_max = 6))
+dims <- estimate_embedding(sunspot.year, delay = 3)
+cao_statistics(dims)
+}
+\references{
+Cao, L. (1997). Practical method for determining the minimum embedding
+dimension of a scalar time series. \emph{Physica D, 110}(1-2), 43-50.
+\doi{10.1016/S0167-2789(97)00118-8}
+}
+\seealso{
+\code{\link[=estimate_embedding]{estimate_embedding()}} for the definitions and the chosen
+dimension.
 }

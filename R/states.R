@@ -1,40 +1,63 @@
-#' Recurrence by State
+#' Recurrence by state
 #'
-#' `state_recurrence()` splits the recurrence of a categorical [rqa()],
-#' [cross_rqa()] or [md_rqa()] result by state: how many recurrent points
-#' each state contributes, and how much of that recurrence lies on diagonal
-#' lines (`DET`) and on vertical lines (`LAM`, `TT`). It shows which states
-#' carry the repeated sequences and which carry the dwelling. A recurrent
-#' point belongs to the state that recurs there (for embedded data, the run
-#' of states starting there).
+#' @description
+#' Recurrence by state describes the contribution of each state to the
+#' recurrence of a categorical sequence. Every recurrent point belongs to
+#' the state that recurs there, so that the recurrent points, and the
+#' diagonal and vertical lines they form, can be attributed to states. The
+#' measures attributed in this way are determinism, laminarity and
+#' trapping time (Marwan et al. 2007).
 #'
-#' The per-state values add up to the whole: the `points` of all states sum
-#' to the recurrent points of the plot, and their `DET` weighted by `points`
-#' is the unit's `DET`.
+#' `state_recurrence()` reports, for every unit of a categorical result
+#' and every state, the number of recurrent points of the state and the
+#' share of them that lie on diagonal and on vertical lines. The result
+#' indicates which states account for the repeated stretches and which
+#' account for the periods of staying in a state.
 #'
-#' @param x A categorical `dynrqa` result.
-#' @param digits Decimals (default 2).
+#' @details
+#' For embedded data, a recurrent point belongs to the run of states that
+#' starts there. The values of the states add up to those of the plot. The
+#' `points` of all states sum to the recurrent points of the plot, and
+#' their `DET` weighted by `points` equals the `DET` of the unit. The
+#' minimum line lengths and the Theiler window are those of the fit.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per unit and
-#'   state: the unit columns, `state`, `occurrences` (positions of the state
-#'   in `x`; for cross results, in the first sequence), `points` (its
-#'   recurrent points), `share` (percent of the unit's recurrent points),
-#'   `DET` and `LAM` (percent of the state's recurrent points on diagonal and
-#'   vertical lines) and `TT` (mean length of its vertical lines).
+#' @param x A categorical result of [rqa()], [cross_rqa()] or [md_rqa()].
+#' @param digits Number of decimals in the returned table. Default 2.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per unit and
+#'   state, with the unit columns of the result and
+#'   \describe{
+#'     \item{`state`}{character: the state.}
+#'     \item{`occurrences`}{integer: the number of positions at which the
+#'       state occurs. For cross-recurrence results these are positions of
+#'       the first sequence.}
+#'     \item{`points`}{integer: its recurrent points.}
+#'     \item{`share`}{numeric: `points` as a percentage of the recurrent
+#'       points of the unit.}
+#'     \item{`DET`, `LAM`}{numeric: the percentage of the recurrent points
+#'       of the state on diagonal and on vertical lines. They are `NA` for
+#'       a state without a recurrent point.}
+#'     \item{`TT`}{numeric: the mean length of its vertical lines. It is
+#'       `NA` without such a line.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, or is
+#'     not an RQA result.}
+#' }
 #'
 #' @references
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
-#' 237-329.
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' @seealso [recurrence_times()], [heterogeneous_recurrence()],
-#'   [block_entropy()], [rqa()]
+#' @seealso [heterogeneous_recurrence()] for how each state is reached.
+#'   [recurrence_times()] for the times between its occurrences.
 #'
 #' @examples
-#' fit <- rqa(subset(group_regulation_long, Group <= 2),
-#'   actor = "Actor",
-#'   action = "Action", time = "Time"
-#' )
+#' students <- subset(group_regulation_long, Group <= 2)
+#' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 #' state_recurrence(fit)
 #' @export
 state_recurrence <- function(x, digits = 2L) {
@@ -97,43 +120,66 @@ state_recurrence <- function(x, digits = 2L) {
   )
 }
 
-#' Recurrence Times of Each State
+#' Recurrence times of each state
 #'
-#' `recurrence_times()` reports, for every unit of a categorical [rqa()] or
-#' [md_rqa()] result and every state, the times between successive
-#' occurrences of the state: the recurrence times (return times) that make
-#' up the white vertical gaps of the recurrence plot. For a stationary
-#' Markov chain the mean recurrence time of a state is one over its
-#' stationary probability (Kac 1947).
+#' @description
+#' The recurrence time of a state, also called its return time, is the
+#' time between two successive occurrences of the state. In the recurrence
+#' plot these times correspond to the white vertical gaps between
+#' recurrent points (Ngamga et al. 2012). For a stationary Markov chain,
+#' the mean recurrence time of a state equals one over its stationary
+#' probability (Kac 1947), and the spread of the recurrence times
+#' indicates how regularly a state returns.
 #'
-#' Times are counted in positions of the analysed (embedded) series; a
-#' missing position counts as time but is never an occurrence.
+#' `recurrence_times()` summarizes the recurrence times of every state
+#' for every unit of a categorical result of [rqa()] or [md_rqa()]. The
+#' result provides the number of returns of each state, together with the
+#' mean, median, standard deviation and range of its recurrence times.
 #'
-#' @param x A categorical `dynrqa` result from [rqa()] or [md_rqa()].
-#' @param digits Decimals (default 2).
+#' @details
+#' Times are counted in positions of the series after embedding. A missing
+#' position counts as time and is not an occurrence.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per unit and
-#'   state: the unit columns, `state`, `occurrences`, `returns` (number of
-#'   recurrence times, `occurrences - 1`), `mean`, `median`, `sd`, `min` and
-#'   `max` of the recurrence times (`NA` without a return).
+#' @param x A categorical result of [rqa()] or [md_rqa()].
+#' @param digits Number of decimals in the returned table. Default 2.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per unit and
+#'   state, with the unit columns of the result and
+#'   \describe{
+#'     \item{`state`}{character: the state.}
+#'     \item{`occurrences`}{integer: the number of positions at which the
+#'       state occurs.}
+#'     \item{`returns`}{integer: the number of recurrence times, one fewer
+#'       than the occurrences.}
+#'     \item{`mean`, `median`, `sd`}{numeric: the mean, the median and the
+#'       standard deviation of the recurrence times. They are `NA` without
+#'       a return, and the standard deviation also with a single return.}
+#'     \item{`min`, `max`}{integer: the shortest and the longest
+#'       recurrence time. They are `NA` without a return.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, or a
+#'     cross-recurrence result. A state recurs within one sequence.}
+#' }
 #'
 #' @references
 #' Kac, M. (1947). On the notion of recurrence in discrete stochastic
 #' processes. *Bulletin of the American Mathematical Society, 53*(10),
-#' 1002-1010.
+#' 1002-1010. \doi{10.1090/S0002-9904-1947-08927-8}
 #'
 #' Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan,
 #' N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
-#' statistics. *Physical Review E, 85*(2), 026217.
+#' statistics. *Physical Review E, 85*, Article 026217.
+#' \doi{10.1103/PhysRevE.85.026217}
 #'
-#' @seealso [state_recurrence()], [heterogeneous_recurrence()],
-#'   [white_lines()], [rqa()]
+#' @seealso [white_lines()] for the white vertical lines of the whole
+#'   plot. [state_recurrence()] for the recurrent points of each state.
 #'
 #' @examples
-#' fit <- rqa(subset(group_regulation_long, Group <= 2),
-#'   actor = "Actor",
-#'   action = "Action", time = "Time"
-#' )
+#' students <- subset(group_regulation_long, Group <= 2)
+#' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 #' recurrence_times(fit)
 #' @export
 recurrence_times <- function(x, digits = 2L) {

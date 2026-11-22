@@ -2,7 +2,7 @@
 % Please edit documentation in R/patterns.R
 \name{order_patterns}
 \alias{order_patterns}
-\title{Order Patterns of a Continuous Series}
+\title{Order patterns of a continuous series}
 \usage{
 order_patterns(
   data,
@@ -20,73 +20,117 @@ order_patterns(
 )
 }
 \arguments{
-\item{data}{A numeric vector or \code{ts}, or several sequences in any form
-\code{\link[=rqa]{rqa()}} accepts: a long data frame (with \code{value}), a wide data frame
-or matrix with one sequence per row, or a list of numeric vectors.}
+\item{data}{A numeric vector or time series, or several numeric
+sequences in any form that \code{\link[=rqa]{rqa()}} accepts.}
 
-\item{actor, action, value, time, session, order, group, time_threshold}{Columns and settings that recover the sequences from long data, as in
-\code{\link[=rqa]{rqa()}}. \code{value} (or \code{action}) names the numeric column.}
+\item{actor, session}{Names of the columns identifying the sequences of
+a long log. In wide data, \code{actor} names a column that labels the rows.}
 
-\item{embed}{Number of values in a pattern, from 2 to 9 (default 3).}
+\item{action, value}{Name of the column holding the states or values of
+a long log. The two arguments are equivalent, and one of them is
+given.}
 
-\item{delay}{Time steps between the values of a pattern (default 1).}
+\item{time}{Optional. Name of the column of event times. It orders the
+events and, without \code{session}, separates sequences at long gaps.}
 
-\item{ties}{\code{"first"} (default): of two equal values the earlier one
-ranks lower. \code{"equal"}: equal values share a rank.}
+\item{order}{Optional. Name of a column giving the order of the events.
+It takes the place of \code{time} for ordering.}
+
+\item{group}{Optional. Names of the columns to analyse by. Each sequence
+is divided into one sequence per group value, as in \code{\link[=rqa]{rqa()}}.}
+
+\item{time_threshold}{Gap in seconds that starts a new sequence. Default
+900.}
+
+\item{embed}{Number of values in a pattern; an integer from 2 to 9.
+Default 3.}
+
+\item{delay}{Time steps between the values of a pattern; a positive
+integer. Default 1.}
+
+\item{ties}{Rule for equal values: \code{"first"} (default) or \code{"equal"}.
+See \emph{Ties}.}
 }
 \value{
-For a numeric vector or \code{ts}: a character vector of patterns,
-one per delay vector, ready for \code{\link[=rqa]{rqa()}}. For any other input: a data
-frame of class \code{dynrqa_table} with one row per sequence and delay
-vector: the unit columns (\code{unit}, and \code{actor}, \code{session}, \code{group} when
-the input has them), \code{position} (the time index at which the delay
-vector starts) and \code{pattern}. It goes straight into \code{\link[=rqa]{rqa()}} with
-\verb{actor = "unit", action = "pattern"}.
+For a numeric vector or a univariate \code{ts}: a character vector of
+patterns, one per delay vector, ready for \code{\link[=rqa]{rqa()}} as categorical
+data.
 
-A sequence that is not numeric raises a \code{dynrqa_bad_input} error and a
-sequence with fewer than \code{(embed - 1) * delay + 1} values a
-\code{dynrqa_too_short} error.
+For any other input: a data frame of class \code{dynrqa_table}, one row per
+sequence and delay vector, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow when the input has them.}
+\item{\code{position}}{integer: the time index at which the delay vector
+starts.}
+\item{\code{pattern}}{character: the order pattern.}
+}
+It goes into \code{\link[=rqa]{rqa()}} with \code{actor = "unit"} and \code{action = "pattern"}.
 }
 \description{
-\code{order_patterns()} replaces every delay vector of a continuous series by
-its order pattern: the rank order of its \code{embed} values (Bandt & Pompe
-2002). Two time points of an order-pattern recurrence plot recur when
-they have the same pattern (Groth 2005; Marwan et al. 2007, sec. 3.2.5),
-so passing the result to \code{\link[=rqa]{rqa()}} is the order-pattern recurrence
-analysis:
-\code{rqa(order_patterns(x, embed = 3), type = "categorical")}. A pattern
-depends only on which values are larger, so the plot does not change
-under any increasing transformation of the data (a change of unit, a
-logarithm) and is little affected by a slow drift; it needs no radius.
+Order patterns describe a continuous series through the rank order of
+neighbouring values. The order pattern of a delay vector records which
+of its values are larger, and in an order-pattern recurrence plot two
+time points recur when their patterns are equal (Bandt & Pompe 2002;
+Groth 2005; Marwan et al. 2007). A pattern is unchanged by any
+increasing transformation of the data, such as a change of unit or a
+logarithm. The plot is therefore unchanged by such transformations and
+little affected by slow drift, and it requires no radius.
+
+\code{order_patterns()} replaces every delay vector of a continuous series
+by its order pattern. The result provides the sequence of patterns,
+which \code{\link[=rqa]{rqa()}} analyses as categorical data to give the order-pattern
+recurrence analysis.
 }
 \details{
-The delay vector at time \code{t} is
-\verb{(x[t], x[t + delay], ..., x[t + (embed - 1) * delay])}, as in \code{\link[=rqa]{rqa()}}.
-A pattern is written as the ranks of these values in time order, \code{1} for
-the smallest: \code{"123"} is a rise, \code{"321"} a fall, \code{"132"} low, high,
-middle. There are \verb{embed!} patterns without ties, and a series of \code{n}
-values gives \code{n - (embed - 1) * delay} patterns. A delay vector with a
+Let \eqn{m} be \code{embed} and \eqn{\tau}{tau} be \code{delay}. The delay
+vector at time \eqn{t} is
+\deqn{(x_t, \; x_{t + \tau}, \; \ldots, \; x_{t + (m - 1) \tau}),}{(x[t],
+  x[t + tau], ..., x[t + (m - 1) tau]),}
+as in \code{\link[=rqa]{rqa()}}. A pattern is written as the ranks of these values in time
+order, with 1 for the smallest. The pattern \code{"123"} is a rise, \code{"321"}
+is a fall, and \code{"132"} is low, high, middle. There are \eqn{m!}
+patterns without ties, and a series of \eqn{n} values gives
+\eqn{n - (m - 1) \tau}{n - (m - 1) tau} patterns. A delay vector with a
 missing value has the pattern \code{NA}.
-
-Equal values in a delay vector need a rule, and \code{ties} chooses it.
-\code{"first"} (default) ranks the earlier of two equal values lower, the
-rule of Bandt and Pompe (2002), so the patterns stay the \verb{embed!}
-permutations. \code{"equal"} gives equal values the same rank (\code{"112"},
-\code{"121"}, ...), which keeps a plateau apart from a rise (Bian et al.
-2012) at the price of more patterns. The two rules agree on data
-without ties. Ties are decided by exact equality of the data values.
 }
+\section{Ties}{
+
+Equal values in a delay vector require a rule, which \code{ties} selects.
+The rule \code{"first"} ranks the earlier of two equal values lower, as
+Bandt and Pompe (2002) do, so that the patterns remain the \eqn{m!}
+permutations. The rule \code{"equal"} gives equal values the same rank, as
+in \code{"112"} or \code{"121"}. It distinguishes a plateau from a rise (Bian et
+al. 2012) and produces more patterns. The two rules agree for data
+without ties. Ties are identified by equality of the stored data
+values.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{A sequence is not numeric.}
+\item{\code{dynrqa_not_univariate}}{A sequence has several variables.}
+\item{\code{dynrqa_too_short}}{A sequence has fewer values than one delay
+vector, which holds \eqn{(m - 1) \tau + 1}{(m - 1) tau + 1}.}
+}
+The conditions for reading the data are those of \code{\link[=rqa]{rqa()}}.
+}
+
 \examples{
-head(order_patterns(sunspot.year, embed = 3))
-sun <- rqa(order_patterns(sunspot.year, embed = 3), type = "categorical")
+# One series: a vector of patterns, analysed as categorical data.
+patterns <- order_patterns(sunspot.year, embed = 3)
+head(patterns)
+sun <- rqa(patterns, type = "categorical")
 summary(sun)
 
-# several sequences: one row per sequence and time point
-steps <- order_patterns(list(
-  nile = as.numeric(Nile), lynx = as.numeric(lynx)
-), embed = 3)
+# Several sequences: one row per sequence and delay vector.
+steps <- order_patterns(regulation_diary,
+  actor = "name", value = "Motivation", order = "occasion", embed = 3
+)
 steps
-summary(rqa(steps, actor = "unit", action = "pattern"))
+diary <- rqa(steps, actor = "unit", action = "pattern")
+summary(diary)
 }
 \references{
 Bandt, C., & Pompe, B. (2002). Permutation entropy: A natural complexity
@@ -106,5 +150,6 @@ plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329. \doi{10.1016/j.physrep.2006.11.001}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=state_recurrence]{state_recurrence()}}
+\code{\link[=rqa]{rqa()}} and \code{\link[=cross_rqa]{cross_rqa()}} to analyse the patterns.
+\code{\link[=state_recurrence]{state_recurrence()}} for the recurrence of each pattern.
 }

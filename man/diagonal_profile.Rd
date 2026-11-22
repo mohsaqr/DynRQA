@@ -5,7 +5,7 @@
 \alias{print.dynrqa_profile}
 \alias{summary.dynrqa_profile}
 \alias{plot.dynrqa_profile}
-\title{Diagonal Recurrence Profiles: Lead and Lag Within Pairs}
+\title{Diagonal recurrence profiles: lead and lag within pairs}
 \usage{
 diagonal_profile(
   data,
@@ -39,125 +39,165 @@ diagonal_profile(
 \method{plot}{dynrqa_profile}(x, unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with \code{action}), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
-\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
+\item{data}{Sequence data: a long event log, a wide data frame or matrix
+with one sequence per row, a list of sequences, a vector or time
+series, or a sequence object of the tna, Nestimate or TraMineR
+packages.}
 
-\item{y}{A second sequence, when \code{data} is a single sequence. Two tables
-with the same variables in columns and time in rows give
-multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
-when the whole vector of \code{data} at one time is close to the whole
-vector of \code{y} at another. Variables are matched by position, so the
-columns of the two tables must be in the same order. A table with a
-single row is not a multidimensional series: it is one sequence written
-across its columns, as in wide data. In a long log, several \code{action}
-columns do the same for every pair of actors.}
+\item{y}{Optional. A second sequence, when \code{data} is a single sequence.
+\code{action}, \code{value} and \code{team} are then left as \code{NULL}.}
 
-\item{actor, session}{Column names that identify sequences in a long log.
-In wide data, \code{actor} names an id column that labels the rows.}
+\item{actor, session}{Names of the columns identifying the sequences of
+a long log. In wide data, \code{actor} names a column that labels the rows.}
 
-\item{action, value}{Column name of the states (categorical) or values
-(continuous) in a long log. The two arguments mean the same thing:
-\code{action} reads naturally for coded events, \code{value} for a measured
-series. Give one of them.}
+\item{action, value}{Name of the column holding the states or values of
+a long log. The two arguments are equivalent, and one of them is
+given.}
 
-\item{time}{Column name of event times (POSIXct, Date, numeric seconds,
-or text readable as a date-time). Orders events and, without
-\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
+\item{time}{Optional. Name of the column of event times. It orders the
+events and, without \code{session}, separates sequences at long gaps.}
 
-\item{order}{Column name of an explicit ordering key.}
+\item{order}{Optional. Name of a column giving the order of the events.
+It takes the place of \code{time} for ordering.}
 
-\item{group}{Column name of a grouping variable that is constant within a
-sequence (e.g. a condition); carried into the results. Sequences that
-are paired or bound into a team are not split by it.}
+\item{group}{Optional. Name of one column that is constant within a
+sequence, such as a condition. It is returned with the results and
+does not divide the sequences. A pair whose two sequences differ in
+group has \code{NA}.}
 
-\item{team}{Column name of a team identifier (constant within an actor).
-Pairs are formed within teams.}
+\item{team}{Optional. Name of the column identifying teams. It is
+constant within an actor and requires \code{actor}. Pairs are formed within
+teams.}
 
-\item{time_threshold}{Gap in seconds that starts a new sequence (default
-900).}
+\item{time_threshold}{Gap in seconds that starts a new sequence. Default
+900.}
 
-\item{type}{\code{"auto"} (numeric input is continuous, anything else
-categorical), \code{"categorical"} or \code{"continuous"}. For the \code{plot()}
-method: the view, \code{"recurrence"} (the recurrence plot of one unit),
-\code{"lines"} (line-length distribution) or \code{"metrics"} (one measure across
-units, by group when the data have one).}
+\item{type}{Type of the data: \code{"auto"} (default), \code{"categorical"} or
+\code{"continuous"}. With \code{"auto"}, numeric input is treated as continuous
+and other input as categorical.}
 
-\item{radius}{Recurrence threshold for continuous data: two points recur
-when their distance is at most \code{radius}. Distances that exceed the
-radius only by rounding error (a relative difference below about
-1.5e-8) count as within it, so the result does not depend on the unit
-of the data: 1.1 - 0.9 is stored as slightly more than 0.2. Leave \code{NULL} for categorical
-data.}
+\item{radius}{Recurrence threshold for continuous data; a number of 0 or
+more. Two points recur when their distance is at most \code{radius}. Left
+as \code{NULL} for categorical data.}
 
-\item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate
-in percent. Each unit gets the smallest radius that reaches it (see
-\code{\link[=choose_radius]{choose_radius()}}); the radius used is reported in a \code{radius} column.}
+\item{target_rr}{For continuous data, an alternative to \code{radius}: a
+recurrence rate in percent. Each pair receives the smallest radius
+that reaches it in its own plot. The radius is not reported.}
 
-\item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
-states spaced \code{delay} apart.}
+\item{embed, delay}{Dimension and delay of the time-delay embedding;
+positive integers. Default 1.}
 
-\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
-variable to the unit interval) or \code{"zscore"}.}
+\item{normalize}{For continuous data: \code{"none"} (default), \code{"unit"} for
+the unit interval or \code{"zscore"} for mean 0 and standard deviation 1.}
 
-\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
-\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
+\item{rescale}{For continuous data: \code{"none"} (default), \code{"mean"} or
+\code{"max"}. The distances are divided by their mean or by their maximum
+before they are compared with the radius.}
 
-\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
-or \code{"manhattan"}.}
+\item{metric}{\code{"euclidean"} (default), \code{"maximum"} or \code{"manhattan"}:
+the distance between two points of continuous data.}
 
-\item{max_lag}{Largest lag in steps (default 10).}
+\item{max_lag}{Largest lag in steps; an integer of 0 or more. Default
+10.}
 
-\item{iter}{Maximum number of surrogates for the test (default 1000; \code{0}
-skips the test). When a sequence admits at most \code{iter} distinct
-surrogates, each is used once and the test is exact; otherwise \code{iter}
-distinct ones are drawn. The p-value is (b + 1) / (m + 1) for b of m
-surrogates at least as extreme (Phipson & Smyth 2010).}
+\item{iter}{Maximum number of surrogates for the test. Default 1000. A
+value of 0 omits the test.}
 
-\item{seed}{Optional seed for the surrogates; the caller's random state is
-restored afterwards.}
+\item{seed}{Optional. Seed for the surrogates; a single number. The
+random number state of the caller is restored afterwards.}
 
 \item{x, object}{A \code{dynrqa_profile} result.}
 
-\item{digits}{Decimals shown (default 2). p-values are never rounded.}
+\item{digits}{Number of decimals shown. Default 2. p-values are shown
+unrounded.}
 
-\item{...}{Ignored.}
+\item{...}{Not used.}
 
-\item{unit}{For \code{plot()}: the pair to draw (a label from the \code{unit}
-column of \code{summary()}, or its row number). Default: the first.}
+\item{unit}{For \code{plot()}: the pair to draw, as a label from the
+\code{unit} column of \code{summary()} or as its row number. Default: the first.}
 }
 \value{
 An object of class \code{dynrqa_profile}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
-per pair: \code{unit}, \code{team} (when given), \code{x}, \code{y}, \code{peak_lag},
-\code{peak_excess}, \code{leader} (the sequence that leads at the peak, or
-\code{"none"} when the peak is at lag 0 or has no excess), and, with
-\code{iter > 0}, \code{surrogates} (the number used), \code{p} and \code{p_adjusted}
-(Benjamini-Hochberg over pairs).
-\item \code{\link[=lag_recurrence]{lag_recurrence()}} returns the full profile.
-\item \code{print()} returns \code{x} invisibly; \code{plot()} draws the profile of one pair
-and returns \code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
+pair, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the pair.}
+\item{\code{team}, \code{group}}{character: present only when given.}
+\item{\code{x}, \code{y}}{character: the labels of the two sequences.}
+\item{\code{peak_lag}}{integer: the lag with the largest excess.}
+\item{\code{peak_excess}}{numeric: the excess recurrence at that lag, in
+percentage points.}
+\item{\code{leader}}{character: the sequence that leads at the peak.
+This is \code{x} for a positive lag and \code{y} for a negative one. It is
+\code{"none"} when the peak is at lag 0 or has no excess.}
+\item{\code{surrogates}}{integer: the number of surrogates used. This
+column and the next two are present only when the test is run.}
+\item{\code{p}}{numeric: the p-value of the peak.}
+\item{\code{p_adjusted}}{numeric: \code{p} adjusted over the pairs by the
+method of Benjamini and Hochberg (1995).}
 }
+
+\code{\link[=lag_recurrence]{lag_recurrence()}} returns the full profile. \code{print()} returns \code{x}
+invisibly. \code{plot()} draws the profile of one pair with its chance
+level and peak. It returns \code{NULL} invisibly.
 }
 \description{
-\code{diagonal_profile()} measures, for every pair of sequences, how often the
-second sequence (\code{y}) repeats the first (\code{x}) exactly \code{k} steps later, for
-\code{k} from \code{-max_lag} to \code{max_lag} (Wallot & Leonardi 2018). Recurrence at
-lag \code{k} is the percentage of recurrent cells on diagonal \code{k} of the
-cross-recurrence plot. Chance is the recurrence rate of the whole plot:
-what alignment would give if it carried no information. Excess is
-recurrence minus chance, in percentage points.
+The diagonal recurrence profile describes the timing of the coupling
+between two sequences. Each diagonal of their cross-recurrence plot
+corresponds to one lag, and the recurrence on a diagonal indicates how
+often the second sequence repeats the first at that lag. The lag at
+which the profile peaks indicates which sequence tends to follow the
+other (Richardson & Dale 2005; Wallot & Leonardi 2018).
+
+\code{diagonal_profile()} computes the profile of every pair of sequences
+for the lags from \code{-max_lag} to \code{max_lag}. The result provides the peak
+of each profile and the sequence that leads at the peak, together with
+a surrogate test of the peak when \code{iter} is above 0.
+
+Pairs are formed as in \code{\link[=cross_rqa]{cross_rqa()}}. Use \code{\link[=window_profile]{window_profile()}} for the
+profile within sliding windows.
 }
 \details{
-A peak at a positive lag means \code{y} follows \code{x} (\code{x} leads); a peak at a
-negative lag means \code{x} follows \code{y}. With \code{iter > 0}, a circular-shift
-surrogate test asks whether the peak exceeds what the same two sequences
-give when their alignment is broken: \code{y} is shifted by more than
-\code{max_lag} steps, which keeps each sequence's own structure.
+Recurrence at lag \eqn{k} is the percentage of recurrent points on
+diagonal \eqn{k}, which pairs position \eqn{j} of \code{x} with position
+\eqn{j + k} of \code{y}. Chance is the recurrence rate of the whole plot. It
+represents the recurrence expected if the alignment of the two
+sequences carried no information, and it is unchanged by any reordering
+of either sequence. Excess is recurrence minus chance, in percentage
+points.
+
+The peak is the lag with the largest excess. Among equal excesses the
+lag closest to 0 is taken, and of two such lags the negative one. A
+peak at a positive lag indicates that \code{y} follows \code{x}, so that \code{x}
+leads. A peak at a negative lag indicates that \code{x} follows \code{y}. A peak
+describes the timing of shared states. It does not establish that one
+sequence influences the other.
 }
+\section{Surrogate test}{
+
+The test examines whether the peak exceeds what the same two sequences
+produce when their alignment is broken. For each surrogate, \code{y} is
+circularly shifted by more than \code{max_lag} steps, which preserves the
+structure of each sequence. The test statistic is the largest excess
+over the lags. When a sequence admits at most \code{iter} distinct shifts,
+each shift is used once and the test is exact. Otherwise \code{iter}
+distinct shifts are drawn. The p-value is \eqn{(b + 1) / (m + 1)} for
+\eqn{b} of \eqn{m} surrogates at least as extreme (Phipson & Smyth
+2010). A pair too short to be shifted beyond \code{max_lag} has no
+surrogate, and its p-value is \code{NA}.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_no_pairs}}{No team has two sequences.}
+\item{\code{dynrqa_short_for_surrogates}}{This warning reports how many
+pairs are too short for the test.}
+}
+The other conditions are those of \code{\link[=cross_rqa]{cross_rqa()}}.
+}
+
 \examples{
 teams <- subset(group_regulation_long, Group <= 2)
 prof <- diagonal_profile(teams,
@@ -169,20 +209,30 @@ prof
 plot(prof, unit = "1 | 1 ~ 2")
 }
 \references{
-Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
-cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
-profiles (DCRP), and multidimensional recurrence quantification analysis
-(MdRQA) - a tutorial in R. \emph{Frontiers in Psychology, 9}, 2232.
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+rate: A practical and powerful approach to multiple testing. \emph{Journal of
+the Royal Statistical Society: Series B, 57}(1), 289-300.
+\doi{10.1111/j.2517-6161.1995.tb02031.x}
 
 Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 zero: Calculating exact p-values when permutations are randomly drawn.
 \emph{Statistical Applications in Genetics and Molecular Biology, 9}(1), 39.
+\doi{10.2202/1544-6115.1585}
 
 Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling
 between speakers' and listeners' eye movements and its relationship to
 discourse comprehension. \emph{Cognitive Science, 29}(6), 1045-1060.
+\doi{10.1207/s15516709cog0000_29}
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA): A tutorial in R. \emph{Frontiers in Psychology, 9}, Article 2232.
+\doi{10.3389/fpsyg.2018.02232}
 }
 \seealso{
-\code{\link[=lag_recurrence]{lag_recurrence()}}, \code{\link[=window_profile]{window_profile()}}, \code{\link[=anisotropy]{anisotropy()}},
-\code{\link[=sync_network]{sync_network()}}, \code{\link[=cross_rqa]{cross_rqa()}}
+\code{\link[=lag_recurrence]{lag_recurrence()}} for the profile at every lag.
+\code{\link[=window_profile]{window_profile()}} for profiles in sliding windows. \code{\link[=sync_network]{sync_network()}}
+for team networks built from lagged recurrence. \code{\link[=anisotropy]{anisotropy()}} for
+another description of a pair.
 }

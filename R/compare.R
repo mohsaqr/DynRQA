@@ -1,79 +1,152 @@
-#' Compare RQA Measures Between Groups
+#' Compare RQA measures between groups
 #'
-#' `compare_rqa()` compares each RQA measure between every pair of groups of
-#' a [rqa()], [cross_rqa()] or [md_rqa()] result. For each measure and pair
-#' it reports the group means, their difference with a bootstrap percentile
-#' confidence interval, Hedges' g with its interval, the permutation effect
-#' size used by Nestimate and tna, and a permutation p-value; p-values are
-#' adjusted with Benjamini-Hochberg over all rows. Intervals follow
-#' `boot::boot.ci(type = "perc")` (Davison & Hinkley 1997) on a bootstrap
-#' stratified by group; the exact permutation p equals
-#' `coin::oneway_test(distribution = "exact")`.
+#' @description
+#' A group comparison examines whether the recurrence measures of the
+#' sequences in one group differ from those in another. Each measure is
+#' summarized by its group means, and the difference between two means is
+#' described by its size, its uncertainty and a test against random
+#' assignment of the sequences to the groups.
 #'
-#' Units with an undefined measure (`NA`, e.g. `TT` without vertical lines)
-#' do not enter that measure's comparison; `n_a` and `n_b` count the units
-#' used. When an actor contributes several units (sessions), resampling and
-#' relabelling move whole actors (`block = "auto"` or `"actor"`), so the
-#' test respects the nesting; the group must then be constant within actor.
-#' When the two groups admit at most `iter` distinct relabellings, each is
-#' used once and the test is exact.
+#' `compare_rqa()` compares each measure between every pair of groups of a
+#' result fitted with `group`. For each measure and pair of groups, the
+#' result provides the group means and their difference with a bootstrap
+#' confidence interval, together with Hedges' g (Hedges 1981) and a
+#' permutation test of the difference.
 #'
-#' @param x For `compare_rqa()`: a `dynrqa` result whose units carry a group
-#'   (`rqa(..., group = )`). For the methods: a `dynrqa_comparison` result.
-#' @param group Name of the unit column that defines the groups (default
-#'   `"group"`).
-#' @param measures Measures to compare (default `RR`, `DET`, `L`, `ENTR`,
-#'   `LAM`, `TT`).
+#' The comparison treats the units as the observations. When an actor
+#' contributes several units, whole actors are resampled and relabelled,
+#' so that the intervals and the test respect the nesting. For the mean of
+#' each group with its interval, use [group_measures()].
+#'
+#' @details
+#' Units in which a measure is undefined do not enter the comparison of
+#' that measure. An example is `TT` for a unit without vertical lines.
+#' The columns `n_a` and `n_b` report the units used. When a group has
+#' fewer than two such units, the comparison reports the means without an
+#' interval or a test.
+#'
+#' A difference between groups describes the units analysed. Recurrence
+#' measures depend on the length of a sequence, so that groups whose
+#' sequences differ in length can differ in a measure for that reason.
+#'
+#' @section Confidence intervals:
+#' The intervals come from a bootstrap stratified by group, in which
+#' blocks are drawn with replacement within each group. With
+#' `block = "auto"`, a block is an actor with all of its units when an
+#' actor has several units, and a single unit otherwise. With `"actor"`, a
+#' block is always an actor, which requires units with an `actor` column.
+#' With `"none"`, a block is always a single unit. When actors are blocks,
+#' the group is required to be constant within an actor. The percentile
+#' interval follows the `boot.ci()` function of the boot package (Davison
+#' & Hinkley 1997).
+#'
+#' The alternative is the bias-corrected and accelerated interval of
+#' Efron (1987), which adjusts the percentile interval for bias and
+#' skewness of the bootstrap distribution. It is computed as in
+#' `boot.ci()`, with jackknife influence values over the resampled blocks.
+#' It is `NA` when it cannot be computed. This occurs when every bootstrap
+#' replicate lies on one side of the estimate, when the data do not vary,
+#' or when leaving one block out leaves a group too small for the
+#' statistic. Hedges' g requires two units per group.
+#'
+#' @section Permutation test:
+#' The test relabels the blocks. Its p-value is two-sided and equals
+#' \eqn{(b + 1) / (m + 1)} for \eqn{b} of \eqn{m} relabellings whose
+#' absolute difference is at least the observed one. When the two groups
+#' admit at most `iter` distinct relabellings, each is used once and the
+#' test is exact. The exact p-value equals that of the exact
+#' `oneway_test()` of the coin package. p-values are adjusted over all
+#' rows of the table by the method of Benjamini and Hochberg (1995).
+#'
+#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
+#'   [joint_rqa()] that was fitted with `group`. For the methods: a
+#'   `dynrqa_comparison` result.
+#' @param group Name of the unit column that defines the groups. Default
+#'   `"group"`.
+#' @param measures Names of the measures to compare, from the thirteen of
+#'   [rqa()]. Default `RR`, `DET`, `L`, `ENTR`, `LAM` and `TT`.
 #' @param iter Number of bootstrap resamples and maximum number of
-#'   permutations (default 1000).
-#' @param ci Confidence level of the intervals (default 0.95).
-#' @param block `"auto"` (block by actor when an actor has several units),
-#'   `"actor"` or `"none"`.
-#' @param seed Optional seed; the caller's random state is restored.
-#' @param interval `"percentile"` (default) or `"bca"`: the bias-corrected
-#'   and accelerated interval of Efron (1987), exactly as
-#'   `boot::boot.ci(type = "bca")` with jackknife influence values over the
-#'   resampled blocks. It corrects the percentile interval for bias and
-#'   skewness of the bootstrap distribution. It is `NA`, with a
-#'   `dynrqa_no_interval` warning, when it cannot be computed: every
-#'   bootstrap replicate lies on one side of the estimate, the data do not
-#'   vary, or leaving one block out leaves a group too small for the
-#'   statistic (Hedges' g needs two units per group).
+#'   relabellings; a positive integer. Default 1000.
+#' @param ci Confidence level of the intervals; between 0 and 1. Default
+#'   0.95.
+#' @param block Resampling unit: `"auto"` (default), `"actor"` or
+#'   `"none"`. See *Confidence intervals*.
+#' @param seed Optional. Seed for the resamples and relabellings; a single
+#'   number. The random number state of the caller is restored afterwards.
+#' @param interval `"percentile"` (default) or `"bca"`, the bias-corrected
+#'   and accelerated interval.
 #' @param object A `dynrqa_comparison` result.
-#' @param digits Decimals shown (default 2). p-values are never rounded.
-#' @param ... Ignored.
+#' @param digits Number of decimals shown. Default 2. p-values are shown
+#'   unrounded.
+#' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_comparison`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per measure and pair of groups: `measure`, `group_a`, `group_b`,
-#'     `n_a`, `n_b`, `mean_a`, `mean_b`, `difference` (`mean_a - mean_b`),
-#'     `ci_lower`, `ci_upper`, `g` (Hedges' g), `g_lower`, `g_upper`,
-#'     `effect_size` (the difference divided by the standard deviation of
-#'     the permuted differences, as in Nestimate's and tna's
-#'     `permutation_test()`), `permutations`, `p` and `p_adjusted`.
-#'   - `print()` returns `x` invisibly. `plot()` draws Hedges' g with its
-#'     interval for every row (filled marker when `p_adjusted < .05`) and
-#'     returns `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   measure and pair of groups, with the columns
+#'   \describe{
+#'     \item{`measure`}{character: the measure.}
+#'     \item{`group_a`, `group_b`}{character: the two groups, in
+#'       alphabetical order.}
+#'     \item{`n_a`, `n_b`}{integer: the units of each group in which the
+#'       measure is defined.}
+#'     \item{`mean_a`, `mean_b`}{numeric: the group means.}
+#'     \item{`difference`}{numeric: the mean of group a minus the mean of
+#'       group b.}
+#'     \item{`ci_lower`, `ci_upper`}{numeric: the bootstrap interval of the
+#'       difference.}
+#'     \item{`g`}{numeric: Hedges' g, the difference over the pooled
+#'       standard deviation with the small-sample correction. It is `NA`
+#'       when the pooled standard deviation is 0.}
+#'     \item{`g_lower`, `g_upper`}{numeric: the bootstrap interval of g.}
+#'     \item{`effect_size`}{numeric: the difference divided by the standard
+#'       deviation of the relabelled differences. This is the effect size
+#'       of the permutation tests in the Nestimate and tna packages.}
+#'     \item{`permutations`}{integer: the number of relabellings used.}
+#'     \item{`p`}{numeric: the permutation p-value.}
+#'     \item{`p_adjusted`}{numeric: `p` adjusted over all rows.}
+#'   }
+#'
+#'   `print()` returns `x` invisibly. `plot()` draws Hedges' g with its
+#'   interval for every row. The marker is filled where the adjusted
+#'   p-value is below .05. It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_missing_column`}{The units have no column of the name
+#'     given in `group`. This is the case for a result fitted without
+#'     groups.}
+#'   \item{`dynrqa_no_pairs`}{That column has fewer than two groups.}
+#'   \item{`dynrqa_bad_grouping`}{The group changes within an actor whose
+#'     units are resampled as a block.}
+#'   \item{`dynrqa_bad_input`}{Any other invalid argument.}
+#'   \item{`dynrqa_no_interval`}{This warning reports how many of the
+#'     bias-corrected intervals could not be computed.}
+#' }
 #'
 #' @references
-#' Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
-#' size and related estimators. *Journal of Educational Statistics, 6*(2),
-#' 107-128.
-#'
-#' Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods and their
-#' application*. Cambridge University Press.
-#'
-#' Efron, B. (1987). Better bootstrap confidence intervals. *Journal of the
-#' American Statistical Association, 82*(397), 171-185.
-#'
 #' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
 #' rate: A practical and powerful approach to multiple testing. *Journal of
 #' the Royal Statistical Society: Series B, 57*(1), 289-300.
+#' \doi{10.1111/j.2517-6161.1995.tb02031.x}
 #'
-#' @seealso [rqa()], [surrogate_rqa()]
+#' Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods and their
+#' application*. Cambridge University Press.
+#' \doi{10.1017/CBO9780511802843}
+#'
+#' Efron, B. (1987). Better bootstrap confidence intervals. *Journal of the
+#' American Statistical Association, 82*(397), 171-185.
+#' \doi{10.1080/01621459.1987.10478410}
+#'
+#' Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
+#' size and related estimators. *Journal of Educational Statistics, 6*(2),
+#' 107-128. \doi{10.3102/10769986006002107}
+#'
+#' @seealso [group_measures()] for the mean of each group with its
+#'   interval. [surrogate_rqa()] for tests within one unit.
 #'
 #' @examples
-#' # teams 1-100 are high achievers, 101-200 low: take ten of each
+#' # Teams 1 to 100 are high achievers and 101 to 200 low: ten of each.
 #' students <- subset(group_regulation_long, Group <= 10 | Group > 190)
 #' fit <- rqa(students,
 #'   actor = "Actor", action = "Action", time = "Time",

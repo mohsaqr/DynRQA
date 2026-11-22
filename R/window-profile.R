@@ -1,60 +1,108 @@
-#' Diagonal Recurrence Profiles in Sliding Windows
+#' Diagonal recurrence profiles in sliding windows
 #'
-#' `window_profile()` computes the diagonal recurrence profile of every pair
-#' of sequences inside windows of `window` consecutive positions, moved
-#' forward by `step` positions. It shows how the coordination of two
-#' sequences, and the lag at which it is strongest, change over time (Coco &
-#' Dale 2014; Coco et al. 2021). Recurrence at lag `k` is the percentage of
-#' recurrent cells on diagonal `k` of the window's cross-recurrence plot, as
-#' in [diagonal_profile()]: positive lags are `y` later than `x`.
+#' @description
+#' A windowed diagonal recurrence profile describes how the coupling
+#' between two sequences develops over time. The profile is computed
+#' within windows that move along the two sequences, so that changes in
+#' the strength of the coupling and in the lag at which it is strongest
+#' become visible (Coco & Dale 2014; Coco et al. 2021).
 #'
-#' The windows are those of `crqa::windowdrp()`:
-#' - Continuous series are normalised once, over the whole series, before
-#'   they are cut.
-#' - A window is `window` positions of the original series, and is embedded
-#'   after it is cut. With `embed = 1` a window has `window` points;
-#'   otherwise `window - (embed - 1) * delay`.
-#' - For a pair of `n` positions the windows start at `1`, `1 + step`, ...
-#'   up to `n - window - 1`. One more window, shorter than the others, runs
-#'   from the end of the last one to position `n`. It is left out when it is
-#'   too short to embed.
-#' - `rescale` is applied inside each window.
+#' `window_profile()` computes the profile of every pair of sequences
+#' within windows of `window` consecutive positions, moved forward by
+#' `step` positions. The result provides the recurrence at each lag of
+#' each window. Recurrence at lag \eqn{k} is the percentage of recurrent
+#' points on diagonal \eqn{k} of the cross-recurrence plot of the window,
+#' and positive lags represent `y` later than `x`.
 #'
-#' With `target_rr` the radius is found once for the whole pair and used in
-#' every window. Lags that a window is too short for are not returned. When
-#' the two sequences of a pair differ in length, the windows cover the
-#' positions that both have. A pair shorter than `window + 2` positions has
-#' no window; it is reported in a `dynrqa_window_too_long` warning.
+#' Pairs are formed as in [cross_rqa()]. For the profile of the whole
+#' pair and a test of its peak, use [diagonal_profile()].
 #'
-#' `crqa::windowdrp()` returns one number per window: the mean of the
-#' window's profile, as a fraction. That is the mean of `recurrence` over
-#' the lags of a window, divided by 100.
+#' @details
+#' The profiles of successive windows describe change within a pair. A
+#' window holds fewer points than the whole pair, so that the recurrence
+#' at a single lag is less stable within a window. Lags beyond the length
+#' of a window are omitted. When the two
+#' sequences of a pair differ in length, the windows cover the positions
+#' that both sequences have.
+#'
+#' @section Windows:
+#' The windows follow the `windowdrp()` function of crqa. Let \eqn{w} be
+#' `window`, \eqn{m} be `embed` and \eqn{\tau}{tau} be `delay`.
+#'
+#' Continuous series are normalized once, over the whole series, before
+#' the windows are formed. A window is taken from the original series and
+#' embedded afterwards, so that a window of \eqn{w} positions has
+#' \eqn{w - (m - 1) \tau}{w - (m - 1) tau} points. `rescale` is applied
+#' within each window. With `target_rr`, the radius is determined once for
+#' the whole pair and used in every window.
+#'
+#' For a pair of \eqn{n} positions, the full windows start at position 1
+#' and then at every `step` positions, and the last of them starts at or
+#' before position \eqn{n - w - 1}. One further window runs from the
+#' position after the last full window to position \eqn{n}. It has at
+#' least 2 positions and at most one more than `step`. It is therefore
+#' shorter than the full windows when `step` is small, and it can be
+#' longer than them when `step` is large. It is omitted when it is too
+#' short to embed. With `step` above `window`, the positions between two
+#' full windows belong to no window. A pair shorter than \eqn{w + 2}
+#' positions has no window.
+#'
+#' `windowdrp()` returns one number per window, the mean of the profile of
+#' the window as a fraction. This number equals the mean of `recurrence`
+#' over the lags of a window, divided by 100.
 #'
 #' @inheritParams diagonal_profile
-#' @param window Window length in positions of the original series.
-#' @param step Distance between window starts (default `window %/% 5`, at
-#'   least 1).
-#' @param digits Decimals (default 2).
+#' @param target_rr For continuous data, an alternative to `radius`: a
+#'   recurrence rate in percent. Each pair receives the smallest radius
+#'   that reaches it in the plot of its whole series. The radius is not
+#'   reported.
+#' @param window Window length in positions of the original series; an
+#'   integer of 2 or more. It has no default.
+#' @param step Distance between the starts of the full windows; a positive
+#'   integer. Default: a fifth of `window`, rounded down, and at least 1.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per pair,
-#'   window and lag: the pair columns (`unit`, `team` when given, `x`, `y`),
-#'   `window` (its number), `start` and `end` (first and last position of
-#'   the window in the original series), `lag` and `recurrence` (percent of
-#'   the cells on that diagonal that recur).
+#' @return A data frame of class `dynrqa_table`, one row per pair, window
+#'   and lag, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the pair.}
+#'     \item{`team`, `group`}{character: present only when given. `group`
+#'       is `NA` for a pair whose two sequences differ in group.}
+#'     \item{`x`, `y`}{character: the labels of the two sequences.}
+#'     \item{`window`}{integer: the number of the window within the pair.}
+#'     \item{`start`, `end`}{integer: the first and the last position of
+#'       the window in the original series.}
+#'     \item{`lag`}{integer: the lag, up to `max_lag` on both sides or as
+#'       far as the window reaches.}
+#'     \item{`recurrence`}{numeric: the percentage of the points on that
+#'       diagonal that are recurrent.}
+#'   }
 #'
-#'   Raises `dynrqa_window_too_long` when every pair is shorter than
-#'   `window + 2` positions.
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_window_too_long`}{This error is raised when no pair has
+#'     a window. A warning of the same class names the pairs that are too
+#'     short for a window when other pairs have one.}
+#'   \item{`dynrqa_constant_series`}{This warning is given for a window
+#'     whose distances are all zero or missing. Such a window cannot be
+#'     rescaled, and its `recurrence` is `NA`.}
+#' }
+#' The other conditions are those of [cross_rqa()].
 #'
 #' @references
 #' Coco, M. I., & Dale, R. (2014). Cross-recurrence quantification analysis
-#' of categorical and continuous time series: an R package. *Frontiers in
-#' Psychology, 5*, 510.
+#' of categorical and continuous time series: An R package. *Frontiers in
+#' Psychology, 5*, 510. \doi{10.3389/fpsyg.2014.00510}
 #'
-#' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
-#' Unidimensional and multidimensional methods for recurrence quantification
-#' analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+#' Unidimensional and multidimensional methods for recurrence
+#' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' \doi{10.32614/RJ-2021-062}
 #'
-#' @seealso [diagonal_profile()], [lag_recurrence()], [window_rqa()]
+#' @seealso [diagonal_profile()] for the profile of the whole pair and its
+#'   test. [window_rqa()] for the RQA measures in sliding windows.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
 #' window_profile(mdeaths,

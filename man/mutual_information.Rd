@@ -2,25 +2,58 @@
 % Please edit documentation in R/parameters.R
 \name{mutual_information}
 \alias{mutual_information}
-\title{Average Mutual Information by Lag}
+\title{Average mutual information by lag}
 \usage{
 mutual_information(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A \code{dynrqa_delay} result.}
+\item{x}{A \code{dynrqa_delay} result computed with \code{method = "ami"}.}
 
-\item{unit}{\code{NULL} (all sequences), or unit labels or row numbers.}
+\item{unit}{Optional. Unit labels or row numbers. Default \code{NULL}, every
+sequence.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table}: the unit columns, \code{lag}
-and \code{ami} (nats).
+A data frame of class \code{dynrqa_table}, one row per sequence and
+lag, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow where they apply.}
+\item{\code{lag}}{integer: the lag, from 0 to \code{lag_max}.}
+\item{\code{ami}}{numeric: the average mutual information in nats. It is
+\code{NA} at a lag the sequence is too short for.}
+}
 }
 \description{
-Returns the AMI curves behind an \code{\link[=estimate_delay]{estimate_delay()}} result: one row per
-sequence and lag.
+The average mutual information between a series and itself shifted by a
+lag describes how much a value indicates about the value that many
+steps later. It reflects linear and nonlinear dependence, and its first
+minimum is a common choice for the embedding delay (Fraser & Swinney
+1986).
+
+\code{mutual_information()} returns the curves behind an \code{\link[=estimate_delay]{estimate_delay()}}
+result computed with the default method, with one row per sequence and
+lag. The curve shows how sharply the minimum is defined.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} was computed with \code{method = "acf"}.}
+\item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
+}
+}
+
 \examples{
-mutual_information(estimate_delay(sunspot.year, lag_max = 10))
+lag <- estimate_delay(sunspot.year, lag_max = 10)
+mutual_information(lag)
+}
+\references{
+Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
+strange attractors from mutual information. \emph{Physical Review A, 33}(2),
+1134-1140. \doi{10.1103/PhysRevA.33.1134}
+}
+\seealso{
+\code{\link[=estimate_delay]{estimate_delay()}} for the delay chosen from the curve.
+\code{\link[=autocorrelation]{autocorrelation()}} for the linear counterpart.
 }

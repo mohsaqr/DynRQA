@@ -1,188 +1,317 @@
-#' Recurrence Quantification Analysis of Sequences
+#' Recurrence quantification analysis of sequences
 #'
-#' `rqa()` runs auto-recurrence quantification analysis on every sequence in
-#' `data`: each sequence is compared with itself at every pair of time
-#' points, and the recurrence plot is summarised by the standard RQA
-#' measures. Categorical sequences recur on exact matches; continuous
-#' sequences recur when two (embedded) points lie within `radius`.
+#' @description
+#' Recurrence quantification analysis (RQA) describes the temporal
+#' structure of a sequence through the times at which it returns to states
+#' it has visited before. The recurrence plot marks every pair of time
+#' points at which the sequence is in the same state. Its recurrent points
+#' form diagonal lines where a stretch of the sequence is repeated, and
+#' vertical lines where the sequence stays in one state (Webber & Zbilut
+#' 1994; Marwan et al. 2007).
 #'
-#' Sequences are read with the same grammar as the transition network
-#' packages: a long event log with `action` (plus `actor`, `session`, `time`,
-#' `order`, `group`), a wide table (one row per sequence), a list of
-#' sequences, a single vector or time series, or a `tna`, `group_tna`,
-#' `netobject`, `nestimate_data` or `stslist` object. With `time` and no
-#' `session`, a gap longer than `time_threshold` seconds starts a new
-#' sequence. Trailing `NA` cells of wide data are padding and are dropped.
-#' Any other `NA` stays in place as a position that recurs with nothing.
+#' `rqa()` computes the recurrence measures of every sequence in `data`.
+#' The recurrence rate describes how often states recur. Determinism
+#' describes how much of the recurrence belongs to repeated stretches, and
+#' laminarity and trapping time describe how much belongs to periods of
+#' staying in a state. The result provides these measures for each
+#' sequence, together with the distribution of line lengths from which
+#' they are computed.
 #'
-#' The measures follow Marwan et al. (2007) and the `crqa` package (Coco et
-#' al. 2021): `RR` the percentage of recurrent points; `DET` the percentage
-#' of recurrent points on diagonal lines of at least `min_diag` points;
-#' `NRLINE`, `maxL` and `L` the number, longest and mean length of those
-#' lines; `ENTR` the Shannon entropy (natural log) of their lengths and
-#' `rENTR` that entropy divided by the log of the number of distinct
-#' lengths, as in `crqa`; `LAM` the percentage of recurrent points on
-#' vertical lines of at least `min_vert` points; `TT` and `maxV` the mean
-#' and longest vertical line; `RATIO` the ratio of `DET` to `RR` (Webber &
-#' Zbilut 1994); `DIV` the divergence, the inverse of `maxL`; and `VENTR`
-#' the Shannon entropy (natural log) of the vertical line lengths (Marwan et
-#' al. 2007). With the default `theiler = 0` the line of identity is the
-#' longest diagonal of an auto-recurrence plot, so `DIV` is then one over
-#' the series length; set `theiler = 1` for the divergence of the other
-#' lines. A measure that has nothing to summarise (no recurrent point, no
-#' line) is `NA`.
+#' Categorical sequences recur where two states match. Continuous
+#' sequences recur where two points lie within `radius` of each other,
+#' after an optional time-delay embedding. For pairs of sequences, use
+#' [cross_rqa()]. For several variables observed together, use [md_rqa()]
+#' or [joint_rqa()].
 #'
-#' The default `theiler = 0` keeps every cell of the plot, including the line
-#' of identity, where each point trivially recurs with itself. A Theiler
-#' window `theiler = w` leaves out every pair closer than `w` steps in time.
+#' @details
+#' The measures follow Marwan et al. (2007) and the crqa package (Coco et
+#' al. 2021). A diagonal line is a run of recurrent points parallel to the
+#' main diagonal, and a vertical line is a run of recurrent points in one
+#' column. A line enters the measures when it has at least `min_diag` or
+#' `min_vert` points. The recurrence rate is expressed as a percentage of
+#' all points of the plot. A measure is `NA` when the plot holds nothing
+#' for it to summarize, as for a plot without recurrent points or without
+#' lines.
 #'
-#' @param data Sequence data: a long event log (with `action`), a wide
-#'   data frame or matrix (one row per sequence), a list of sequences, a
-#'   vector or time series, or a `tna`, `group_tna`, `netobject`,
-#'   `netobject_group`, `nestimate_data` or `stslist` object.
-#' @param actor,session Column names that identify sequences in a long log.
-#'   In wide data, `actor` names an id column that labels the rows.
-#' @param action,value Column name of the states (categorical) or values
-#'   (continuous) in a long log. The two arguments mean the same thing:
-#'   `action` reads naturally for coded events, `value` for a measured
-#'   series. Give one of them.
-#' @param time Column name of event times (POSIXct, Date, numeric seconds,
-#'   or text readable as a date-time). Orders events and, without
-#'   `session`, splits sequences at gaps longer than `time_threshold`.
-#' @param order Column name of an explicit ordering key.
-#' @param group Column name(s) to analyse by. Each actor and session is
-#'   split into one sequence per group value, so one call covers every group
-#'   (e.g. `group = "year"` for a series of several years); a group that is
-#'   constant within a sequence (e.g. a condition) only labels it. The value
-#'   is carried into the results as the `group` column (several columns are
-#'   joined with `" / "`) and, when a sequence was split, into the unit
-#'   labels. Each piece is normalised and, with `target_rr`, given its radius
-#'   on its own; for the same absolute distance in every piece use
-#'   `normalize = "none"` with a fixed `radius` (Marwan 2011). A group value
-#'   that returns after another one within a sequence is an error
-#'   (`dynrqa_bad_grouping`): its runs are not adjacent in time, so add a
-#'   `session` column that numbers them. See [group_measures()] for one row
-#'   per group.
-#' @param time_threshold Gap in seconds that starts a new sequence (default
-#'   900).
-#' @param type `"auto"` (numeric input is continuous, anything else
-#'   categorical), `"categorical"` or `"continuous"`. For the `plot()`
-#'   method: the view, `"recurrence"` (the recurrence plot of one unit),
-#'   `"lines"` (line-length distribution) or `"metrics"` (one measure across
-#'   units, by group when the data have one).
-#' @param radius Recurrence threshold for continuous data: two points recur
-#'   when their distance is at most `radius`. Distances that exceed the
-#'   radius only by rounding error (a relative difference below about
-#'   1.5e-8) count as within it, so the result does not depend on the unit
-#'   of the data: 1.1 - 0.9 is stored as slightly more than 0.2. Leave `NULL` for categorical
-#'   data.
-#' @param target_rr Continuous data, instead of `radius`: a recurrence rate
-#'   in percent. Each unit gets the smallest radius that reaches it (see
-#'   [choose_radius()]); the radius used is reported in a `radius` column.
-#' @param embed,delay Embedding dimension and delay of the time-delay
-#'   embedding. With `embed > 1`, a categorical point is the run of `embed`
-#'   states spaced `delay` apart.
-#' @param normalize Continuous only: `"none"`, `"unit"` (rescale each
-#'   variable to the unit interval) or `"zscore"`.
-#' @param rescale Continuous only: divide distances by their `"mean"` or
-#'   `"max"` before comparing with `radius` (default `"none"`).
-#' @param metric Distance for continuous data: `"euclidean"`, `"maximum"`
-#'   or `"manhattan"`.
-#' @param min_diag,min_vert Minimum number of points in a diagonal or a
-#'   vertical line.
-#' @param theiler Theiler window. `0` (default) keeps every cell.
+#' The measures depend on the radius, the embedding, the minimum line
+#' lengths and the length of the sequence. They describe a sequence under
+#' the chosen settings, and comparisons between sequences are clearest
+#' when the settings and the lengths are similar. [sensitivity_rqa()]
+#' examines how a result changes with the settings.
+#'
+#' Each analysed sequence is called a unit in the results. In the other
+#' analyses of the package a unit is a pair of sequences or a team.
+#'
+#' @section The line of identity:
+#' Each point of a sequence recurs with itself, which gives the main
+#' diagonal of the plot, the line of identity. `rqa()` keeps this line by
+#' default. A Theiler window of `w` excludes every pair of time points
+#' fewer than `w` steps apart, so that a window of 1 excludes the line of
+#' identity. While the line of identity is kept, it is the longest
+#' diagonal line, and the divergence `DIV` equals one over the length of
+#' the sequence. With a Theiler window of 1, `DIV` describes the other
+#' lines.
+#'
+#' @section Embedding and radius:
+#' When `normalize` is set, each variable is normalized before the
+#' distances are computed. With `embed` above 1, a point of the embedded
+#' sequence consists of `embed` values spaced `delay` steps apart. For
+#' categorical data such a point is the run of `embed` states. With
+#' `target_rr`, each sequence receives the smallest radius that reaches
+#' the requested recurrence rate, as in [choose_radius()].
+#'
+#' A distance that exceeds the radius by rounding error alone is treated
+#' as within it, so that the result does not depend on the unit of the
+#' data. For example, 1.1 - 0.9 is stored as slightly more than 0.2. The
+#' tolerance is a relative difference of about 1.5e-8.
+#'
+#' @section Input:
+#' A long event log is a data frame in which `action` or `value` names the
+#' column of states or values. The events are ordered by the `order`
+#' column when it is given, and by `time` otherwise. When neither is
+#' given, the events keep the order of the rows. One sequence is formed
+#' for each combination of `actor` and `session`. When `time` is given
+#' without `session`, a gap longer than `time_threshold` seconds starts a
+#' new sequence, and the resulting sequences are numbered in a `session`
+#' column. Times may be POSIXct, Date, numeric seconds or text that can be
+#' read as a date-time.
+#'
+#' Wide data hold one sequence per row. Sequence objects of the tna,
+#' Nestimate and TraMineR packages are read directly, and the column
+#' arguments do not apply to them. The supported classes are `tna`,
+#' `group_tna`, `tna_seq_data`, `tna_data`, `netobject`,
+#' `netobject_group`, `nestimate_data` and `stslist`.
+#'
+#' @section Missing values:
+#' Missing values are retained. A missing value within a sequence remains
+#' a position at which nothing recurs, so that the time axis is unchanged
+#' and lines end there. Trailing missing values in a row of wide data are
+#' treated as padding and removed. Normalization uses the observed values.
+#' A sequence without any observed value is omitted with a warning.
+#'
+#' @section Groups:
+#' `group` divides each sequence into one sequence per group value, so
+#' that a single call analyses every group. For example, `group = "year"`
+#' analyses each year of a series of several years separately. A group
+#' that is constant within a sequence, such as an experimental condition,
+#' labels the sequence without dividing it. The group value is returned in
+#' the `group` column, with several columns joined by `" / "`. It is added
+#' to the unit label when a sequence was divided.
+#'
+#' Each resulting sequence is normalized separately and, with `target_rr`,
+#' receives its own radius. A fixed `radius` without normalization applies
+#' the same absolute distance to every sequence (Marwan 2011). A group
+#' value that returns after another value within a sequence is refused,
+#' because its two runs are not adjacent in time. A `session` column that
+#' numbers the runs resolves this. In wide data, `group` names one column
+#' that labels the rows. [group_measures()] summarizes the measures by
+#' group.
+#'
+#' @section Recurrence plot styles:
+#' The default view of `plot()` draws the recurrence plot of one unit. The
+#' `"clean"` style shows the recurrent points in one colour. The
+#' `"sequence"` style adds the sequence along both axes, as state tiles
+#' for categorical data and as a line for a continuous series. Tiles are
+#' labelled with the first three letters of their state for sequences of
+#' up to 40 positions. The `"states"` style additionally colours each
+#' recurrent point by the state that recurs there, and applies to
+#' categorical data.
+#'
+#' Two further styles apply to continuous data and colour every point of
+#' the plot, so that the display does not depend on the radius. The
+#' `"distance"` style shows the distance between the two time points in
+#' units of the radius, with close pairs dark and distant pairs white. It
+#' corresponds to the unthresholded recurrence plot (Marwan et al. 2007).
+#' The `"difference"` style shows the value on the horizontal axis minus
+#' the value on the vertical axis, with blue for higher, red for lower and
+#' white for equal values. It applies to one variable without embedding.
+#' The difference display is specific to this package and has no
+#' counterpart in the recurrence literature, and it is best read as a
+#' picture of the data. Both styles use discrete colour steps with a key,
+#' and points with a missing value are grey.
+#'
+#' `scale` determines where the colour steps fall. Rank steps fall at
+#' shares of all points, which keeps a few extreme values from dominating
+#' the display. The key gives the share of points at or below each
+#' boundary. This share is the recurrence rate that the corresponding
+#' distance would produce as a radius, and with tied values it can differ
+#' from the percentage requested. Linear steps fall at values, so that
+#' colour is proportional to the distance or difference. Rank steps are a
+#' display choice of this package. The choice of steps affects the display
+#' and leaves the measures unchanged. By default the closest distance step
+#' has the colour of the recurrence plot.
+#'
+#' @param data Sequence data: a long event log, a wide data frame or matrix
+#'   with one sequence per row, a list of sequences, a vector or time
+#'   series, or a sequence object of the tna, Nestimate or TraMineR
+#'   packages.
+#' @param actor,session Names of the columns identifying the sequences of
+#'   a long log. In wide data, `actor` names a column that labels the rows.
+#' @param action,value Name of the column holding the states or values of
+#'   a long log. The two arguments are equivalent, and one of them is
+#'   given.
+#' @param time Optional. Name of the column of event times. It orders the
+#'   events and, without `session`, separates sequences at long gaps.
+#' @param order Optional. Name of a column giving the order of the events.
+#'   It takes the place of `time` for ordering.
+#' @param group Optional. Names of the columns to analyse by. Each sequence
+#'   is divided into one sequence per group value. See *Groups*.
+#' @param time_threshold Gap in seconds that starts a new sequence. Default
+#'   900.
+#' @param type Type of the data: `"auto"` (default), `"categorical"` or
+#'   `"continuous"`. With `"auto"`, numeric input is treated as continuous
+#'   and other input as categorical. For `plot()`: the view. `"recurrence"`
+#'   (default) draws the recurrence plot of one unit, `"lines"` the
+#'   distribution of line lengths and `"metrics"` one measure across the
+#'   units, by group when there is one.
+#' @param radius Recurrence threshold for continuous data; a number of 0 or
+#'   more. Two points recur when their distance is at most `radius`. Left
+#'   as `NULL` for categorical data.
+#' @param target_rr For continuous data, an alternative to `radius`: a
+#'   recurrence rate in percent. Each unit receives the smallest radius
+#'   that reaches it.
+#' @param embed,delay Dimension and delay of the time-delay embedding;
+#'   positive integers. Default 1.
+#' @param normalize For continuous data: `"none"` (default), `"unit"` for
+#'   the unit interval or `"zscore"` for mean 0 and standard deviation 1.
+#' @param rescale For continuous data: `"none"` (default), `"mean"` or
+#'   `"max"`. The distances are divided by their mean or by their maximum
+#'   before they are compared with the radius.
+#' @param metric `"euclidean"` (default), `"maximum"` or `"manhattan"`:
+#'   the distance between two points of continuous data.
+#' @param min_diag,min_vert Minimum numbers of points in a diagonal and in
+#'   a vertical line; positive integers. Default 2.
+#' @param theiler Theiler window; an integer of 0 or more. Default 0, which
+#'   keeps every point of the plot.
 #' @param x,object A `dynrqa` result. For the `print()` method of a
-#'   `dynrqa_table`: a table returned by `summary()` or a verb.
-#' @param digits Decimals shown (default 2). Exact zeros print as `0`;
-#'   p-values are never rounded.
+#'   `dynrqa_table`: a table returned by `summary()` or by a verb.
+#' @param digits Number of decimals shown. Default 2. Exact zeros print as
+#'   `0`, and p-values are shown unrounded.
 #' @param n For the `print()` method of a `dynrqa_table`: the number of
-#'   rows printed (default 10). The table itself always holds every row;
-#'   `print(x, n = Inf)` prints them all.
-#' @param unit For `plot()`: the unit (a label from the `unit` column of
-#'   `summary()`, or its row number) to draw. Default: the first.
-#' @param measure For `plot(type = "metrics")`: the measure to show.
-#' @param style For `plot(type = "recurrence")`: `"clean"` (default; one
-#'   colour, square cells), `"sequence"` (adds the sequence along both axes:
-#'   state tiles named by their first letters up to 40 positions, or the
-#'   series as a line) or `"states"` (as `"sequence"`, with each recurrent
-#'   cell coloured by the state that recurs there; categorical data). Two
-#'   unthresholded styles for continuous data colour every cell, so the
-#'   picture does not depend on the radius: `"distance"` (the distance
-#'   between the two time points, dark where close and white where far, in
-#'   the units of the radius) and `"difference"` (the value on the
-#'   horizontal axis minus the value on the vertical axis: blue where it is
-#'   higher, red where lower, white where equal; one variable, `embed = 1`).
-#'   Both are drawn in distinct colour steps with a key; cells with a
-#'   missing value are grey. The distance plot is the standard unthresholded
-#'   recurrence plot (Marwan et al. 2007). The difference plot is a display
-#'   of this package with no counterpart in the recurrence literature: read
-#'   it as a picture of the data, not as a recurrence method.
-#' @param scale For the styles `"distance"` and `"difference"`: where the
-#'   colour steps fall. `"rank"` (default) places them at shares of all
-#'   cells, so a few extreme values cannot wash out the rest. The key shows,
-#'   for each boundary, the share of all cells at or below it, which is the
-#'   recurrence rate that distance would give as a radius; with tied values
-#'   it can differ from the percentage asked for. `"linear"` places them at values, so colour is
-#'   proportional to the distance or difference itself. Rank steps are a
-#'   display choice of this package; they change the picture, never a
-#'   measure.
+#'   rows printed. Default 10. `n = Inf` prints every row.
+#' @param unit For `plot()`: the unit to draw, as a label from the
+#'   `unit` column of `summary()` or as its row number. Default: the first
+#'   unit. The view `"lines"` shows all units together by default.
+#' @param measure For the view `"metrics"`: the measure to show. Default
+#'   `"DET"`.
+#' @param style The style of the recurrence plot: `"clean"` (default),
+#'   `"sequence"`, `"states"`, `"distance"` or `"difference"`. See
+#'   *Recurrence plot styles*.
+#' @param scale For the styles `"distance"` and `"difference"`: `"rank"`
+#'   (default) or `"linear"`, the placing of the colour steps.
 #' @param breaks For the styles `"distance"` and `"difference"`: the
-#'   boundaries between colour steps, strictly increasing. With
-#'   `scale = "rank"`, percentages between 0 and 100 of all cells (default `c(5, 10, 25, 50, 75, 90)`); with
-#'   `scale = "linear"`, positive values in the units of the plot (default: six
-#'   equally spaced values, giving seven steps up to the largest). The
-#'   difference plot applies them to the size of the difference on both
-#'   sides of zero.
-#' @param colors For the styles `"distance"` and `"difference"`: colours to
-#'   interpolate the steps from, from the smallest value to the largest
-#'   (distance: closest to farthest; difference: most negative to most
-#'   positive). Default: the Okabe-Ito blue `#0072B2` through sky blue
-#'   `#56B4E9` to white for distance, so the closest step has the colour of
-#'   the recurrence plot; and the diverging `#D33F6A`, white, `#4A6FE3` for
-#'   difference.
-#' @param point_size For `plot(type = "recurrence")`: the width of one
-#'   recurrence mark, in cells. At 1 (default) each mark is exactly its cell.
-#'   Above 1 each mark is a square centred on its cell and wider than it,
-#'   which keeps the marks of a long series visible; neighbouring marks then
-#'   overlap, so lines look thicker than they are.
-#' @param ... Ignored.
+#'   boundaries between the colour steps, in increasing order. Rank steps
+#'   take percentages of all points, by default 5, 10, 25, 50, 75 and 90.
+#'   Linear steps take positive values in the units of the plot, by default
+#'   six equally spaced values, which give seven steps. The difference
+#'   style applies them on both sides of zero.
+#' @param colors For the styles `"distance"` and `"difference"`: two or
+#'   more colours, from the smallest value to the largest. Default:
+#'   `#0072B2`, `#56B4E9` and white for distance, and `#D33F6A`, white and
+#'   `#4A6FE3` for difference.
+#' @param point_size For the view `"recurrence"`: the width of the symbol
+#'   drawn for a recurrent point, in units of one point of the plot; a
+#'   number of 1 or more. Default 1. Larger symbols keep a long series
+#'   visible. They overlap, so that lines appear thicker than they are.
+#' @param ... Not used.
 #'
-#' @return `rqa()`, [cross_rqa()] and [md_rqa()] return an object of class
-#'   `dynrqa`, a list holding the per-unit measures, the line-length
-#'   distribution, the prepared sequences and the settings.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per unit: the unit columns (`unit`, and `actor`, `session`, `group`,
-#'     `team`, `x`, `y`, `members` where they apply), the series length (`n`,
-#'     or `n_x` and `n_y`), and `RR`, `DET`, `NRLINE`, `maxL`, `L`, `ENTR`,
-#'     `rENTR`, `LAM`, `TT`, `maxV`, `RATIO`, `DIV`, `VENTR`.
-#'   - `print()` returns `x` invisibly; `plot()` returns `NULL` invisibly.
-#'   - `print.dynrqa_table()` prints the first `n` rows, says how many are
-#'     left, and returns its table invisibly.
+#' @return An object of class `dynrqa`. It holds the measures of every
+#'   unit, the line-length distribution, the prepared sequences and the
+#'   settings. [cross_rqa()], [md_rqa()] and [joint_rqa()] return the same
+#'   class, and the methods below apply to all four.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   unit, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the unit.}
+#'     \item{`actor`, `session`, `group`}{character: what the unit is. Each
+#'       is present only where it applies. The same holds for `team`, `x`,
+#'       `y` and `members` in the other analyses.}
+#'     \item{`n`}{integer: the number of points of the series after
+#'       embedding. Pairs have `n_x` and `n_y`.}
+#'     \item{`radius`}{numeric: the radius used. Present only with
+#'       `target_rr`.}
+#'     \item{`RR`}{numeric: recurrence rate, the percentage of points of
+#'       the plot that are recurrent.}
+#'     \item{`DET`}{numeric: determinism, the percentage of recurrent
+#'       points on diagonal lines.}
+#'     \item{`NRLINE`, `maxL`, `L`}{the number, the longest and the mean
+#'       length of the diagonal lines.}
+#'     \item{`ENTR`}{numeric: Shannon entropy (natural log) of the
+#'       diagonal line lengths.}
+#'     \item{`rENTR`}{numeric: `ENTR` divided by the log of the number of
+#'       distinct line lengths, as in crqa. It is `NA` with fewer than two
+#'       distinct lengths.}
+#'     \item{`LAM`}{numeric: laminarity, the percentage of recurrent points
+#'       on vertical lines.}
+#'     \item{`TT`, `maxV`}{trapping time, which is the mean length of the
+#'       vertical lines, and the longest vertical line.}
+#'     \item{`RATIO`}{numeric: `DET` divided by `RR` (Webber & Zbilut
+#'       1994).}
+#'     \item{`DIV`}{numeric: divergence, one over `maxL`.}
+#'     \item{`VENTR`}{numeric: Shannon entropy (natural log) of the
+#'       vertical line lengths.}
+#'   }
+#'
+#'   `print()` shows the first ten rows of that table and returns `x`
+#'   invisibly. `plot()` draws one view per call and returns `NULL`
+#'   invisibly. The `print()` method of a `dynrqa_table` prints the first
+#'   `n` rows, says how many are left, and returns the table invisibly.
+#'
+#' @section Conditions:
+#' Conditions are classed. Every error also inherits from `dynrqa_error`.
+#' \describe{
+#'   \item{`dynrqa_missing_column`}{A named column is not in `data`.}
+#'   \item{`dynrqa_bad_grouping`}{A group value returns within a
+#'     sequence.}
+#'   \item{`dynrqa_bad_time`}{The times cannot be read.}
+#'   \item{`dynrqa_missing_radius`}{Continuous data have neither a radius
+#'     nor a target recurrence rate.}
+#'   \item{`dynrqa_target_unreachable`}{The target recurrence rate exceeds
+#'     the share of points of the plot that can recur.}
+#'   \item{`dynrqa_too_short`}{A sequence is too short to embed, or no
+#'     sequence has an observed value.}
+#'   \item{`dynrqa_constant_series`}{A constant sequence is normalized or
+#'     rescaled.}
+#'   \item{`dynrqa_no_sequences`}{A sequence object carries no sequence
+#'     data.}
+#'   \item{`dynrqa_unknown_unit`}{`plot()` is asked for a unit that does
+#'     not exist.}
+#'   \item{`dynrqa_bad_input`}{Any other invalid argument, including a
+#'     plot style that the data do not support.}
+#'   \item{`dynrqa_empty_sequence`}{This warning is given when sequences
+#'     without an observed value were omitted.}
+#' }
 #'
 #' @references
-#' Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
-#' physiological systems and states using recurrence plot strategies.
-#' *Journal of Applied Physiology, 76*(2), 965-973.
-#'
-#' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
-#' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
-#' 237-329.
+#' Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+#' Unidimensional and multidimensional methods for recurrence
+#' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' \doi{10.32614/RJ-2021-062}
 #'
 #' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
 #' based data analysis. *International Journal of Bifurcation and Chaos,
-#' 21*(4), 1003-1017.
+#' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
 #'
-#' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
-#' Unidimensional and multidimensional methods for recurrence
-#' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
+#' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' @seealso [cross_rqa()], [md_rqa()], [group_measures()], [line_lengths()],
-#'   [white_lines()], [recurrence_trend()], [bootstrap_rqa()],
-#'   [block_entropy()], [recurrence_lacunarity()], [order_patterns()],
-#'   [diagonal_profile()], [sync_network()]
+#' Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of
+#' physiological systems and states using recurrence plot strategies.
+#' *Journal of Applied Physiology, 76*(2), 965-973.
+#' \doi{10.1152/jappl.1994.76.2.965}
+#'
+#' @seealso [cross_rqa()] for pairs. [md_rqa()] and [joint_rqa()] for
+#'   several variables. [choose_radius()] and [estimate_delay()] to choose
+#'   the settings. [line_lengths()] and [white_lines()] for the lines of
+#'   the plot. [group_measures()] and [compare_rqa()] for groups.
+#'   [surrogate_rqa()] and [bootstrap_rqa()] for tests and intervals.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
-#' # One auto-RQA per student in the first 20 teams
+#' # One auto-RQA per student in the first 20 teams.
 #' students <- subset(group_regulation_long, Group <= 20)
 #' fit <- rqa(students,
 #'   actor = "Actor", action = "Action", time = "Time",
@@ -191,7 +320,7 @@
 #' fit
 #' plot(fit, type = "metrics", measure = "DET")
 #'
-#' # A continuous series: yearly sunspot numbers, embedded in 2 dimensions
+#' # A continuous series: yearly sunspot numbers, embedded in 2 dimensions.
 #' sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
 #' summary(sun)
 #' plot(sun)
@@ -227,56 +356,108 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
   .new_dynrqa(raw, input$units, settings, kind = "auto", call = match.call())
 }
 
-#' Cross-Recurrence Quantification Analysis of Pairs
+#' Cross-recurrence quantification analysis of pairs
 #'
-#' `cross_rqa()` compares two sequences with each other: position `j` of the
-#' first sequence (`x`) against position `i` of the second (`y`) for every
-#' pair of positions. The cross-recurrence plot has `y` in its rows and `x`
-#' in its columns, so the vertical measures (`LAM`, `TT`, `maxV`) describe
-#' runs of `y` that repeat one state of `x`. `RR` and `DET` do not depend on
-#' the order of the pair.
+#' @description
+#' Cross-recurrence quantification analysis describes the structure that
+#' two sequences share. The cross-recurrence plot marks every pair of time
+#' points at which the first sequence at one time and the second sequence
+#' at another time are in the same state. Diagonal lines in this plot
+#' represent stretches that the two sequences have in common, at the same
+#' time or at a lag (Zbilut et al. 1998; Coco et al. 2021).
 #'
-#' Pass two sequences as `data` and `y`, or a long log with `actor`: every
-#' pair of sequences is analysed, within each `team` when `team` is given.
-#' Position `i` of each sequence is treated as the same step; sequences of
-#' unequal length give a rectangular plot and nothing is cut.
+#' `cross_rqa()` computes the measures of [rqa()] for the cross-recurrence
+#' plot of every pair of sequences. The pair may be given as two sequences,
+#' `data` and `y`. In a long log with `actor`, every pair of sequences is
+#' analysed, within each team when `team` is given.
+#'
+#' The analysis treats position `i` of each sequence as the same step. For
+#' the lag at which two sequences repeat each other, use
+#' [diagonal_profile()].
+#'
+#' @details
+#' The plot has the second sequence, `y`, in its rows and the first, `x`,
+#' in its columns. The vertical measures `LAM`, `TT`, `maxV` and `VENTR`
+#' therefore describe runs of `y` that repeat one state of `x`. `RR` and
+#' `DET` do not depend on the order of the pair. [anisotropy()] compares
+#' the two directions.
+#'
+#' Sequences of unequal length give a rectangular plot, and both sequences
+#' enter in full. A cross-recurrence plot has no line of identity. A
+#' Theiler window of `w` still excludes the pairs of positions that are
+#' fewer than `w` steps apart.
+#'
+#' @section Multidimensional cross-recurrence:
+#' Two tables given as `data` and `y`, with the same variables in columns
+#' and time in rows, give multidimensional cross-recurrence (Wallot 2019).
+#' A point of the plot is then recurrent when the whole vector of `data`
+#' at one time is close to the whole vector of `y` at another. Variables
+#' are matched by position, so that the columns of the two tables are
+#' expected in the same order. A table with a single row is read as one
+#' sequence written across its columns, as in wide data. In a long log,
+#' several `action` columns give the same analysis for every pair of
+#' actors.
 #'
 #' @inheritParams rqa
-#' @param group Column name of a grouping variable that is constant within a
-#'   sequence (e.g. a condition); carried into the results. Sequences that
-#'   are paired or bound into a team are not split by it.
-#' @param y A second sequence, when `data` is a single sequence. Two tables
-#'   with the same variables in columns and time in rows give
-#'   multidimensional cross-recurrence (Wallot 2019): a cell is recurrent
-#'   when the whole vector of `data` at one time is close to the whole
-#'   vector of `y` at another. Variables are matched by position, so the
-#'   columns of the two tables must be in the same order. A table with a
-#'   single row is not a multidimensional series: it is one sequence written
-#'   across its columns, as in wide data. In a long log, several `action`
-#'   columns do the same for every pair of actors.
-#' @param team Column name of a team identifier (constant within an actor).
-#'   Pairs are formed within teams.
+#' @param type Type of the data: `"auto"` (default), `"categorical"` or
+#'   `"continuous"`. With `"auto"`, numeric input is treated as continuous
+#'   and other input as categorical.
+#' @param group Optional. Name of one column that is constant within a
+#'   sequence, such as a condition. It is returned with the results and
+#'   does not divide the sequences. A pair whose two sequences differ in
+#'   group has `NA`.
+#' @param y Optional. A second sequence, when `data` is a single sequence.
+#'   `action`, `value` and `team` are then left as `NULL`.
+#' @param team Optional. Name of the column identifying teams. It is
+#'   constant within an actor and requires `actor`. Pairs are formed within
+#'   teams.
 #'
-#' @return A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-#'   row per pair, with `team` (when given), `x` and `y` (the two sequences),
-#'   `n_x` and `n_y`.
+#' @return A `dynrqa` object. See [rqa()] for its methods. `summary()` has
+#'   one row per pair, with the columns of [rqa()] and
+#'   \describe{
+#'     \item{`unit`}{character: the pair, written `"a ~ b"`. With `team`,
+#'       the team and `" | "` come first. Two sequences given directly are
+#'       `"x ~ y"`.}
+#'     \item{`team`}{character: the team. Present only with `team`.}
+#'     \item{`x`, `y`}{character: the labels of the two sequences.}
+#'     \item{`n_x`, `n_y`}{integer: the numbers of points of the two
+#'       analysed series.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_no_pairs`}{No team has two sequences.}
+#'   \item{`dynrqa_bad_grouping`}{The group or the team changes within a
+#'     sequence.}
+#'   \item{`dynrqa_bad_input`}{`data` and `y` are not one sequence each,
+#'     or differ in their number of variables.}
+#' }
+#' The other conditions are those of [rqa()].
 #'
 #' @references
-#' Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting
-#' deterministic signals in exceptionally noisy environments using
-#' cross-recurrence quantification. *Physics Letters A, 246*(1-2), 122-128.
-#'
-#' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+#' Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 #' Unidimensional and multidimensional methods for recurrence
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
+#' \doi{10.32614/RJ-2021-062}
 #'
 #' Wallot, S. (2019). Multidimensional cross-recurrence quantification
 #' analysis (MdCRQA): a method for quantifying correlation between
 #' multivariate time-series. *Multivariate Behavioral Research, 54*(2),
-#' 173-191.
+#' 173-191. \doi{10.1080/00273171.2018.1512846}
+#'
+#' Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting
+#' deterministic signals in exceptionally noisy environments using
+#' cross-recurrence quantification. *Physics Letters A, 246*(1-2), 122-128.
+#' \doi{10.1016/S0375-9601(98)00457-5}
+#'
+#' @seealso [rqa()] for the measures and the methods. [diagonal_profile()]
+#'   for lead and lag within pairs. [anisotropy()] to compare the two
+#'   directions of a pair. [joint_rqa()] for joint recurrence.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
-#' # Every pair of students within two teams
+#' # Every pair of students within two teams.
 #' teams <- subset(group_regulation_long, Group <= 2)
 #' pairs <- cross_rqa(teams,
 #'   actor = "Actor", action = "Action",
@@ -285,7 +466,7 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
 #' pairs
 #' plot(pairs, unit = "1 | 1 ~ 2")
 #'
-#' # Two sequences given directly
+#' # Two sequences given directly.
 #' cross_rqa(c("a", "b", "a", "c", "a", "b"),
 #'   y = c("b", "a", "b", "a", "c", "a")
 #' )
@@ -327,46 +508,81 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
   )
 }
 
-#' Multidimensional Recurrence Quantification Analysis
+#' Multidimensional recurrence quantification analysis
 #'
-#' `md_rqa()` treats several variables observed at the same time points as
-#' one multidimensional sequence. A time point recurs when the whole vector
-#' recurs: for categorical data, when every variable repeats its state; for
-#' continuous data, when the distance between the two vectors is at most
-#' `radius` (Wallot, Roepstorff & Mønster 2016).
+#' @description
+#' Multidimensional recurrence quantification analysis describes the joint
+#' dynamics of several variables observed at the same time points. The
+#' variables are treated as one multidimensional sequence, and a time point
+#' recurs when the whole vector of values recurs. The measures then
+#' characterize the group of variables as one system (Wallot et al. 2016).
 #'
-#' The variables come from one of three sources:
-#' - `team`: the members of each team are the variables, aligned by
-#'   position. Members must have sequences of equal length; nothing is cut.
-#' - `action` with two or more columns: the variables of each sequence.
-#' - a matrix or data frame without `action`: one multivariate sequence with
-#'   variables in columns and time in rows.
+#' `md_rqa()` computes the measures of [rqa()] for such sequences. With
+#' categorical data, a point recurs when every variable repeats its state.
+#' With continuous data, it recurs when the distance between the two
+#' vectors is at most `radius`.
+#'
+#' One radius applies to the distance across all variables, so that
+#' variables on different scales are best normalized. For a separate radius
+#' for each variable, use [joint_rqa()].
+#'
+#' @details
+#' The variables are taken from one of three sources. With `team`, the
+#' members of each team are the variables, aligned by position. The
+#' sequences of the members of a team are required to have equal length,
+#' and they enter in full. With two or more `action` columns, the columns
+#' are the variables of each sequence. A matrix or data frame without
+#' `action` is read as one multivariate sequence, with variables in
+#' columns and time in rows.
 #'
 #' @inheritParams cross_rqa
 #' @param data Variables observed at the same time points: a matrix or data
 #'   frame with variables in columns and time in rows, or a long log read
 #'   with several `action` columns or with `team`.
-#' @param team Column name of a team identifier (constant within an actor).
-#'   The members of a team are its variables.
-#' @param group With several `action` columns: as in [rqa()], each sequence
-#'   is split into one piece per group value. With `team`: one column that
-#'   is constant within a sequence; teams are not split.
+#' @param team Optional. Name of the column identifying teams. It is
+#'   constant within an actor and requires `actor`. The members of a team
+#'   are its variables.
+#' @param group Optional. With several `action` columns, each sequence is
+#'   divided into one sequence per group value, as in [rqa()]. With `team`,
+#'   one column that is constant within a sequence. Teams are not divided,
+#'   and a team whose members differ in group has `NA`.
 #'
-#' @return A `dynrqa` object; see [rqa()] for its methods. `summary()` has one
-#'   row per unit (team or sequence) with `members` (the variables) and `n`.
+#' @return A `dynrqa` object. See [rqa()] for its methods. `summary()` has
+#'   one row per team or sequence, with the columns of [rqa()] and
+#'   \describe{
+#'     \item{`members`}{character: the variables of the unit, joined with
+#'       commas.}
+#'     \item{`n`}{integer: the number of points of the analysed series.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_not_multivariate`}{The input has a single variable.}
+#'   \item{`dynrqa_unequal_lengths`}{The members of a team differ in
+#'     length.}
+#' }
+#' The other conditions are those of [rqa()].
 #'
 #' @references
-#' Wallot, S., Roepstorff, A., & Mønster, D. (2016). Multidimensional
-#' recurrence quantification analysis (MdRQA) for the analysis of
-#' multidimensional time-series. *Frontiers in Psychology, 7*, 1835.
-#'
 #' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
 #' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
 #' profiles (DCRP), and multidimensional recurrence quantification analysis
-#' (MdRQA) - a tutorial in R. *Frontiers in Psychology, 9*, 2232.
+#' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article 2232.
+#' \doi{10.3389/fpsyg.2018.02232}
+#'
+#' Wallot, S., Roepstorff, A., & Mønster, D. (2016). Multidimensional
+#' recurrence quantification analysis (MdRQA) for the analysis of
+#' multidimensional time-series: A software implementation in MATLAB and
+#' its application to group-level data in joint action. *Frontiers in
+#' Psychology, 7*, 1835. \doi{10.3389/fpsyg.2016.01835}
+#'
+#' @seealso [rqa()] for the measures and the methods. [joint_rqa()] for a
+#'   radius per variable. [cross_rqa()] for pairs.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
-#' # Four European stock indices as one 4-dimensional series
+#' # Four European stock indices as one 4-dimensional series.
 #' stocks <- md_rqa(EuStockMarkets, radius = 0.1, normalize = "zscore")
 #' summary(stocks)
 #' plot(stocks)
@@ -864,23 +1080,50 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
   }
 }
 
-#' Line-Length Distribution of an RQA Result
+#' Line-length distribution of an RQA result
 #'
-#' Returns every diagonal and vertical line of the recurrence plots in a
-#' [rqa()], [cross_rqa()] or [md_rqa()] result, tabulated by length. Runs
-#' shorter than the minimum line length are included and marked
-#' `counted = FALSE`, so the table shows the full distribution behind `DET`,
-#' `L`, `ENTR`, `LAM` and `TT`.
+#' @description
+#' The line measures of recurrence quantification analysis summarize two
+#' distributions: the lengths of the diagonal lines and the lengths of the
+#' vertical lines of the recurrence plot (Marwan et al. 2007). The
+#' distributions show what a single measure condenses, such as whether a
+#' mean line length reflects many short lines or a few long ones.
 #'
-#' @param x A `dynrqa` result.
-#' @param unit `NULL` (all units), or unit labels (from the `unit` column of
-#'   `summary()`) or row numbers.
-#' @param type `"all"`, `"diagonal"` or `"vertical"`.
+#' `line_lengths()` returns both distributions for the units of a result,
+#' tabulated by length. Runs shorter than the minimum line length are
+#' included and flagged, so that the table gives the full distribution
+#' behind `DET`, `L`, `ENTR`, `LAM` and `TT`.
 #'
-#' @return A data frame of class `dynrqa_table`, one row per unit, line type
-#'   and length: `unit`, `type` (`"diagonal"` or `"vertical"`), `length`,
-#'   `count` (number of lines of that length) and `counted` (`TRUE` when the
-#'   length reaches `min_diag` or `min_vert`).
+#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
+#'   [joint_rqa()].
+#' @param unit Optional. Unit labels from the `unit` column of `summary()`,
+#'   or row numbers. Default `NULL`, every unit.
+#' @param type `"all"` (default), `"diagonal"` or `"vertical"`.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per unit, line
+#'   type and length that occurs, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the unit.}
+#'     \item{`type`}{character: `"diagonal"` or `"vertical"`.}
+#'     \item{`length`}{integer: the length of the run, from 1.}
+#'     \item{`count`}{integer: the number of runs of that length.}
+#'     \item{`counted`}{logical: whether the length reaches the minimum
+#'       line length and so enters the line measures.}
+#'   }
+#'   A unit without a recurrent point has no row.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#' }
+#'
+#' @references
+#' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
+#' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
+#'
+#' @seealso [rqa()] for the measures. [white_lines()] for the white
+#'   vertical lines. [bootstrap_rqa()], which resamples these lists.
 #'
 #' @examples
 #' fit <- rqa(c("a", "b", "a", "b", "a", "c", "a", "b"))

@@ -5,7 +5,7 @@
 \alias{print.dynrqa_sync}
 \alias{summary.dynrqa_sync}
 \alias{plot.dynrqa_sync}
-\title{Team Synchrony Networks From Lagged Recurrence}
+\title{Team synchrony networks from lagged recurrence}
 \usage{
 sync_network(
   data,
@@ -37,120 +37,162 @@ sync_network(
 \method{plot}{dynrqa_sync}(x, team = NULL, type = c("network", "heatmap"), digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with \code{action}), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
-\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
+\item{data}{Sequence data: a long event log, a wide data frame or matrix
+with one sequence per row, a list of sequences, a vector or time
+series, or a sequence object of the tna, Nestimate or TraMineR
+packages.}
 
-\item{actor, session}{Column names that identify sequences in a long log.
-In wide data, \code{actor} names an id column that labels the rows.}
+\item{actor, session}{Names of the columns identifying the sequences of
+a long log. In wide data, \code{actor} names a column that labels the rows.}
 
-\item{action, value}{Column name of the states (categorical) or values
-(continuous) in a long log. The two arguments mean the same thing:
-\code{action} reads naturally for coded events, \code{value} for a measured
-series. Give one of them.}
+\item{action, value}{Name of the column holding the states or values of
+a long log. The two arguments are equivalent, and one of them is
+given.}
 
-\item{time}{Column name of event times (POSIXct, Date, numeric seconds,
-or text readable as a date-time). Orders events and, without
-\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
+\item{time}{Optional. Name of the column of event times. It orders the
+events and, without \code{session}, separates sequences at long gaps.}
 
-\item{order}{Column name of an explicit ordering key.}
+\item{order}{Optional. Name of a column giving the order of the events.
+It takes the place of \code{time} for ordering.}
 
-\item{team}{For \code{sync_network()}: column name of the team identifier. For
-\code{plot()}: the team to draw (a team label or its position). Default: the
-first.}
+\item{team}{Optional. Name of the column identifying teams. It is
+constant within an actor and requires \code{actor}. For \code{plot()}: the team
+to draw, given as a label or as its position. Default: the first.}
 
-\item{time_threshold}{Gap in seconds that starts a new sequence (default
-900).}
+\item{time_threshold}{Gap in seconds that starts a new sequence. Default
+900.}
 
-\item{type}{Data type for \code{sync_network()} (see \code{\link[=rqa]{rqa()}}). For \code{plot()}:
-\code{"network"} (drawn with \code{cograph::splot()}, which needs the cograph
-package; extra arguments in \code{...} go to \code{splot()} and override the house
-style) or \code{"heatmap"} (base graphics, values printed in the cells).
-The network view uses the DynRQA house style described in
-\code{\link[=team_network]{team_network()}}; a key under the plot explains it.}
+\item{type}{Type of the data: \code{"auto"} (default), \code{"categorical"} or
+\code{"continuous"}. For \code{plot()}: \code{"network"} (default) or \code{"heatmap"}.
+See \emph{Plots}.}
 
-\item{radius}{Recurrence threshold for continuous data: two points recur
-when their distance is at most \code{radius}. Distances that exceed the
-radius only by rounding error (a relative difference below about
-1.5e-8) count as within it, so the result does not depend on the unit
-of the data: 1.1 - 0.9 is stored as slightly more than 0.2. Leave \code{NULL} for categorical
-data.}
+\item{radius}{Recurrence threshold for continuous data; a number of 0 or
+more. Two points recur when their distance is at most \code{radius}. Left
+as \code{NULL} for categorical data.}
 
-\item{target_rr}{Continuous data, instead of \code{radius}: a recurrence rate
-in percent. Each unit gets the smallest radius that reaches it (see
-\code{\link[=choose_radius]{choose_radius()}}); the radius used is reported in a \code{radius} column.}
+\item{target_rr}{For continuous data, an alternative to \code{radius}: a
+recurrence rate in percent. Each ordered pair of members receives the
+smallest radius that reaches it in its own plot. The radius is not
+reported.}
 
-\item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
-states spaced \code{delay} apart.}
+\item{embed, delay}{Dimension and delay of the time-delay embedding;
+positive integers. Default 1.}
 
-\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
-variable to the unit interval) or \code{"zscore"}.}
+\item{normalize}{For continuous data: \code{"none"} (default), \code{"unit"} for
+the unit interval or \code{"zscore"} for mean 0 and standard deviation 1.}
 
-\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
-\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
+\item{rescale}{For continuous data: \code{"none"} (default), \code{"mean"} or
+\code{"max"}. The distances are divided by their mean or by their maximum
+before they are compared with the radius.}
 
-\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
-or \code{"manhattan"}.}
+\item{metric}{\code{"euclidean"} (default), \code{"maximum"} or \code{"manhattan"}:
+the distance between two points of continuous data.}
 
-\item{max_lag}{Largest lag in steps (default 5).}
+\item{max_lag}{Largest lag in steps; a positive integer. Default 5.}
 
-\item{iter}{Maximum number of surrogates for the test (default 1000; \code{0}
-skips the test). When a sequence admits at most \code{iter} distinct
-surrogates, each is used once and the test is exact; otherwise \code{iter}
-distinct ones are drawn. The p-value is (b + 1) / (m + 1) for b of m
-surrogates at least as extreme (Phipson & Smyth 2010).}
+\item{iter}{Maximum number of surrogates for the test. Default 1000. A
+value of 0 omits the test.}
 
-\item{seed}{Optional seed for the surrogates; the caller's random state is
-restored afterwards.}
+\item{seed}{Optional. Seed for the surrogates; a single number. The
+random number state of the caller is restored afterwards.}
 
 \item{x, object}{A \code{dynrqa_sync} result.}
 
-\item{digits}{Decimals shown (default 2). p-values are never rounded.}
+\item{digits}{Number of decimals shown. Default 2. p-values are shown
+unrounded.}
 
-\item{...}{Ignored.}
+\item{...}{For the network plot: further arguments for
+\code{cograph::splot()}, which take precedence over the style. Otherwise
+not used.}
 
-\item{table}{For \code{summary()}: \code{"edges"} (one row per directed edge) or
-\code{"nodes"} (one row per member: \code{team}, \code{member}, \code{n} and \code{RR}, the
-member's own recurrence rate in percent).}
+\item{table}{For \code{summary()}: \code{"edges"} (default) for one row per
+directed edge, or \code{"nodes"} for one row per member.}
 }
 \value{
 An object of class \code{dynrqa_sync}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table}. With
-\code{table = "nodes"}: one row per member. By default, one row per
-directed edge: \code{team} (when given), \code{from}, \code{to}, \code{weight} (excess
-recurrence at the best lag, percentage points), \code{lag}, \code{recurrence}
-and \code{chance} (percent), and, with \code{iter > 0}, \code{surrogates} (the
-number used; all admissible ones when there are at most \code{iter}), \code{p}
-and \code{p_adjusted}.
-\item \code{\link[=team_network]{team_network()}} returns one team's network as a \code{cograph_network}
-that carries the RQA style.
-\item \code{print()} returns \code{x} invisibly; \code{plot()} draws one team and returns
-\code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}. The table of
+edges has one row per directed edge, self-loops included, with the
+columns
+\describe{
+\item{\code{team}}{character: the team. Present only with \code{team}.}
+\item{\code{from}, \code{to}}{character: the member who leads and the member
+who follows.}
+\item{\code{weight}}{numeric: the excess recurrence at the best lag, in
+percentage points.}
+\item{\code{lag}}{integer: that lag, from 1 to \code{max_lag}.}
+\item{\code{recurrence}, \code{chance}}{numeric: the recurrence at that lag
+and the recurrence rate of the whole plot, in percent.}
+\item{\code{surrogates}}{integer: the number of surrogates used. All
+admissible ones are used when there are at most \code{iter}. This
+column and the next two are present only when the test is run.}
+\item{\code{p}, \code{p_adjusted}}{numeric: the p-value of the edge and its
+adjustment within the team.}
 }
+The table of nodes has one row per member: \code{team} when given,
+\code{member}, \code{n} (the number of points of the series) and \code{RR} (the
+recurrence rate of the member's own sequence, in percent).
+
+\code{\link[=team_network]{team_network()}} returns the network of one team. \code{print()} returns
+\code{x} invisibly. \code{plot()} draws one team and returns \code{NULL} invisibly.
 }
 \description{
-\code{sync_network()} builds one directed network per team. The edge from
-member \code{i} to member \code{j} measures how much more often \code{j} repeats \code{i}
-within \verb{1..max_lag} steps than chance: its weight is the largest excess
-recurrence over those lags (percentage points; see \code{\link[=diagonal_profile]{diagonal_profile()}}),
-and \code{lag} is the lag where it occurs. The self-loop \code{i -> i} is the same
-quantity for a member repeating their own earlier states; it is kept, as
-every diagonal is.
+A synchrony network describes who follows whom in a team. Lagged
+recurrence between two sequences indicates how often one member repeats
+the states of another a few steps later (Wallot & Leonardi 2018).
+Computed for every ordered pair of members, it represents the team as a
+directed weighted network.
+
+\code{sync_network()} builds one such network per team. The edge from member
+\code{i} to member \code{j} describes how much more often \code{j} repeats \code{i} within
+1 to \code{max_lag} steps than chance. Its weight is the largest excess
+recurrence over those lags, in percentage points, as defined in
+\code{\link[=diagonal_profile]{diagonal_profile()}}. The result provides the edges with their lags,
+together with a surrogate test of each edge when \code{iter} is above 0.
+
+The analysis treats position \code{i} of the sequence of each member as the
+same step. Without \code{team}, all sequences form one network.
 }
 \details{
-With \code{iter > 0} each edge is tested against surrogates that keep the
-recurrence rate unchanged: for \code{i -> j}, \code{j}'s sequence is circularly
-shifted by more than \code{max_lag} steps (each member keeps their own
-structure, the alignment between them is broken); for a self-loop, the
-sequence is shuffled (no sequential structure). p-values are adjusted
-with Benjamini-Hochberg within each team.
-
-Position \code{i} of each member's sequence is treated as the same step.
-Without \code{team}, all sequences form one network.
+An edge describes the timing of shared states between two members. It
+does not establish that one member influences the other. The self-loop
+of a member is the same quantity for the member repeating their own
+earlier states, and it is retained in the network.
 }
+\section{Surrogate test}{
+
+Each edge is tested against surrogates that leave the recurrence rate
+unchanged. For an edge between two members, the sequence of the
+follower is circularly shifted by more than \code{max_lag} steps. Each
+member then keeps their own structure, and the alignment between the
+two is broken. For a self-loop the sequence is shuffled, which removes
+its sequential structure. p-values are adjusted by the method of
+Benjamini and Hochberg (1995) within each team. An edge whose sequence
+is too short to be shifted beyond \code{max_lag} has no surrogate, and its
+p-value is \code{NA}.
+}
+
+\section{Plots}{
+
+The network plot draws one team with the \code{splot()} function of the
+cograph package, which is required for this view. It uses the style
+described in \code{\link[=team_network]{team_network()}} and adds a key below the plot. The
+heatmap draws the weight matrix in base graphics, with the values
+printed in it.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_missing_suggest}}{The network plot is asked for without
+the cograph package.}
+\item{\code{dynrqa_unknown_unit}}{A team does not exist.}
+\item{\code{dynrqa_short_for_surrogates}}{This warning reports how many
+edges are too short for the test.}
+}
+The other conditions are those of \code{\link[=rqa]{rqa()}}.
+}
+
 \examples{
 teams <- subset(group_regulation_long, Group <= 2)
 sync <- sync_network(teams,
@@ -165,15 +207,19 @@ if (requireNamespace("cograph", quietly = TRUE)) {
 }
 }
 \references{
-Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
-cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
-profiles (DCRP), and multidimensional recurrence quantification analysis
-(MdRQA) - a tutorial in R. \emph{Frontiers in Psychology, 9}, 2232.
-
 Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
 rate: A practical and powerful approach to multiple testing. \emph{Journal of
 the Royal Statistical Society: Series B, 57}(1), 289-300.
+\doi{10.1111/j.2517-6161.1995.tb02031.x}
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA): A tutorial in R. \emph{Frontiers in Psychology, 9}, Article 2232.
+\doi{10.3389/fpsyg.2018.02232}
 }
 \seealso{
-\code{\link[=diagonal_profile]{diagonal_profile()}}, \code{\link[=cross_rqa]{cross_rqa()}}
+\code{\link[=team_network]{team_network()}} for the network of one team.
+\code{\link[=diagonal_profile]{diagonal_profile()}} for the profile of each pair over negative and
+positive lags. \code{\link[=cross_rqa]{cross_rqa()}} for the measures of each pair.
 }

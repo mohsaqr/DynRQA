@@ -5,7 +5,7 @@
 \alias{print.dynrqa_radius}
 \alias{summary.dynrqa_radius}
 \alias{plot.dynrqa_radius}
-\title{Choose the Recurrence Threshold for a Target Recurrence Rate}
+\title{Choose the recurrence threshold for a target recurrence rate}
 \usage{
 choose_radius(
   data,
@@ -33,85 +33,114 @@ choose_radius(
 \method{plot}{dynrqa_radius}(x, unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with \code{action}), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
-\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
+\item{data}{Sequence data: a long event log, a wide data frame or matrix
+with one sequence per row, a list of sequences, a vector or time
+series, or a sequence object of the tna, Nestimate or TraMineR
+packages.}
 
-\item{actor, session}{Column names that identify sequences in a long log.
-In wide data, \code{actor} names an id column that labels the rows.}
+\item{actor, session}{Names of the columns identifying the sequences of
+a long log. In wide data, \code{actor} names a column that labels the rows.}
 
-\item{action, value}{Column name of the states (categorical) or values
-(continuous) in a long log. The two arguments mean the same thing:
-\code{action} reads naturally for coded events, \code{value} for a measured
-series. Give one of them.}
+\item{action, value}{Name of the column holding the states or values of
+a long log. The two arguments are equivalent, and one of them is
+given.}
 
-\item{time}{Column name of event times (POSIXct, Date, numeric seconds,
-or text readable as a date-time). Orders events and, without
-\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
+\item{time}{Optional. Name of the column of event times. It orders the
+events and, without \code{session}, separates sequences at long gaps.}
 
-\item{order}{Column name of an explicit ordering key.}
+\item{order}{Optional. Name of a column giving the order of the events.
+It takes the place of \code{time} for ordering.}
 
-\item{group}{Column name(s) to analyse by: each actor and session is
-split into one sequence per group value. Each piece is normalised on
-its own and gets the radius that reaches \code{target}.}
+\item{group}{Optional. Names of the columns to analyse by. Each sequence
+is divided into one sequence per group value. Each resulting sequence
+is normalized separately and receives its own radius.}
 
-\item{time_threshold}{Gap in seconds that starts a new sequence (default
-900).}
+\item{time_threshold}{Gap in seconds that starts a new sequence. Default
+900.}
 
-\item{target}{Target recurrence rate in percent (default 5).}
+\item{target}{Target recurrence rate in percent; above 0 and at most
+100. Default 5.}
 
-\item{embed, delay}{Embedding dimension and delay of the time-delay
-embedding. With \code{embed > 1}, a categorical point is the run of \code{embed}
-states spaced \code{delay} apart.}
+\item{embed, delay}{Dimension and delay of the time-delay embedding;
+positive integers. Default 1.}
 
-\item{normalize}{Continuous only: \code{"none"}, \code{"unit"} (rescale each
-variable to the unit interval) or \code{"zscore"}.}
+\item{normalize}{For continuous data: \code{"none"} (default), \code{"unit"} for
+the unit interval or \code{"zscore"} for mean 0 and standard deviation 1.}
 
-\item{rescale}{Continuous only: divide distances by their \code{"mean"} or
-\code{"max"} before comparing with \code{radius} (default \code{"none"}).}
+\item{rescale}{For continuous data: \code{"none"} (default), \code{"mean"} or
+\code{"max"}. The distances are divided by their mean or by their maximum
+before they are compared with the radius.}
 
-\item{metric}{Distance for continuous data: \code{"euclidean"}, \code{"maximum"}
-or \code{"manhattan"}.}
+\item{metric}{\code{"euclidean"} (default), \code{"maximum"} or \code{"manhattan"}:
+the distance between two points of continuous data.}
 
-\item{theiler}{Theiler window. \code{0} (default) keeps every cell.}
+\item{theiler}{Theiler window; an integer of 0 or more. Default 0, which
+keeps every point of the plot.}
 
 \item{x, object}{A \code{dynrqa_radius} result.}
 
-\item{digits}{Decimals shown (default 2).}
+\item{digits}{Number of decimals shown. Default 2.}
 
-\item{...}{Ignored.}
+\item{...}{Not used.}
 
-\item{unit}{For \code{plot()}: the sequence to draw (label or row number).
-Default: the first.}
+\item{unit}{For \code{plot()}: the sequence to draw, given as a label from
+the \code{unit} column or as its row number. Default: the first.}
 }
 \value{
 An object of class \code{dynrqa_radius}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
-per sequence: the unit columns, \code{target}, \code{radius} and \code{RR} (the
-recurrence rate achieved at that radius).
-\item \code{print()} returns \code{x} invisibly; \code{plot()} draws the recurrence rate
-of one sequence as a function of the radius with the chosen radius
-marked, and returns \code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
+sequence, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow where they apply.}
+\item{\code{target}}{numeric: the recurrence rate asked for, in percent.}
+\item{\code{radius}}{numeric: the smallest radius that reaches it, in the
+units of the distances after normalizing and rescaling.}
+\item{\code{RR}}{numeric: the recurrence rate achieved at that radius, in
+percent.}
 }
+
+\code{print()} returns \code{x} invisibly. \code{plot()} draws the recurrence rate of
+one sequence as a function of the radius and marks the chosen radius.
+It returns \code{NULL} invisibly.
 }
 \description{
+The radius of a continuous recurrence plot is the distance within which
+two points are treated as recurrent, and the recurrence measures depend
+on it. Fixing the recurrence rate, and deriving the radius from it,
+keeps the measures comparable across sequences and across embedding
+dimensions (Marwan 2011; Kraemer et al. 2018).
+
 \code{choose_radius()} finds, for every continuous sequence, the smallest
-radius at which the recurrence rate reaches \code{target} percent: the
-order statistic of all pairwise distances (the same cells the RQA
-counts, including the line of identity unless a Theiler window removes
-it). Fixing the recurrence rate rather than the radius keeps RQA
-measures comparable across sequences and embedding dimensions (Marwan
-2011; Kraemer et al. 2018). The verbs that take \code{radius} also take
-\verb{target_rr =}, which applies this rule to each unit inside the call.
+radius at which the recurrence rate reaches \code{target} percent. The
+result provides the radius for each sequence, together with the
+recurrence rate that it achieves.
+
+The verbs that take \code{radius} also take \code{target_rr}, which applies the
+same rule to each unit within the call.
 }
 \details{
-The radius is the empirical quantile of the distances at
-\code{target / 100} (\code{stats::quantile(type = 1)}, the smallest distance whose
-share of cells reaches the target). Ties can push the achieved RR
-above the target; \code{RR} reports it.
+The radius is an order statistic of the pairwise distances. The
+distances are those of the points of the plot that enter the analysis,
+which include the line of identity unless a Theiler window excludes it.
+The radius is the smallest distance at which the share of all points of
+the plot reaches the target, which corresponds to a quantile of type 1
+in \code{\link[stats:quantile]{stats::quantile()}}. Tied distances can raise the achieved
+recurrence rate above the target, and the \code{RR} column reports the rate
+achieved.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{The data are not continuous. Categorical
+recurrence is exact matching and has no radius.}
+\item{\code{dynrqa_target_unreachable}}{A Theiler window or missing values
+leave too few points of the plot to reach the target.}
+}
+The other conditions are those of \code{\link[=rqa]{rqa()}}.
+}
+
 \examples{
 r <- choose_radius(sunspot.year,
   target = 5, embed = 2, delay = 3,
@@ -119,19 +148,21 @@ r <- choose_radius(sunspot.year,
 )
 r
 plot(r)
-# or directly: one call, the radius chosen inside
+
+# The same rule inside one call.
 rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 }
 \references{
-Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
-based data analysis. \emph{International Journal of Bifurcation and Chaos,
-21}(4), 1003-1017.
-
 Kraemer, K. H., Donner, R. V., Heitzig, J., & Marwan, N. (2018).
 Recurrence threshold selection for obtaining robust recurrence
 characteristics in different embedding dimensions. \emph{Chaos, 28}(8),
-085720.
+085720. \doi{10.1063/1.5024914}
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+based data analysis. \emph{International Journal of Bifurcation and Chaos,
+21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=estimate_delay]{estimate_delay()}}, \code{\link[=estimate_embedding]{estimate_embedding()}}
+\code{\link[=rqa]{rqa()}}, whose \code{target_rr} applies the same rule.
+\code{\link[=estimate_delay]{estimate_delay()}} and \code{\link[=estimate_embedding]{estimate_embedding()}} for the embedding.
 }

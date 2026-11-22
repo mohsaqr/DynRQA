@@ -1,48 +1,88 @@
-#' False Nearest Neighbours by Embedding Dimension
+#' False nearest neighbours by embedding dimension
 #'
-#' `false_neighbors()` applies the false nearest neighbours test of Kennel,
-#' Brown and Abarbanel (1992) to every continuous sequence. In an embedding
-#' that is too small, points lie close together only because the attractor
-#' is projected onto too few dimensions. For each point the test takes its
-#' nearest neighbour in `d` dimensions (Euclidean distance) and adds the
-#' next delay coordinate. The neighbour is false when either
-#' - the added coordinate separates the two by more than `rtol` times their
-#'   distance in `d` dimensions (their eq. 4), or
-#' - their distance in `d + 1` dimensions exceeds `atol` times the standard
-#'   deviation of the series (their eq. 5).
+#' @description
+#' The false nearest neighbours test examines whether an embedding has
+#' enough dimensions. In an embedding of too few dimensions, points lie
+#' close together because the attractor is projected onto too small a
+#' space. Kennel, Brown and Abarbanel (1992) identify such neighbours by
+#' taking, for each point, the nearest neighbour in \eqn{d} dimensions and
+#' asking whether the two remain close when the next delay coordinate is
+#' added. The percentage of false neighbours decreases as \eqn{d} grows,
+#' and the embedding dimension is read off where the percentage reaches
+#' zero or nearly so.
 #'
-#' The percentage of false neighbours falls as `d` grows; the embedding
-#' dimension is read off where it reaches (nearly) zero. No dimension is
-#' chosen here: [estimate_embedding()] chooses one by Cao's method, which
-#' was proposed to avoid the tolerance settings of this test.
+#' `false_neighbors()` applies the test to every continuous sequence at
+#' the dimensions 1 to `dim_max`. The result provides the percentage of
+#' false neighbours at each dimension, by each of the two criteria of the
+#' test and by either.
 #'
-#' A point's own position is never its neighbour, and neither is a point at
-#' distance zero, for which the first ratio is undefined; a point with no
-#' other neighbour is not tested, and a dimension in which no point can be
-#' tested has `NA` percentages. The standard deviation divides by n, as in
-#' the implementations this function agrees with (`nolitsa` and
-#' `DelayEmbeddings.jl`, with no Theiler window). Both tests are unchanged
-#' by rescaling the series, and the series is standardised before the
-#' distances are computed.
+#' The function reports the percentages and leaves the choice of a
+#' dimension to the analyst. To have a dimension chosen by Cao's method,
+#' which was proposed to avoid the tolerance settings of this test, use
+#' [estimate_embedding()].
+#'
+#' @details
+#' The nearest neighbour is found by Euclidean distance. It is false when
+#' either of two criteria is met:
+#' - the added coordinate separates the two points by more than `rtol`
+#'   times their distance in \eqn{d} dimensions (Kennel et al. 1992, Eq.
+#'   4);
+#' - their distance in \eqn{d + 1} dimensions exceeds `atol` times the
+#'   standard deviation of the series (their Eq. 5).
+#'
+#' The position of a point is excluded from its own neighbours, as is a
+#' point at distance zero, for which the first ratio is undefined. A point
+#' with no other neighbour is not tested, and a dimension in which no
+#' point can be tested has `NA` percentages.
+#'
+#' The standard deviation divides by \eqn{n}. This follows nolitsa and
+#' DelayEmbeddings.jl, with which the function agrees when they use no
+#' Theiler window. Both criteria are unchanged by rescaling the series,
+#' and the series is standardized before the distances are computed.
 #'
 #' @inheritParams estimate_delay
-#' @param delay Embedding delay (e.g. from [estimate_delay()]; default 1).
-#' @param dim_max Largest dimension evaluated (default 10).
-#' @param rtol Tolerance of the first test (default 10).
-#' @param atol Tolerance of the second test (default 2).
-#' @param digits Decimals (default 2).
+#' @param delay Embedding delay, for example from [estimate_delay()]; a
+#'   positive integer. Default 1.
+#' @param dim_max Largest dimension evaluated; a positive integer. Default
+#'   10.
+#' @param rtol Tolerance of the first criterion; a positive number. Default
+#'   10.
+#' @param atol Tolerance of the second criterion; a positive number.
+#'   Default 2.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per sequence
-#'   and dimension: the unit columns, `dimension`, `neighbors` (points
-#'   tested), and the percentages of false neighbours by the first test
-#'   (`distance`), by the second (`size`) and by either (`fnn`).
+#' @return A data frame of class `dynrqa_table`, one row per sequence and
+#'   dimension, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`dimension`}{integer: the dimension, from 1 to `dim_max`.}
+#'     \item{`neighbors`}{integer: the number of points tested.}
+#'     \item{`distance`}{numeric: the percentage of false neighbours by the
+#'       first test.}
+#'     \item{`size`}{numeric: the percentage by the second test.}
+#'     \item{`fnn`}{numeric: the percentage by either test.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{The data are not continuous, or hold a
+#'     missing or infinite value.}
+#'   \item{`dynrqa_not_univariate`}{A sequence has several variables.}
+#'   \item{`dynrqa_too_short`}{A sequence has too few points for
+#'     `dim_max` at this delay.}
+#'   \item{`dynrqa_constant_series`}{A sequence is constant.}
+#' }
+#' The conditions for reading the data are those of [rqa()].
 #'
 #' @references
 #' Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining
 #' embedding dimension for phase-space reconstruction using a geometrical
 #' construction. *Physical Review A, 45*(6), 3403-3411.
+#' \doi{10.1103/PhysRevA.45.3403}
 #'
-#' @seealso [estimate_embedding()], [estimate_delay()], [rqa()]
+#' @seealso [estimate_embedding()] to choose a dimension by Cao's method.
+#'   [estimate_delay()] for the delay.
 #'
 #' @examples
 #' false_neighbors(sunspot.year, delay = 3, dim_max = 6)

@@ -1,41 +1,85 @@
-#' Sensitivity of RQA Measures to Their Settings
+#' Sensitivity of RQA measures to their settings
 #'
-#' `sensitivity_rqa()` reruns a [rqa()], [cross_rqa()] or [md_rqa()] result
-#' over a grid of alternative settings: every combination of the values
-#' given for `radius` or `target_rr`, `embed`, `delay`, `min_diag`,
-#' `min_vert` and `theiler`, with the other settings as in `x`. It shows
-#' whether a result depends on an arbitrary choice (Marwan et al. 2007;
-#' Wallot 2017).
+#' @description
+#' A sensitivity analysis examines how far a recurrence result depends on
+#' the settings chosen by the analyst. The radius, the embedding, the
+#' minimum line lengths and the Theiler window all influence the measures,
+#' and a conclusion is better supported when it holds across a range of
+#' plausible values (Marwan et al. 2007; Wallot 2017).
 #'
-#' @param x For `sensitivity_rqa()`: a `dynrqa` result. For the methods: a
-#'   `dynrqa_sensitivity` result.
-#' @param radius,target_rr,embed,delay,min_diag,min_vert,theiler Values to
-#'   try. `NULL` keeps the value used in `x`. Varying `radius` fixes the
-#'   radius; varying `target_rr` (or a result fitted with `target_rr`)
-#'   chooses each unit's radius for that recurrence rate.
+#' `sensitivity_rqa()` repeats the analysis of a result over a grid of
+#' alternative settings. The grid contains every combination of the values
+#' given for the radius or the target recurrence rate, the embedding, the
+#' minimum line lengths and the Theiler window. The result provides the
+#' measures of every unit under each combination.
+#'
+#' The data and the remaining settings are those of the fit. For change
+#' along a sequence under fixed settings, use [window_rqa()].
+#'
+#' @details
+#' The type of the data, the normalization, the rescaling and the metric
+#' are taken from the fit. Varying `radius` fixes the radius at each value
+#' given. Varying `target_rr` determines the radius of each unit for each
+#' recurrence rate given. When neither is varied, a result fitted with
+#' `target_rr` has the radius of each unit determined again in every
+#' setting, and a result fitted with `radius` keeps that radius. For a
+#' joint result, a value of `radius` applies to every variable.
+#'
+#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
+#'   [joint_rqa()]. For the methods: a `dynrqa_sensitivity` result.
+#' @param radius,target_rr Optional. Vectors of the values to try, for
+#'   continuous data. One of the two can be varied. Default `NULL`, the
+#'   value used in `x`.
+#' @param embed,delay,min_diag,min_vert,theiler Optional. Vectors of the
+#'   values to try. Default `NULL`, the value used in `x`. At least one
+#'   setting is varied.
 #' @param object A `dynrqa_sensitivity` result.
-#' @param measure For `plot()`: the measure to draw (default `"DET"`).
-#' @param digits Decimals shown (default 2).
-#' @param ... Ignored.
+#' @param measure For `plot()`: the measure to draw. Default `"DET"`.
+#' @param digits Number of decimals shown. Default 2.
+#' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_sensitivity`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per setting and unit: `setting` (its number), the varied settings,
-#'     the unit columns and the ten measures.
-#'   - `print()` returns `x` invisibly. `plot()` draws the mean of a measure
-#'     against the first varied setting (one labelled line per value of a
-#'     second varied setting, or per group) and returns `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   setting and unit, with the columns
+#'   \describe{
+#'     \item{`setting`}{integer: the number of the combination of
+#'       settings.}
+#'     \item{the varied settings}{one column for each argument that was
+#'       given, named after it, with the value used in that setting.}
+#'     \item{the unit columns}{`unit` and the other columns that describe
+#'       the unit, as in the result.}
+#'     \item{the measures}{the thirteen measures of [rqa()], from `RR` to
+#'       `VENTR`.}
+#'   }
+#'
+#'   `print()` returns `x` invisibly. `plot()` draws the mean of a measure
+#'   over the units against the first varied setting. It draws one
+#'   labelled line per value of a second varied setting, or one per group
+#'   when a single setting is varied. It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` is not an RQA result, no setting is
+#'     given, the radius and the target recurrence rate are both given, or
+#'     either is given for categorical data.}
+#'   \item{`dynrqa_too_short`}{A sequence is too short for an embedding
+#'     in the grid.}
+#' }
+#' A value that is not valid raises the conditions of [rqa()].
 #'
 #' @references
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
-#' 237-329.
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
 #' Wallot, S. (2017). Recurrence quantification analysis of processes and
 #' products of discourse: A tutorial in R. *Discourse Processes, 54*(5-6),
-#' 382-405.
+#' 382-405. \doi{10.1080/0163853X.2017.1297921}
 #'
-#' @seealso [rqa()], [window_rqa()]
+#' @seealso [rqa()] for the settings. [choose_radius()] and
+#'   [estimate_delay()] to choose them. [window_rqa()] for change along
+#'   the sequence.
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")

@@ -2,106 +2,147 @@
 % Please edit documentation in R/heterogeneous.R
 \name{heterogeneous_recurrence}
 \alias{heterogeneous_recurrence}
-\title{Heterogeneous Recurrence of Each State}
+\title{Heterogeneous recurrence of each state}
 \usage{
 heterogeneous_recurrence(x, order = 1L, bins = 20L, states = NULL, digits = 2L)
 }
 \arguments{
 \item{x}{A categorical result of \code{\link[=rqa]{rqa()}} or \code{\link[=md_rqa]{md_rqa()}}. With \code{embed}
-above 1 a state is the embedded run of states.}
+above 1, a state is the embedded run of states.}
 
-\item{order}{Length of the state sequences that are described (default
-1, single states).}
+\item{order}{Length of the state sequences that are described; a
+positive integer. Default 1, single states.}
 
-\item{bins}{Number of equal-width bins of the distances used for
-\code{entropy}, \code{gini} and \code{divergence} (default 20).}
+\item{bins}{Number of bins of equal width for the distances; a positive
+integer. Default 20. The bins are used for the entropy, the Gini
+index and the divergence.}
 
-\item{states}{The states of \code{x} in the order in which they are coded,
-as a character vector that names every state once. \code{NULL} (default)
-uses the order of first appearance.}
+\item{states}{Optional. The states of \code{x} in the order in which they
+are coded: a character vector naming every state of \code{x} once and no
+other state. Default \code{NULL}, the order of first appearance.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per unit and
-state (for \code{order} above 1, per observed state sequence, written
-\code{"a > b"}), in the order of the coding: the unit columns, then
-\itemize{
-\item \code{state}: the state or state sequence;
-\item \code{occurrences}: how many times it occurs;
-\item \code{HRR}: heterogeneous recurrence rate, \code{100 * (occurrences / n)^2}
-with \code{n} the length of the sequence: the percent of the recurrence
-plot filled by this state;
-\item \code{mean}, \code{variance} (population variance), \code{skewness} (third central
-moment over \code{variance^1.5}) and \code{kurtosis} (fourth central moment
-over \code{variance^2}) of the distances;
-\item \code{entropy} (Shannon entropy in bits) and \code{gini} (one minus the sum of
-squared shares) of the distances in \code{bins} equal bins between their
-smallest and largest value;
-\item \code{divergence}: Jensen-Shannon divergence (bits) between the distances
-of this state and those of all states pooled, in \code{bins} equal bins
-over the pooled range;
-\item \code{median} and \code{iqr} (interquartile range) of the distances.
+A data frame of class \code{dynrqa_table}, one row per unit and
+state, in the order of the coding. With \code{order} above 1 there is one
+row per observed state sequence. The table has the unit columns of the
+result and
+\describe{
+\item{\code{state}}{character: the state, or the state sequence written
+\code{"a > b"}.}
+\item{\code{occurrences}}{integer: how many times it occurs.}
+\item{\code{HRR}}{numeric: heterogeneous recurrence rate, the percentage
+of the recurrence plot filled by this state. It is
+\eqn{100 (k / n)^2} for \eqn{k} occurrences in a sequence of
+length \eqn{n}.}
+\item{\code{mean}, \code{variance}}{numeric: the mean and the population
+variance of the distances.}
+\item{\code{skewness}, \code{kurtosis}}{numeric: the third central moment
+divided by the variance to the power 1.5, and the fourth central
+moment divided by the squared variance.}
+\item{\code{entropy}, \code{gini}}{numeric: the Shannon entropy in bits and
+one minus the sum of squared shares. Both use the distances in
+equal bins between their smallest and largest value.}
+\item{\code{divergence}}{numeric: the Jensen-Shannon divergence in bits
+between the distances of this state and those of all states
+pooled, in equal bins over the pooled range.}
+\item{\code{median}, \code{iqr}}{numeric: the median and the interquartile
+range of the distances.}
 }
 
-The distance measures are \code{NA} for a state that occurs once (it has no
-pair of occurrences), for a unit with a missing value (its addresses
-are undefined; a warning of class \code{dynrqa_missing_address} names the
-units) and when \code{x} has a single state. \code{skewness}, \code{kurtosis},
-\code{entropy} and \code{gini} are also \code{NA} when all distances of the state are
-equal, as with two occurrences. A unit shorter than \code{order} has no
-row.
+The distance measures are \code{NA} in three cases. A state that occurs
+once has no pair of occurrences. A unit with a missing value has
+undefined addresses. A result with a single state has no distances.
+The skewness, the kurtosis, the entropy and the Gini index are also
+\code{NA} when all distances of the state are equal, as with two
+occurrences. A unit shorter than \code{order} has no row.
 }
 \description{
-\code{heterogeneous_recurrence()} describes \emph{how} a categorical sequence
-returns to each of its states, or to each run of \code{order} consecutive
-states. An ordinary recurrence plot marks every return to a state with
-the same black dot; heterogeneous recurrence analysis (Yang & Chen 2014;
-Chen & Yang 2016) tells the returns apart by what came before them.
+Heterogeneous recurrence analysis describes how a sequence returns to
+each of its states. An ordinary recurrence plot represents every return
+to a state in the same way. Heterogeneous recurrence distinguishes the
+returns by the states that preceded them, and so indicates whether a
+state is reached through the same history each time or through
+different histories (Yang & Chen 2014; Chen & Yang 2016).
+
+\code{heterogeneous_recurrence()} computes the heterogeneous recurrence
+measures of every state of a categorical sequence, or of every run of
+\code{order} consecutive states. The result provides the heterogeneous
+recurrence rate of each state, together with summaries of the distances
+between its occurrences in a representation of their histories.
+
+The analysis applies to categorical results of \code{\link[=rqa]{rqa()}} and \code{\link[=md_rqa]{md_rqa()}}.
+For the recurrent points and lines of each state, use
+\code{\link[=state_recurrence]{state_recurrence()}}.
 }
 \details{
-The sequence is mapped to a path of addresses in the plane by an iterated
-function system: with \code{K} states coded \verb{1, ..., K}, the address of
-position \code{i} is \verb{c[i] = a * c[i - 1] + (cos(2 * pi * s[i] / K), sin(2 * pi * s[i] / K))}, starting from \verb{c[0] = (0, 0)}, with the
-contraction \code{a = 0.9999 * sin(pi / K) / (1 + sin(pi / K))}. Two
-positions have close addresses when the same states preceded them, the
-most recent ones counting most. For every state (or state sequence) the
-function takes the Euclidean distances between the addresses of all
-pairs of its occurrences (the address of the last position of each
-occurrence), multiplies them by \code{a^(-order)} and summarises them. Small
-distances mean that the state is reached again and again through the
-same history; a wide or uneven spread means that it is reached in
+The sequence is mapped to a path of addresses in the plane by an
+iterated function system. Let the \eqn{K} states be coded 1 to
+\eqn{K}, and let \eqn{s_i} be the code at position \eqn{i}. The
+address of position \eqn{i} is
+\deqn{c_i = a \, c_{i - 1} + \left( \cos \frac{2 \pi s_i}{K}, \;
+  \sin \frac{2 \pi s_i}{K} \right), \qquad c_0 = (0, 0),}{c[i] =
+  a c[i - 1] + (cos(2 pi s[i] / K), sin(2 pi s[i] / K)), c[0] = (0, 0),}
+with the contraction
+\deqn{a = 0.9999 \, \frac{\sin(\pi / K)}{1 + \sin(\pi / K)}.}{a =
+  0.9999 sin(pi / K) / (1 + sin(pi / K)).}
+Two positions have close addresses when the same states preceded them,
+and the most recent states carry the most weight.
+
+For every state, the function takes the address of each of its
+occurrences. For a state sequence, this is the address of the last
+position of the occurrence. The Euclidean distances between the
+addresses of all pairs of occurrences are divided by \eqn{a^m}, where
+\eqn{m} is \code{order}, and the measures summarize these distances. Small
+distances indicate that a state is reached repeatedly through the same
+history. A wide or uneven spread indicates that it is reached in
 different ways.
 
-The definitions are those of the Python package \code{hrqa} 0.1.0 (function
-\code{rhrqa()}), which this function reproduces.
-
-\strong{The measures depend on the order of the states.} The coding
-\verb{1, ..., K} places the states around a circle, so states with
-neighbouring codes get neighbouring addresses. By default the states are
-coded in their order of first appearance in \code{x}, across its units in
-turn, so that every unit shares one coding and one \code{K}. \code{states} sets
-another order. Rotating or reversing the order leaves every measure
-unchanged; other reorderings change the distances.
+The definitions are those of the \code{rhrqa()} function of the Python
+package hrqa 0.1.0, which this function reproduces.
 }
+\section{The order of the states}{
+
+The measures depend on the order in which the states are coded. The
+coding places the states around a circle, so that states with
+neighbouring codes receive neighbouring addresses. By default the
+states are coded in their order of first appearance in \code{x}, across its
+units in turn. Every unit therefore shares one coding and one
+\eqn{K}. The argument \code{states} sets a different order. Rotating or
+reversing the order leaves every measure unchanged, and other
+reorderings change the distances.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is not a categorical result of one of
+the two analyses named above, \code{states} does not name every state
+once, or another argument is invalid.}
+\item{\code{dynrqa_missing_address}}{This warning names the units that
+have a missing value.}
+}
+}
+
 \examples{
-fit <- rqa(subset(group_regulation_long, Group <= 2),
-  actor = "Actor",
-  action = "Action", time = "Time"
-)
+students <- subset(group_regulation_long, Group <= 2)
+fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 heterogeneous_recurrence(fit)
 heterogeneous_recurrence(fit, order = 2)
 }
 \references{
-Yang, H., & Chen, Y. (2014). Heterogeneous recurrence monitoring and
-control of nonlinear stochastic processes. \emph{Chaos, 24}(1), 013138.
-\doi{10.1063/1.4869306}
-
 Chen, Y., & Yang, H. (2016). Heterogeneous recurrence representation and
 quantification of dynamic transitions in continuous nonlinear processes.
 \emph{The European Physical Journal B, 89}(6), 155.
 \doi{10.1140/epjb/e2016-60850-y}
+
+Yang, H., & Chen, Y. (2014). Heterogeneous recurrence monitoring and
+control of nonlinear stochastic processes. \emph{Chaos, 24}(1), 013138.
+\doi{10.1063/1.4869306}
 }
 \seealso{
-\code{\link[=state_recurrence]{state_recurrence()}}, \code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=rqa]{rqa()}}
+\code{\link[=state_recurrence]{state_recurrence()}} for the recurrent points and lines of
+each state. \code{\link[=recurrence_times]{recurrence_times()}} for the times between its
+occurrences.
 }

@@ -1,64 +1,117 @@
-#' Team Synchrony Networks From Lagged Recurrence
+#' Team synchrony networks from lagged recurrence
 #'
-#' `sync_network()` builds one directed network per team. The edge from
-#' member `i` to member `j` measures how much more often `j` repeats `i`
-#' within `1..max_lag` steps than chance: its weight is the largest excess
-#' recurrence over those lags (percentage points; see [diagonal_profile()]),
-#' and `lag` is the lag where it occurs. The self-loop `i -> i` is the same
-#' quantity for a member repeating their own earlier states; it is kept, as
-#' every diagonal is.
+#' @description
+#' A synchrony network describes who follows whom in a team. Lagged
+#' recurrence between two sequences indicates how often one member repeats
+#' the states of another a few steps later (Wallot & Leonardi 2018).
+#' Computed for every ordered pair of members, it represents the team as a
+#' directed weighted network.
 #'
-#' With `iter > 0` each edge is tested against surrogates that keep the
-#' recurrence rate unchanged: for `i -> j`, `j`'s sequence is circularly
-#' shifted by more than `max_lag` steps (each member keeps their own
-#' structure, the alignment between them is broken); for a self-loop, the
-#' sequence is shuffled (no sequential structure). p-values are adjusted
-#' with Benjamini-Hochberg within each team.
+#' `sync_network()` builds one such network per team. The edge from member
+#' `i` to member `j` describes how much more often `j` repeats `i` within
+#' 1 to `max_lag` steps than chance. Its weight is the largest excess
+#' recurrence over those lags, in percentage points, as defined in
+#' [diagonal_profile()]. The result provides the edges with their lags,
+#' together with a surrogate test of each edge when `iter` is above 0.
 #'
-#' Position `i` of each member's sequence is treated as the same step.
-#' Without `team`, all sequences form one network.
+#' The analysis treats position `i` of the sequence of each member as the
+#' same step. Without `team`, all sequences form one network.
+#'
+#' @details
+#' An edge describes the timing of shared states between two members. It
+#' does not establish that one member influences the other. The self-loop
+#' of a member is the same quantity for the member repeating their own
+#' earlier states, and it is retained in the network.
+#'
+#' @section Surrogate test:
+#' Each edge is tested against surrogates that leave the recurrence rate
+#' unchanged. For an edge between two members, the sequence of the
+#' follower is circularly shifted by more than `max_lag` steps. Each
+#' member then keeps their own structure, and the alignment between the
+#' two is broken. For a self-loop the sequence is shuffled, which removes
+#' its sequential structure. p-values are adjusted by the method of
+#' Benjamini and Hochberg (1995) within each team. An edge whose sequence
+#' is too short to be shifted beyond `max_lag` has no surrogate, and its
+#' p-value is `NA`.
 #'
 #' @inheritParams diagonal_profile
-#' @param max_lag Largest lag in steps (default 5).
+#' @param target_rr For continuous data, an alternative to `radius`: a
+#'   recurrence rate in percent. Each ordered pair of members receives the
+#'   smallest radius that reaches it in its own plot. The radius is not
+#'   reported.
+#' @param max_lag Largest lag in steps; a positive integer. Default 5.
 #' @param x,object A `dynrqa_sync` result.
-#' @param team For `sync_network()`: column name of the team identifier. For
-#'   `plot()`: the team to draw (a team label or its position). Default: the
-#'   first.
-#' @param type Data type for `sync_network()` (see [rqa()]). For `plot()`:
-#'   `"network"` (drawn with `cograph::splot()`, which needs the cograph
-#'   package; extra arguments in `...` go to `splot()` and override the house
-#'   style) or `"heatmap"` (base graphics, values printed in the cells).
-#'   The network view uses the DynRQA house style described in
-#'   [team_network()]; a key under the plot explains it.
+#' @param team Optional. Name of the column identifying teams. It is
+#'   constant within an actor and requires `actor`. For `plot()`: the team
+#'   to draw, given as a label or as its position. Default: the first.
+#' @param type Type of the data: `"auto"` (default), `"categorical"` or
+#'   `"continuous"`. For `plot()`: `"network"` (default) or `"heatmap"`.
+#'   See *Plots*.
+#' @param table For `summary()`: `"edges"` (default) for one row per
+#'   directed edge, or `"nodes"` for one row per member.
+#' @param ... For the network plot: further arguments for
+#'   `cograph::splot()`, which take precedence over the style. Otherwise
+#'   not used.
 #'
-#' @param table For `summary()`: `"edges"` (one row per directed edge) or
-#'   `"nodes"` (one row per member: `team`, `member`, `n` and `RR`, the
-#'   member's own recurrence rate in percent).
+#' @section Plots:
+#' The network plot draws one team with the `splot()` function of the
+#' cograph package, which is required for this view. It uses the style
+#' described in [team_network()] and adds a key below the plot. The
+#' heatmap draws the weight matrix in base graphics, with the values
+#' printed in it.
 #'
 #' @return An object of class `dynrqa_sync`.
-#'   - `summary()` returns a data frame of class `dynrqa_table`. With
-#'     `table = "nodes"`: one row per member. By default, one row per
-#'     directed edge: `team` (when given), `from`, `to`, `weight` (excess
-#'     recurrence at the best lag, percentage points), `lag`, `recurrence`
-#'     and `chance` (percent), and, with `iter > 0`, `surrogates` (the
-#'     number used; all admissible ones when there are at most `iter`), `p`
-#'     and `p_adjusted`.
-#'   - [team_network()] returns one team's network as a `cograph_network`
-#'     that carries the RQA style.
-#'   - `print()` returns `x` invisibly; `plot()` draws one team and returns
-#'     `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`. The table of
+#'   edges has one row per directed edge, self-loops included, with the
+#'   columns
+#'   \describe{
+#'     \item{`team`}{character: the team. Present only with `team`.}
+#'     \item{`from`, `to`}{character: the member who leads and the member
+#'       who follows.}
+#'     \item{`weight`}{numeric: the excess recurrence at the best lag, in
+#'       percentage points.}
+#'     \item{`lag`}{integer: that lag, from 1 to `max_lag`.}
+#'     \item{`recurrence`, `chance`}{numeric: the recurrence at that lag
+#'       and the recurrence rate of the whole plot, in percent.}
+#'     \item{`surrogates`}{integer: the number of surrogates used. All
+#'       admissible ones are used when there are at most `iter`. This
+#'       column and the next two are present only when the test is run.}
+#'     \item{`p`, `p_adjusted`}{numeric: the p-value of the edge and its
+#'       adjustment within the team.}
+#'   }
+#'   The table of nodes has one row per member: `team` when given,
+#'   `member`, `n` (the number of points of the series) and `RR` (the
+#'   recurrence rate of the member's own sequence, in percent).
+#'
+#'   [team_network()] returns the network of one team. `print()` returns
+#'   `x` invisibly. `plot()` draws one team and returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_missing_suggest`}{The network plot is asked for without
+#'     the cograph package.}
+#'   \item{`dynrqa_unknown_unit`}{A team does not exist.}
+#'   \item{`dynrqa_short_for_surrogates`}{This warning reports how many
+#'     edges are too short for the test.}
+#' }
+#' The other conditions are those of [rqa()].
 #'
 #' @references
-#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
-#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
-#' profiles (DCRP), and multidimensional recurrence quantification analysis
-#' (MdRQA) - a tutorial in R. *Frontiers in Psychology, 9*, 2232.
-#'
 #' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
 #' rate: A practical and powerful approach to multiple testing. *Journal of
 #' the Royal Statistical Society: Series B, 57*(1), 289-300.
+#' \doi{10.1111/j.2517-6161.1995.tb02031.x}
 #'
-#' @seealso [diagonal_profile()], [cross_rqa()]
+#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+#' profiles (DCRP), and multidimensional recurrence quantification analysis
+#' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article 2232.
+#' \doi{10.3389/fpsyg.2018.02232}
+#'
+#' @seealso [team_network()] for the network of one team.
+#'   [diagonal_profile()] for the profile of each pair over negative and
+#'   positive lags. [cross_rqa()] for the measures of each pair.
 #'
 #' @examples
 #' teams <- subset(group_regulation_long, Group <= 2)
@@ -277,31 +330,59 @@ plot.dynrqa_sync <- function(x, team = NULL, type = c("network", "heatmap"),
   invisible(NULL)
 }
 
-#' The Synchrony Network of One Team
+#' The synchrony network of one team
 #'
-#' Returns the network of one team from a [sync_network()] result as a
-#' `cograph_network`, ready for `cograph::splot()` or any other cograph
-#' function. The object declares the DynRQA house style through cograph's
-#' `meta$splot` contract, so `cograph::splot()` draws it in that style and any
-#' argument passed to `splot()` overrides it. The style: donut nodes whose
-#' ring fills to the member's own recurrence rate (auto-RQA `RR`), blue edges
-#' above chance and red below, line type for the lag (solid 1,
-#' dashed 2, dotted 3, ...), and, when the edges were tested, non-significant
-#' edges (BH p >= .05) faded and unlabelled while significant ones show their
-#' value with a star. Every edge, self-loops included, is kept.
+#' @description
+#' `team_network()` returns the synchrony network of one team from a
+#' [sync_network()] result. The object is a `cograph_network`, which the
+#' `splot()` function and the other functions of the cograph package
+#' accept. It contains every edge of the team, self-loops included.
 #'
-#' @param x For `team_network()`: a `dynrqa_sync` result. For `print()`: a
-#'   `dynrqa_team_network`.
-#' @param team The team (a team label or its position). Default: the first.
-#' @param ... Ignored.
+#' @details
+#' The object carries the DynRQA style in its `meta` element, following
+#' the contract of cograph. `splot()` therefore draws it in that style,
+#' and any argument passed to `splot()` takes precedence. In that style:
+#' - nodes are donuts whose ring fills to the recurrence rate of the
+#'   sequence of the member;
+#' - edges are blue above chance and red below;
+#' - the line type represents the lag, with solid for 1, dashed for 2,
+#'   dotted for 3, and so on;
+#' - when the edges were tested, edges with an adjusted p-value of .05 or
+#'   more are faded and unlabelled, and the remaining edges show their
+#'   value with a star.
 #'
-#' @return An object of class `c("dynrqa_team_network", "cograph_network")`:
-#'   a list with `weights` (the directed weight matrix, leaders in rows),
-#'   `nodes` (with `n` and the member's own `RR`), `edges` (`from`, `to` as
-#'   node indices, `weight`, `lag`,
-#'   `recurrence`, `chance`, and `surrogates`, `p`, `p_adjusted` when tested),
-#'   `directed`, `team` and `meta$splot` (the style). `print()` returns `x`
+#' @param x A `dynrqa_sync` result. For `print()`: a team network.
+#' @param team The team, given as a label or as its position. Default: the
+#'   first.
+#' @param ... Not used.
+#'
+#' @return An object of the classes `dynrqa_team_network` and
+#'   `cograph_network`. It is a list with the elements
+#'   \describe{
+#'     \item{`weights`}{numeric matrix: the directed weights, leaders in
+#'       rows and followers in columns, named by member.}
+#'     \item{`nodes`}{data frame, one row per member: `id`, `label`,
+#'       `name`, the layout coordinates `x` and `y` (not set), `n` and the
+#'       recurrence rate `RR` of the member's own sequence.}
+#'     \item{`edges`}{data frame, one row per directed edge. The columns
+#'       `from` and `to` are node numbers. The other columns are those of
+#'       the table of edges in [sync_network()].}
+#'     \item{`directed`}{`TRUE`.}
+#'     \item{`n_nodes`, `n_edges`}{integer: the numbers of members and of
+#'       edges.}
+#'     \item{`team`}{character: the team.}
+#'     \item{`meta`}{list: the source and, in `splot`, the style.}
+#'     \item{`node_groups`}{`NULL`.}
+#'   }
+#'   `print()` shows a short description of the network and returns `x`
 #'   invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_unknown_unit`}{A team does not exist.}
+#' }
+#'
+#' @seealso [sync_network()] for how the edges are computed and tested.
 #'
 #' @examples
 #' teams <- subset(group_regulation_long, Group <= 2)

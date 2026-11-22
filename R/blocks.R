@@ -1,46 +1,63 @@
-#' Block Entropy of a Categorical Recurrence Plot
+#' Block entropy of a categorical recurrence plot
 #'
-#' `block_entropy()` computes `catH`, the entropy of the rectangular blocks
-#' of a categorical recurrence plot (Leonardi 2018). When a state is
-#' repeated, the recurrent points of a categorical plot form rectangles
-#' instead of the diagonal lines of a continuous plot, so the entropy of
-#' the line lengths says little about such data. Leonardi (2018) proposed
-#' the Shannon entropy (natural log) of the distribution of the areas of
-#' these blocks instead: it is 0 when all blocks have the same area and
-#' grows with the variety of block sizes.
+#' @description
+#' Block entropy describes the variety of repeated patterns in a
+#' categorical recurrence plot. When a state is repeated, the recurrent
+#' points of such a plot form rectangular blocks, where a continuous plot
+#' would show diagonal lines. The entropy of the line lengths is therefore
+#' less informative for categorical data. Leonardi (2018) proposed the
+#' Shannon entropy of the distribution of the areas of these blocks,
+#' called `catH`. It is 0 when all blocks have the same area, and it
+#' increases with the variety of block sizes.
 #'
-#' The definition implemented is the one of the `crqa` package (Coco et al.
-#' 2021), which is the only other implementation: this function reproduces
-#' the `catH` of `crqa::crqa(datatype = "categorical")` exactly. A block is
-#' built by reading the recurrent points sequence by sequence position: a
-#' point joins the block of the recurrent point just before it along the
-#' second sequence, or else the block of the recurrent point just before it
-#' along the first sequence, or else starts a new block. The area of a
-#' block is its number of points; blocks of a single point are left out;
-#' `catH` is the entropy of the relative frequencies of the areas that
-#' occur. In a plot without a Theiler window the blocks are the rectangles
-#' where a run of one state in the first sequence meets a run of the same
-#' state in the second.
+#' `block_entropy()` computes `catH`, with the natural logarithm, for
+#' every unit of a categorical result. The result provides the entropy
+#' together with the number of blocks on which it is based.
 #'
-#' The blocks are those of the plot the analysis used: an embedding or a
-#' Theiler window set in the analysis applies here too. A Theiler window
-#' cuts rectangles, and because blocks are never merged afterwards the
-#' pieces are then counted as the rule above leaves them. `crqa` reports
-#' `catH` as `NA` when the plot has no diagonal line; `block_entropy()`
-#' reports the value whenever a block exists.
+#' @details
+#' The definition is that of the crqa package (Coco et al. 2021), and this
+#' function reproduces the `catH` that `crqa()` returns for categorical
+#' data. The area of a block is its number of points. Blocks of a single
+#' point are omitted, and `catH` is the entropy of the relative
+#' frequencies of the areas that occur. crqa reports `catH` as `NA` when
+#' the plot has no diagonal line, whereas `block_entropy()` reports the
+#' value whenever a block exists.
+#'
+#' @section Blocks:
+#' A block is built by reading the recurrent points position by position.
+#' A point joins the block of the recurrent point just before it along the
+#' second sequence. When there is no such point, it joins the block of the
+#' recurrent point just before it along the first sequence. Otherwise it
+#' starts a new block. In a plot without a Theiler window, the blocks are
+#' the rectangles in which a run of one state in the first sequence meets
+#' a run of the same state in the second.
+#'
+#' The blocks are those of the plot that the analysis used, so that an
+#' embedding or a Theiler window set in the analysis applies here as well.
+#' A Theiler window divides rectangles. Blocks are not merged afterwards,
+#' and the parts are counted as the rule above leaves them.
 #'
 #' @param x A categorical result of [rqa()], [cross_rqa()], [md_rqa()] or
 #'   [joint_rqa()].
-#' @param digits Decimals (default 2).
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table` with one row per unit: the
-#'   unit columns, `blocks` (the number of blocks counted: those with more
-#'   than one point) and `catH` (the entropy of their areas, `NA` for a
-#'   unit without such a block). A result for continuous data raises a
-#'   `dynrqa_bad_input` error.
+#' @return A data frame of class `dynrqa_table`, one row per unit, with
+#'   the unit columns of the result and
+#'   \describe{
+#'     \item{`blocks`}{integer: the number of blocks counted, those with
+#'       more than one point.}
+#'     \item{`catH`}{numeric: the entropy of their areas. It is `NA` for
+#'       a unit without such a block.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, or is
+#'     not an RQA result.}
+#' }
 #'
 #' @references
-#' Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+#' Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 #' Unidimensional and multidimensional methods for recurrence
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
 #' \doi{10.32614/RJ-2021-062}
@@ -50,13 +67,14 @@
 #' A: Statistical Mechanics and its Applications, 512*, 824-836.
 #' \doi{10.1016/j.physa.2018.08.058}
 #'
-#' @seealso [rqa()], [state_recurrence()], [white_lines()]
+#' @seealso [rqa()], whose `ENTR` is the entropy of the line lengths.
+#'   [state_recurrence()] for recurrence by state.
+#'
+#' @encoding UTF-8
 #'
 #' @examples
-#' fit <- rqa(subset(group_regulation_long, Group <= 2),
-#'   actor = "Actor",
-#'   action = "Action", time = "Time"
-#' )
+#' students <- subset(group_regulation_long, Group <= 2)
+#' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 #' block_entropy(fit)
 #' @export
 block_entropy <- function(x, digits = 2L) {

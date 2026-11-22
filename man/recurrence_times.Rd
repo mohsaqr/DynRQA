@@ -2,50 +2,73 @@
 % Please edit documentation in R/states.R
 \name{recurrence_times}
 \alias{recurrence_times}
-\title{Recurrence Times of Each State}
+\title{Recurrence times of each state}
 \usage{
 recurrence_times(x, digits = 2L)
 }
 \arguments{
-\item{x}{A categorical \code{dynrqa} result from \code{\link[=rqa]{rqa()}} or \code{\link[=md_rqa]{md_rqa()}}.}
+\item{x}{A categorical result of \code{\link[=rqa]{rqa()}} or \code{\link[=md_rqa]{md_rqa()}}.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per unit and
-state: the unit columns, \code{state}, \code{occurrences}, \code{returns} (number of
-recurrence times, \code{occurrences - 1}), \code{mean}, \code{median}, \code{sd}, \code{min} and
-\code{max} of the recurrence times (\code{NA} without a return).
+A data frame of class \code{dynrqa_table}, one row per unit and
+state, with the unit columns of the result and
+\describe{
+\item{\code{state}}{character: the state.}
+\item{\code{occurrences}}{integer: the number of positions at which the
+state occurs.}
+\item{\code{returns}}{integer: the number of recurrence times, one fewer
+than the occurrences.}
+\item{\code{mean}, \code{median}, \code{sd}}{numeric: the mean, the median and the
+standard deviation of the recurrence times. They are \code{NA} without
+a return, and the standard deviation also with a single return.}
+\item{\code{min}, \code{max}}{integer: the shortest and the longest
+recurrence time. They are \code{NA} without a return.}
+}
 }
 \description{
-\code{recurrence_times()} reports, for every unit of a categorical \code{\link[=rqa]{rqa()}} or
-\code{\link[=md_rqa]{md_rqa()}} result and every state, the times between successive
-occurrences of the state: the recurrence times (return times) that make
-up the white vertical gaps of the recurrence plot. For a stationary
-Markov chain the mean recurrence time of a state is one over its
-stationary probability (Kac 1947).
+The recurrence time of a state, also called its return time, is the
+time between two successive occurrences of the state. In the recurrence
+plot these times correspond to the white vertical gaps between
+recurrent points (Ngamga et al. 2012). For a stationary Markov chain,
+the mean recurrence time of a state equals one over its stationary
+probability (Kac 1947), and the spread of the recurrence times
+indicates how regularly a state returns.
+
+\code{recurrence_times()} summarizes the recurrence times of every state
+for every unit of a categorical result of \code{\link[=rqa]{rqa()}} or \code{\link[=md_rqa]{md_rqa()}}. The
+result provides the number of returns of each state, together with the
+mean, median, standard deviation and range of its recurrence times.
 }
 \details{
-Times are counted in positions of the analysed (embedded) series; a
-missing position counts as time but is never an occurrence.
+Times are counted in positions of the series after embedding. A missing
+position counts as time and is not an occurrence.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, or a
+cross-recurrence result. A state recurs within one sequence.}
+}
+}
+
 \examples{
-fit <- rqa(subset(group_regulation_long, Group <= 2),
-  actor = "Actor",
-  action = "Action", time = "Time"
-)
+students <- subset(group_regulation_long, Group <= 2)
+fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 recurrence_times(fit)
 }
 \references{
 Kac, M. (1947). On the notion of recurrence in discrete stochastic
 processes. \emph{Bulletin of the American Mathematical Society, 53}(10),
-1002-1010.
+1002-1010. \doi{10.1090/S0002-9904-1947-08927-8}
 
 Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan,
 N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
-statistics. \emph{Physical Review E, 85}(2), 026217.
+statistics. \emph{Physical Review E, 85}, Article 026217.
+\doi{10.1103/PhysRevE.85.026217}
 }
 \seealso{
-\code{\link[=state_recurrence]{state_recurrence()}}, \code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}},
-\code{\link[=white_lines]{white_lines()}}, \code{\link[=rqa]{rqa()}}
+\code{\link[=white_lines]{white_lines()}} for the white vertical lines of the whole
+plot. \code{\link[=state_recurrence]{state_recurrence()}} for the recurrent points of each state.
 }

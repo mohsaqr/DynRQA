@@ -5,7 +5,7 @@
 \alias{print.dynrqa_delay}
 \alias{summary.dynrqa_delay}
 \alias{plot.dynrqa_delay}
-\title{Choose the Embedding Delay by Mutual Information or Autocorrelation}
+\title{Choose the embedding delay by mutual information or autocorrelation}
 \usage{
 estimate_delay(
   data,
@@ -31,96 +31,135 @@ estimate_delay(
 \method{plot}{dynrqa_delay}(x, unit = NULL, digits = 2L, ...)
 }
 \arguments{
-\item{data}{Sequence data: a long event log (with \code{action}), a wide
-data frame or matrix (one row per sequence), a list of sequences, a
-vector or time series, or a \code{tna}, \code{group_tna}, \code{netobject},
-\code{netobject_group}, \code{nestimate_data} or \code{stslist} object.}
+\item{data}{Sequence data: a long event log, a wide data frame or matrix
+with one sequence per row, a list of sequences, a vector or time
+series, or a sequence object of the tna, Nestimate or TraMineR
+packages.}
 
-\item{actor, session}{Column names that identify sequences in a long log.
-In wide data, \code{actor} names an id column that labels the rows.}
+\item{actor, session}{Names of the columns identifying the sequences of
+a long log. In wide data, \code{actor} names a column that labels the rows.}
 
-\item{action, value}{Column name of the states (categorical) or values
-(continuous) in a long log. The two arguments mean the same thing:
-\code{action} reads naturally for coded events, \code{value} for a measured
-series. Give one of them.}
+\item{action, value}{Name of the column holding the states or values of
+a long log. The two arguments are equivalent, and one of them is
+given.}
 
-\item{time}{Column name of event times (POSIXct, Date, numeric seconds,
-or text readable as a date-time). Orders events and, without
-\code{session}, splits sequences at gaps longer than \code{time_threshold}.}
+\item{time}{Optional. Name of the column of event times. It orders the
+events and, without \code{session}, separates sequences at long gaps.}
 
-\item{order}{Column name of an explicit ordering key.}
+\item{order}{Optional. Name of a column giving the order of the events.
+It takes the place of \code{time} for ordering.}
 
-\item{group}{Column name(s) to analyse by: each actor and session is
-split into one sequence per group value, and the value is carried into
-the results. See \code{\link[=rqa]{rqa()}}.}
+\item{group}{Optional. Names of the columns to analyse by. Each sequence
+is divided into one sequence per group value, as in \code{\link[=rqa]{rqa()}}.}
 
-\item{time_threshold}{Gap in seconds that starts a new sequence (default
-900).}
+\item{time_threshold}{Gap in seconds that starts a new sequence. Default
+900.}
 
-\item{type}{\code{"auto"} (numeric input is continuous, anything else
-categorical), \code{"categorical"} or \code{"continuous"}. For the \code{plot()}
-method: the view, \code{"recurrence"} (the recurrence plot of one unit),
-\code{"lines"} (line-length distribution) or \code{"metrics"} (one measure across
-units, by group when the data have one).}
+\item{type}{Type of the data: \code{"auto"} (default), \code{"categorical"} or
+\code{"continuous"}. With \code{"auto"}, numeric input is treated as continuous
+and other input as categorical.}
 
-\item{lag_max}{Largest lag (default 20).}
+\item{lag_max}{Largest lag; a positive integer. Default 20.}
 
-\item{bins}{Number of equal-width bins for continuous data (default 16).}
+\item{bins}{Number of bins of equal width for continuous data; an
+integer of 2 or more. Default 16.}
 
-\item{method}{\code{"ami"} (default; first minimum of the average mutual
-information) or \code{"acf"} (first lag at which the autocorrelation is at
-or below \code{crossing}).}
+\item{method}{\code{"ami"} (default) for the first minimum of the average
+mutual information, or \code{"acf"} for the autocorrelation rule.}
 
-\item{crossing}{For \code{method = "acf"}: the level the autocorrelation must
-fall to (default 0; \code{exp(-1)} for the 1/e rule).}
+\item{crossing}{For \code{method = "acf"}: the level to which the
+autocorrelation falls; a number below 1. Default 0.}
 
 \item{x, object}{A \code{dynrqa_delay} result.}
 
-\item{digits}{Decimals shown (default 2).}
+\item{digits}{Number of decimals shown. Default 2.}
 
-\item{...}{Ignored.}
+\item{...}{Not used.}
 
-\item{unit}{For \code{plot()}: the sequence to draw (label or row number).
-Default: the first.}
+\item{unit}{For \code{plot()}: the sequence to draw, given as a label from
+the \code{unit} column or as its row number. Default: the first.}
 }
 \value{
 An object of class \code{dynrqa_delay}.
-\itemize{
-\item \code{summary()} returns a data frame of class \code{dynrqa_table} with one row
-per sequence: the unit columns, \code{delay} (first minimum; \code{NA} with a
-\code{dynrqa_no_minimum} warning when the AMI keeps falling up to
-\code{lag_max}, or the autocorrelation stays above \code{crossing}) and \code{ami}
-(the AMI there) or \code{acf} (the autocorrelation there).
-\item \code{\link[=mutual_information]{mutual_information()}} returns the AMI at every lag;
-\code{\link[=autocorrelation]{autocorrelation()}} the autocorrelation.
-\item \code{print()} returns \code{x} invisibly; \code{plot()} draws the AMI (or the
-autocorrelation) of one sequence against the lag, with the chosen
-delay marked when there is one, and returns \code{NULL} invisibly.
+
+\code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
+sequence, with the columns
+\describe{
+\item{\code{unit}}{character: the label of the sequence. The columns
+\code{actor}, \code{session} and \code{group} follow where they apply.}
+\item{\code{delay}}{integer: the chosen delay. It is \code{NA} when the rule
+finds no delay up to \code{lag_max}.}
+\item{\code{ami} or \code{acf}}{numeric: the AMI in nats or the
+autocorrelation at that delay, named after the method.}
 }
+
+\code{\link[=mutual_information]{mutual_information()}} and \code{\link[=autocorrelation]{autocorrelation()}} return the curve at
+every lag. \code{print()} returns \code{x} invisibly. \code{plot()} draws the curve
+of one sequence against the lag and marks the chosen delay when there
+is one. It returns \code{NULL} invisibly.
 }
 \description{
-\code{estimate_delay()} computes, for every sequence, the average mutual
-information (AMI) between the sequence and itself shifted by
-\verb{0..lag_max} steps, and picks the delay at the first local minimum
-(Fraser & Swinney 1986). The delay is then used as \code{delay} in \code{\link[=rqa]{rqa()}}.
+A time-delay embedding reconstructs the state of a system from one
+observed series by combining values that lie a fixed delay apart. The
+delay is chosen so that successive coordinates carry new information.
+Fraser and Swinney (1986) proposed the first local minimum of the
+average mutual information (AMI) between the series and itself shifted
+in time. A simpler rule takes the first lag at which the
+autocorrelation has decayed to zero or to 1/e (Kantz & Schreiber 2004).
+
+\code{estimate_delay()} computes the AMI or the autocorrelation of every
+sequence at the lags 0 to \code{lag_max} and returns the delay indicated by
+the rule. The result provides the delay for each sequence, together
+with the curve from which it was read.
+
+The delay is used as \code{delay} in \code{\link[=rqa]{rqa()}}. The autocorrelation describes
+linear dependence and applies to continuous data, whereas the AMI also
+covers nonlinear dependence and categorical data.
 }
 \details{
-With \code{method = "acf"} the delay is instead the first lag at which the
-autocorrelation function has fallen to \code{crossing} or below: its first
-zero by default, or its decay to 1/e with \code{crossing = exp(-1)} (Kantz &
-Schreiber 2004). The autocorrelation is \code{\link[stats:acf]{stats::acf()}}; the rule is that
-of \code{nonlinearTseries::timeLag(technique = "acf")} and, for the zero, of
-\code{DelayEmbeddings.jl} (\code{"ac_zero"}). It measures linear dependence only
-and needs continuous data.
-
-Continuous values are cut into \code{bins} equal-width bins over their range;
-categorical states are their own bins. With p the joint distribution of
-(x(t), x(t + lag)) and p_i its marginal for x(t), AMI = sum p log p -
-2 sum p_i log p_i (natural log), the stationary form also used by
-\code{tseriesChaos::mutual()} and \code{nonlinearTseries::mutualInformation()}.
-The first minimum follows \code{nonlinearTseries::timeLag()}: the first lag at
-which the AMI stops decreasing.
+A delay is a guide for the embedding. A clear minimum of the AMI, or a
+clear crossing of the autocorrelation, indicates a lag at which values
+have become largely independent. A curve that keeps falling up to
+\code{lag_max} gives no delay, and the result is then \code{NA} with a warning.
 }
+\section{Average mutual information}{
+
+Continuous values are cut into \code{bins} bins of equal width over their
+range, and categorical states serve as their own bins. Let
+\eqn{p_{ij}} be the joint distribution of a value and the value \code{lag}
+steps later, and \eqn{p_i} its marginal. The AMI is
+\deqn{\sum_{i,j} p_{ij} \log p_{ij} - 2 \sum_i p_i \log p_i}{sum_ij p_ij
+  log p_ij - 2 sum_i p_i log p_i}
+with the natural logarithm. This is the stationary form, which the
+tseriesChaos and nonlinearTseries packages also use. The delay is the
+first lag at which the AMI stops decreasing, as in the \code{timeLag()}
+function of nonlinearTseries. Pairs of values with a missing value do
+not enter the distribution.
+}
+
+\section{Autocorrelation}{
+
+With \code{method = "acf"}, the delay is the first lag at which the
+autocorrelation is at or below \code{crossing}. The default gives the first
+zero of the autocorrelation, and \code{crossing = exp(-1)} gives its decay
+to 1/e. The autocorrelation is computed by \code{\link[stats:acf]{stats::acf()}}. The rule
+agrees with \code{timeLag()} in nonlinearTseries and, for the first zero,
+with the \code{"ac_zero"} method of DelayEmbeddings.jl.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_not_univariate}}{A sequence has several variables.}
+\item{\code{dynrqa_constant_series}}{A continuous sequence is constant.}
+\item{\code{dynrqa_bad_input}}{The autocorrelation rule is asked for data
+that are not numeric, or another argument is invalid.}
+\item{\code{dynrqa_no_minimum}}{This warning reports how many sequences
+have no delay.}
+}
+The conditions for reading the data are those of \code{\link[=rqa]{rqa()}}.
+}
+
 \examples{
 lag <- estimate_delay(sunspot.year, lag_max = 15)
 lag
@@ -129,12 +168,13 @@ plot(lag)
 \references{
 Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
 strange attractors from mutual information. \emph{Physical Review A, 33}(2),
-1134-1140.
+1134-1140. \doi{10.1103/PhysRevA.33.1134}
 
 Kantz, H., & Schreiber, T. (2004). \emph{Nonlinear time series analysis} (2nd
-ed.). Cambridge University Press.
+ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
 }
 \seealso{
-\code{\link[=mutual_information]{mutual_information()}}, \code{\link[=autocorrelation]{autocorrelation()}},
-\code{\link[=estimate_embedding]{estimate_embedding()}}, \code{\link[=false_neighbors]{false_neighbors()}}, \code{\link[=rqa]{rqa()}}
+\code{\link[=mutual_information]{mutual_information()}} and \code{\link[=autocorrelation]{autocorrelation()}} for the curves.
+\code{\link[=estimate_embedding]{estimate_embedding()}} and \code{\link[=false_neighbors]{false_neighbors()}} for the embedding
+dimension. \code{\link[=choose_radius]{choose_radius()}} for the radius.
 }

@@ -1,65 +1,109 @@
-#' Choose the Embedding Delay by Mutual Information or Autocorrelation
+#' Choose the embedding delay by mutual information or autocorrelation
 #'
-#' `estimate_delay()` computes, for every sequence, the average mutual
-#' information (AMI) between the sequence and itself shifted by
-#' `0..lag_max` steps, and picks the delay at the first local minimum
-#' (Fraser & Swinney 1986). The delay is then used as `delay` in [rqa()].
+#' @description
+#' A time-delay embedding reconstructs the state of a system from one
+#' observed series by combining values that lie a fixed delay apart. The
+#' delay is chosen so that successive coordinates carry new information.
+#' Fraser and Swinney (1986) proposed the first local minimum of the
+#' average mutual information (AMI) between the series and itself shifted
+#' in time. A simpler rule takes the first lag at which the
+#' autocorrelation has decayed to zero or to 1/e (Kantz & Schreiber 2004).
 #'
-#' With `method = "acf"` the delay is instead the first lag at which the
-#' autocorrelation function has fallen to `crossing` or below: its first
-#' zero by default, or its decay to 1/e with `crossing = exp(-1)` (Kantz &
-#' Schreiber 2004). The autocorrelation is [stats::acf()]; the rule is that
-#' of `nonlinearTseries::timeLag(technique = "acf")` and, for the zero, of
-#' `DelayEmbeddings.jl` (`"ac_zero"`). It measures linear dependence only
-#' and needs continuous data.
+#' `estimate_delay()` computes the AMI or the autocorrelation of every
+#' sequence at the lags 0 to `lag_max` and returns the delay indicated by
+#' the rule. The result provides the delay for each sequence, together
+#' with the curve from which it was read.
 #'
-#' Continuous values are cut into `bins` equal-width bins over their range;
-#' categorical states are their own bins. With p the joint distribution of
-#' (x(t), x(t + lag)) and p_i its marginal for x(t), AMI = sum p log p -
-#' 2 sum p_i log p_i (natural log), the stationary form also used by
-#' `tseriesChaos::mutual()` and `nonlinearTseries::mutualInformation()`.
-#' The first minimum follows `nonlinearTseries::timeLag()`: the first lag at
-#' which the AMI stops decreasing.
+#' The delay is used as `delay` in [rqa()]. The autocorrelation describes
+#' linear dependence and applies to continuous data, whereas the AMI also
+#' covers nonlinear dependence and categorical data.
+#'
+#' @details
+#' A delay is a guide for the embedding. A clear minimum of the AMI, or a
+#' clear crossing of the autocorrelation, indicates a lag at which values
+#' have become largely independent. A curve that keeps falling up to
+#' `lag_max` gives no delay, and the result is then `NA` with a warning.
+#'
+#' @section Average mutual information:
+#' Continuous values are cut into `bins` bins of equal width over their
+#' range, and categorical states serve as their own bins. Let
+#' \eqn{p_{ij}} be the joint distribution of a value and the value `lag`
+#' steps later, and \eqn{p_i} its marginal. The AMI is
+#' \deqn{\sum_{i,j} p_{ij} \log p_{ij} - 2 \sum_i p_i \log p_i}{sum_ij p_ij
+#'   log p_ij - 2 sum_i p_i log p_i}
+#' with the natural logarithm. This is the stationary form, which the
+#' tseriesChaos and nonlinearTseries packages also use. The delay is the
+#' first lag at which the AMI stops decreasing, as in the `timeLag()`
+#' function of nonlinearTseries. Pairs of values with a missing value do
+#' not enter the distribution.
+#'
+#' @section Autocorrelation:
+#' With `method = "acf"`, the delay is the first lag at which the
+#' autocorrelation is at or below `crossing`. The default gives the first
+#' zero of the autocorrelation, and `crossing = exp(-1)` gives its decay
+#' to 1/e. The autocorrelation is computed by [stats::acf()]. The rule
+#' agrees with `timeLag()` in nonlinearTseries and, for the first zero,
+#' with the `"ac_zero"` method of DelayEmbeddings.jl.
 #'
 #' @inheritParams rqa
-#' @param group Column name(s) to analyse by: each actor and session is
-#'   split into one sequence per group value, and the value is carried into
-#'   the results. See [rqa()].
-#' @param method `"ami"` (default; first minimum of the average mutual
-#'   information) or `"acf"` (first lag at which the autocorrelation is at
-#'   or below `crossing`).
-#' @param crossing For `method = "acf"`: the level the autocorrelation must
-#'   fall to (default 0; `exp(-1)` for the 1/e rule).
-#' @param lag_max Largest lag (default 20).
-#' @param bins Number of equal-width bins for continuous data (default 16).
+#' @param group Optional. Names of the columns to analyse by. Each sequence
+#'   is divided into one sequence per group value, as in [rqa()].
+#' @param type Type of the data: `"auto"` (default), `"categorical"` or
+#'   `"continuous"`. With `"auto"`, numeric input is treated as continuous
+#'   and other input as categorical.
+#' @param method `"ami"` (default) for the first minimum of the average
+#'   mutual information, or `"acf"` for the autocorrelation rule.
+#' @param crossing For `method = "acf"`: the level to which the
+#'   autocorrelation falls; a number below 1. Default 0.
+#' @param lag_max Largest lag; a positive integer. Default 20.
+#' @param bins Number of bins of equal width for continuous data; an
+#'   integer of 2 or more. Default 16.
 #' @param x,object A `dynrqa_delay` result.
-#' @param unit For `plot()`: the sequence to draw (label or row number).
-#'   Default: the first.
-#' @param digits Decimals shown (default 2).
-#' @param ... Ignored.
+#' @param unit For `plot()`: the sequence to draw, given as a label from
+#'   the `unit` column or as its row number. Default: the first.
+#' @param digits Number of decimals shown. Default 2.
+#' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_delay`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per sequence: the unit columns, `delay` (first minimum; `NA` with a
-#'     `dynrqa_no_minimum` warning when the AMI keeps falling up to
-#'     `lag_max`, or the autocorrelation stays above `crossing`) and `ami`
-#'     (the AMI there) or `acf` (the autocorrelation there).
-#'   - [mutual_information()] returns the AMI at every lag;
-#'     [autocorrelation()] the autocorrelation.
-#'   - `print()` returns `x` invisibly; `plot()` draws the AMI (or the
-#'     autocorrelation) of one sequence against the lag, with the chosen
-#'     delay marked when there is one, and returns `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   sequence, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`delay`}{integer: the chosen delay. It is `NA` when the rule
+#'       finds no delay up to `lag_max`.}
+#'     \item{`ami` or `acf`}{numeric: the AMI in nats or the
+#'       autocorrelation at that delay, named after the method.}
+#'   }
+#'
+#'   [mutual_information()] and [autocorrelation()] return the curve at
+#'   every lag. `print()` returns `x` invisibly. `plot()` draws the curve
+#'   of one sequence against the lag and marks the chosen delay when there
+#'   is one. It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_not_univariate`}{A sequence has several variables.}
+#'   \item{`dynrqa_constant_series`}{A continuous sequence is constant.}
+#'   \item{`dynrqa_bad_input`}{The autocorrelation rule is asked for data
+#'     that are not numeric, or another argument is invalid.}
+#'   \item{`dynrqa_no_minimum`}{This warning reports how many sequences
+#'     have no delay.}
+#' }
+#' The conditions for reading the data are those of [rqa()].
 #'
 #' @references
 #' Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
 #' strange attractors from mutual information. *Physical Review A, 33*(2),
-#' 1134-1140.
+#' 1134-1140. \doi{10.1103/PhysRevA.33.1134}
 #'
 #' Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
-#' ed.). Cambridge University Press.
+#' ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
 #'
-#' @seealso [mutual_information()], [autocorrelation()],
-#'   [estimate_embedding()], [false_neighbors()], [rqa()]
+#' @seealso [mutual_information()] and [autocorrelation()] for the curves.
+#'   [estimate_embedding()] and [false_neighbors()] for the embedding
+#'   dimension. [choose_radius()] for the radius.
 #'
 #' @examples
 #' lag <- estimate_delay(sunspot.year, lag_max = 15)
@@ -270,20 +314,51 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   invisible(NULL)
 }
 
-#' Average Mutual Information by Lag
+#' Average mutual information by lag
 #'
-#' Returns the AMI curves behind an [estimate_delay()] result: one row per
-#' sequence and lag.
+#' @description
+#' The average mutual information between a series and itself shifted by a
+#' lag describes how much a value indicates about the value that many
+#' steps later. It reflects linear and nonlinear dependence, and its first
+#' minimum is a common choice for the embedding delay (Fraser & Swinney
+#' 1986).
 #'
-#' @param x A `dynrqa_delay` result.
-#' @param unit `NULL` (all sequences), or unit labels or row numbers.
-#' @param digits Decimals (default 2).
+#' `mutual_information()` returns the curves behind an [estimate_delay()]
+#' result computed with the default method, with one row per sequence and
+#' lag. The curve shows how sharply the minimum is defined.
 #'
-#' @return A data frame of class `dynrqa_table`: the unit columns, `lag`
-#'   and `ami` (nats).
+#' @param x A `dynrqa_delay` result computed with `method = "ami"`.
+#' @param unit Optional. Unit labels or row numbers. Default `NULL`, every
+#'   sequence.
+#' @param digits Number of decimals in the returned table. Default 2.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per sequence and
+#'   lag, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`lag`}{integer: the lag, from 0 to `lag_max`.}
+#'     \item{`ami`}{numeric: the average mutual information in nats. It is
+#'       `NA` at a lag the sequence is too short for.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` was computed with `method = "acf"`.}
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#' }
+#'
+#' @references
+#' Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for
+#' strange attractors from mutual information. *Physical Review A, 33*(2),
+#' 1134-1140. \doi{10.1103/PhysRevA.33.1134}
+#'
+#' @seealso [estimate_delay()] for the delay chosen from the curve.
+#'   [autocorrelation()] for the linear counterpart.
 #'
 #' @examples
-#' mutual_information(estimate_delay(sunspot.year, lag_max = 10))
+#' lag <- estimate_delay(sunspot.year, lag_max = 10)
+#' mutual_information(lag)
 #' @export
 mutual_information <- function(x, unit = NULL, digits = 2L) {
   .check(
@@ -299,20 +374,49 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
   .tidy_table(ami, digits)
 }
 
-#' Autocorrelation by Lag
+#' Autocorrelation by lag
 #'
-#' Returns the autocorrelation curves behind an
-#' `estimate_delay(method = "acf")` result: one row per sequence and lag.
+#' @description
+#' The autocorrelation of a series at a lag is the correlation between its
+#' values and the values that many steps later. It describes linear
+#' dependence, and its first zero or its decay to 1/e is a simple choice
+#' for the embedding delay (Kantz & Schreiber 2004).
+#'
+#' `autocorrelation()` returns the curves behind an [estimate_delay()]
+#' result computed with the autocorrelation rule, with one row per
+#' sequence and lag.
 #'
 #' @param x A `dynrqa_delay` result computed with `method = "acf"`.
-#' @param unit `NULL` (all sequences), or unit labels or row numbers.
-#' @param digits Decimals (default 2).
+#' @param unit Optional. Unit labels or row numbers. Default `NULL`, every
+#'   sequence.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table`: the unit columns, `lag`
-#'   and `acf`.
+#' @return A data frame of class `dynrqa_table`, one row per sequence and
+#'   lag, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`lag`}{integer: the lag, from 0 to `lag_max`.}
+#'     \item{`acf`}{numeric: the autocorrelation, as [stats::acf()]
+#'       estimates it. It is `NA` at a lag beyond the series.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{`x` was computed with `method = "ami"`.}
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#' }
+#'
+#' @references
+#' Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
+#' ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
+#'
+#' @seealso [estimate_delay()] for the delay chosen from the curve.
+#'   [mutual_information()] for the nonlinear counterpart.
 #'
 #' @examples
-#' autocorrelation(estimate_delay(sunspot.year, method = "acf", lag_max = 10))
+#' lag <- estimate_delay(sunspot.year, method = "acf", lag_max = 10)
+#' autocorrelation(lag)
 #' @export
 autocorrelation <- function(x, unit = NULL, digits = 2L) {
   .check(
@@ -327,62 +431,113 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
   .tidy_table(acf, digits)
 }
 
-#' Choose the Embedding Dimension by Cao's Method
+#' Choose the embedding dimension by Cao's method
 #'
-#' `estimate_embedding()` applies Cao's (1997) method to every continuous
-#' sequence. For each dimension d, E(d) is the mean ratio of the distance
-#' between a point and its nearest neighbour in d + 1 dimensions to their
-#' distance in d dimensions; E1(d) = E(d + 1) / E(d). E1 stops changing once
-#' d is large enough to unfold the dynamics. E*(d) is the mean distance of
-#' the next values of nearest neighbours; E2(d) = E*(d + 1) / E*(d) stays
-#' near 1 at every d for random data.
+#' @description
+#' The embedding dimension is the number of delayed values that represent
+#' one state of a system. Cao (1997) determines it from the change in the
+#' distance between nearest neighbours when a dimension is added. The
+#' statistic \eqn{E1(d)} stops changing once the dimension \eqn{d} is
+#' large enough to unfold the dynamics. A second statistic, \eqn{E2(d)},
+#' distinguishes deterministic from random data, for which it stays near
+#' 1 at every dimension.
 #'
-#' The chosen dimension is the first d with E1(d) >= `threshold` whose E1
-#' changes by less than `max_change` (relative) at d + 1, the rule of
-#' `nonlinearTseries::estimateEmbeddingDim()`. Each sequence is z-scored
-#' first, as there. Distances use the maximum norm, as in Cao (1997), for
-#' both the neighbour search and the separation in d + 1 dimensions
-#' (`metric = "euclidean"` uses Euclidean distance for both).
-#' nonlinearTseries (0.3.1) searches neighbours by Euclidean distance but
-#' measures the separation with the maximum norm, so its E agrees with
-#' this function only at d = 1. E and E* equal NeuroKit2's
-#' `complexity_dimension(method = "afn")` statistics with no Theiler
-#' window. When two neighbours are equally near (frequent under the maximum
-#' norm, because delay vectors share coordinates), the earlier point is
-#' used; other implementations may pick the other one.
+#' `estimate_embedding()` computes these statistics for every continuous
+#' sequence at the dimensions 1 to `dim_max` and returns the dimension at
+#' which \eqn{E1} saturates. The result provides the dimension for each
+#' sequence, together with the statistics at every dimension.
+#'
+#' The dimension is used as `embed` in [rqa()]. For the false nearest
+#' neighbours test, whose tolerance settings Cao's method was proposed to
+#' avoid, use [false_neighbors()].
+#'
+#' @details
+#' \eqn{E(d)} is the mean ratio of the distance between a point and its
+#' nearest neighbour in \eqn{d + 1} dimensions to their distance in
+#' \eqn{d} dimensions. \eqn{E^*(d)}{E*(d)} is the mean distance between
+#' the values that follow a point and its nearest neighbour. The two
+#' statistics are the ratios
+#' \deqn{E1(d) = \frac{E(d + 1)}{E(d)}, \qquad
+#'   E2(d) = \frac{E^*(d + 1)}{E^*(d)}.}{E1(d) = E(d + 1) / E(d),
+#'   E2(d) = E*(d + 1) / E*(d).}
+#'
+#' The chosen dimension is the first \eqn{d} at which \eqn{E1(d)} reaches
+#' `threshold` and changes by less than `max_change`, in relative terms,
+#' at \eqn{d + 1}. This is the rule of the `estimateEmbeddingDim()`
+#' function of nonlinearTseries. Each sequence is z-scored first, as
+#' there. When \eqn{E1} does not saturate below `dim_max`, the dimension
+#' is `NA` with a warning.
+#'
+#' @section Agreement with other software:
+#' Distances use the maximum norm, as in Cao (1997), for the neighbour
+#' search and for the separation in \eqn{d + 1} dimensions. With
+#' `metric = "euclidean"`, the Euclidean distance is used for both.
+#' nonlinearTseries 0.3.1 searches neighbours by Euclidean distance and
+#' measures the separation with the maximum norm, so that its \eqn{E}
+#' agrees with this function at \eqn{d = 1}. \eqn{E} and \eqn{E^*}{E*}
+#' equal the statistics of NeuroKit2's `complexity_dimension()` with the
+#' method `"afn"` and no Theiler window. Under the maximum norm two
+#' neighbours are often equally near, because delay vectors share
+#' coordinates. The earlier point is then used, and other implementations
+#' may choose the other one.
 #'
 #' @inheritParams estimate_delay
-#' @param delay Embedding delay (e.g. from [estimate_delay()]; default 1).
-#' @param dim_max Largest dimension evaluated (default 10).
-#' @param threshold E1 level that counts as saturated (default 0.95).
-#' @param max_change Largest relative change of E1 that counts as stable
-#'   (default 0.1).
-#' @param metric `"maximum"` (default, Cao 1997) or `"euclidean"`.
+#' @param delay Embedding delay, for example from [estimate_delay()]; a
+#'   positive integer. Default 1.
+#' @param dim_max Largest dimension evaluated; an integer of 3 or more.
+#'   Default 10.
+#' @param threshold Level of \eqn{E1} that is treated as saturated. Default
+#'   0.95.
+#' @param max_change Largest relative change of \eqn{E1} that is treated
+#'   as stable; a positive number. Default 0.1.
+#' @param metric `"maximum"` (default), as in Cao (1997), or `"euclidean"`.
 #' @param x,object A `dynrqa_embedding` result.
 #'
 #' @return An object of class `dynrqa_embedding`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per sequence: the unit columns, `dimension` (`NA` with a
-#'     `dynrqa_no_dimension` warning when E1 does not saturate below
-#'     `dim_max`) and `E1` there.
-#'   - [cao_statistics()] returns E, E*, E1 and E2 at every dimension.
-#'   - `print()` returns `x` invisibly; `plot()` draws E1 and E2 of one
-#'     sequence against d, with the chosen dimension marked, and returns
-#'     `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   sequence, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`dimension`}{integer: the chosen dimension. It is `NA` when
+#'       \eqn{E1} does not saturate below `dim_max`.}
+#'     \item{`E1`}{numeric: \eqn{E1} at that dimension.}
+#'   }
+#'
+#'   [cao_statistics()] returns the four statistics at every dimension.
+#'   `print()` returns `x` invisibly. `plot()` draws \eqn{E1} and \eqn{E2}
+#'   of one sequence against \eqn{d} and names the chosen dimension in the
+#'   title. It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{The data are not continuous or hold a
+#'     missing value.}
+#'   \item{`dynrqa_not_univariate`}{A sequence has several variables.}
+#'   \item{`dynrqa_too_short`}{A sequence is too short for `dim_max` at
+#'     this delay.}
+#'   \item{`dynrqa_no_dimension`}{This warning reports how many sequences
+#'     have no dimension.}
+#' }
+#' The conditions for reading the data are those of [rqa()].
 #'
 #' @references
 #' Cao, L. (1997). Practical method for determining the minimum embedding
 #' dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
+#' \doi{10.1016/S0167-2789(97)00118-8}
 #'
 #' Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining
 #' embedding dimension for phase-space reconstruction using a geometrical
 #' construction. *Physical Review A, 45*(6), 3403-3411.
+#' \doi{10.1103/PhysRevA.45.3403}
 #'
-#' @seealso [cao_statistics()], [false_neighbors()], [estimate_delay()],
-#'   [rqa()]
+#' @seealso [cao_statistics()] for the statistics at every dimension.
+#'   [false_neighbors()] for the test of Kennel et al. (1992).
+#'   [estimate_delay()] for the delay.
 #'
 #' @examples
-#' dims <- estimate_embedding(sunspot.year, delay = 3, dim_max = 8)
+#' dims <- estimate_embedding(sunspot.year, delay = 3)
 #' dims
 #' plot(dims)
 #' @export
@@ -544,21 +699,50 @@ plot.dynrqa_embedding <- function(x, unit = NULL, digits = 2L, ...) {
   invisible(NULL)
 }
 
-#' Cao's Statistics by Dimension
+#' Cao's statistics by dimension
 #'
-#' Returns E, E*, E1 and E2 at every dimension behind an
-#' [estimate_embedding()] result.
+#' @description
+#' Cao's (1997) method determines the embedding dimension from four
+#' statistics computed at every dimension: \eqn{E}, \eqn{E^*}{E*},
+#' \eqn{E1} and \eqn{E2}. Their course over the dimensions indicates how
+#' clearly \eqn{E1} saturates and whether \eqn{E2} departs from 1. The
+#' statistics are defined on the page of [estimate_embedding()].
+#'
+#' `cao_statistics()` returns them for the sequences of an
+#' [estimate_embedding()] result, with one row per sequence and dimension.
 #'
 #' @param x A `dynrqa_embedding` result.
-#' @param unit `NULL` (all sequences), or unit labels or row numbers.
-#' @param digits Decimals (default 2).
+#' @param unit Optional. Unit labels or row numbers. Default `NULL`, every
+#'   sequence.
+#' @param digits Number of decimals in the returned table. Default 2.
 #'
-#' @return A data frame of class `dynrqa_table`: the unit columns,
-#'   `dimension`, `E`, `E_star`, `E1` and `E2` (`E1` and `E2` are `NA` at
-#'   the largest dimension).
+#' @return A data frame of class `dynrqa_table`, one row per sequence and
+#'   dimension, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`dimension`}{integer: the dimension, from 1 to `dim_max`.}
+#'     \item{`E`, `E_star`}{numeric: \eqn{E(d)} and \eqn{E^*(d)}{E*(d)}.}
+#'     \item{`E1`, `E2`}{numeric: the ratios to the next dimension. They
+#'       are `NA` at the largest dimension.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#' }
+#'
+#' @references
+#' Cao, L. (1997). Practical method for determining the minimum embedding
+#' dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
+#' \doi{10.1016/S0167-2789(97)00118-8}
+#'
+#' @seealso [estimate_embedding()] for the definitions and the chosen
+#'   dimension.
 #'
 #' @examples
-#' cao_statistics(estimate_embedding(sunspot.year, delay = 3, dim_max = 6))
+#' dims <- estimate_embedding(sunspot.year, delay = 3)
+#' cao_statistics(dims)
 #' @export
 cao_statistics <- function(x, unit = NULL, digits = 2L) {
   .check(
@@ -573,52 +757,84 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
   .tidy_table(st, digits)
 }
 
-#' Choose the Recurrence Threshold for a Target Recurrence Rate
+#' Choose the recurrence threshold for a target recurrence rate
+#'
+#' @description
+#' The radius of a continuous recurrence plot is the distance within which
+#' two points are treated as recurrent, and the recurrence measures depend
+#' on it. Fixing the recurrence rate, and deriving the radius from it,
+#' keeps the measures comparable across sequences and across embedding
+#' dimensions (Marwan 2011; Kraemer et al. 2018).
 #'
 #' `choose_radius()` finds, for every continuous sequence, the smallest
-#' radius at which the recurrence rate reaches `target` percent: the
-#' order statistic of all pairwise distances (the same cells the RQA
-#' counts, including the line of identity unless a Theiler window removes
-#' it). Fixing the recurrence rate rather than the radius keeps RQA
-#' measures comparable across sequences and embedding dimensions (Marwan
-#' 2011; Kraemer et al. 2018). The verbs that take `radius` also take
-#' `target_rr =`, which applies this rule to each unit inside the call.
+#' radius at which the recurrence rate reaches `target` percent. The
+#' result provides the radius for each sequence, together with the
+#' recurrence rate that it achieves.
 #'
-#' The radius is the empirical quantile of the distances at
-#' `target / 100` (`stats::quantile(type = 1)`, the smallest distance whose
-#' share of cells reaches the target). Ties can push the achieved RR
-#' above the target; `RR` reports it.
+#' The verbs that take `radius` also take `target_rr`, which applies the
+#' same rule to each unit within the call.
+#'
+#' @details
+#' The radius is an order statistic of the pairwise distances. The
+#' distances are those of the points of the plot that enter the analysis,
+#' which include the line of identity unless a Theiler window excludes it.
+#' The radius is the smallest distance at which the share of all points of
+#' the plot reaches the target, which corresponds to a quantile of type 1
+#' in [stats::quantile()]. Tied distances can raise the achieved
+#' recurrence rate above the target, and the `RR` column reports the rate
+#' achieved.
 #'
 #' @inheritParams rqa
-#' @param group Column name(s) to analyse by: each actor and session is
-#'   split into one sequence per group value. Each piece is normalised on
-#'   its own and gets the radius that reaches `target`.
-#' @param target Target recurrence rate in percent (default 5).
+#' @param group Optional. Names of the columns to analyse by. Each sequence
+#'   is divided into one sequence per group value. Each resulting sequence
+#'   is normalized separately and receives its own radius.
+#' @param target Target recurrence rate in percent; above 0 and at most
+#'   100. Default 5.
 #' @param x,object A `dynrqa_radius` result.
-#' @param unit For `plot()`: the sequence to draw (label or row number).
-#'   Default: the first.
-#' @param digits Decimals shown (default 2).
-#' @param ... Ignored.
+#' @param unit For `plot()`: the sequence to draw, given as a label from
+#'   the `unit` column or as its row number. Default: the first.
+#' @param digits Number of decimals shown. Default 2.
+#' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_radius`.
-#'   - `summary()` returns a data frame of class `dynrqa_table` with one row
-#'     per sequence: the unit columns, `target`, `radius` and `RR` (the
-#'     recurrence rate achieved at that radius).
-#'   - `print()` returns `x` invisibly; `plot()` draws the recurrence rate
-#'     of one sequence as a function of the radius with the chosen radius
-#'     marked, and returns `NULL` invisibly.
+#'
+#'   `summary()` returns a data frame of class `dynrqa_table`, one row per
+#'   sequence, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence. The columns
+#'       `actor`, `session` and `group` follow where they apply.}
+#'     \item{`target`}{numeric: the recurrence rate asked for, in percent.}
+#'     \item{`radius`}{numeric: the smallest radius that reaches it, in the
+#'       units of the distances after normalizing and rescaling.}
+#'     \item{`RR`}{numeric: the recurrence rate achieved at that radius, in
+#'       percent.}
+#'   }
+#'
+#'   `print()` returns `x` invisibly. `plot()` draws the recurrence rate of
+#'   one sequence as a function of the radius and marks the chosen radius.
+#'   It returns `NULL` invisibly.
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{The data are not continuous. Categorical
+#'     recurrence is exact matching and has no radius.}
+#'   \item{`dynrqa_target_unreachable`}{A Theiler window or missing values
+#'     leave too few points of the plot to reach the target.}
+#' }
+#' The other conditions are those of [rqa()].
 #'
 #' @references
-#' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
-#' based data analysis. *International Journal of Bifurcation and Chaos,
-#' 21*(4), 1003-1017.
-#'
 #' Kraemer, K. H., Donner, R. V., Heitzig, J., & Marwan, N. (2018).
 #' Recurrence threshold selection for obtaining robust recurrence
 #' characteristics in different embedding dimensions. *Chaos, 28*(8),
-#' 085720.
+#' 085720. \doi{10.1063/1.5024914}
 #'
-#' @seealso [rqa()], [estimate_delay()], [estimate_embedding()]
+#' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+#' based data analysis. *International Journal of Bifurcation and Chaos,
+#' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
+#'
+#' @seealso [rqa()], whose `target_rr` applies the same rule.
+#'   [estimate_delay()] and [estimate_embedding()] for the embedding.
 #'
 #' @examples
 #' r <- choose_radius(sunspot.year,
@@ -627,7 +843,8 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' )
 #' r
 #' plot(r)
-#' # or directly: one call, the radius chosen inside
+#'
+#' # The same rule inside one call.
 #' rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 #' @export
 choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,

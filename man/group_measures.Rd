@@ -2,7 +2,7 @@
 % Please edit documentation in R/group.R
 \name{group_measures}
 \alias{group_measures}
-\title{RQA Measures by Group}
+\title{RQA measures by group}
 \usage{
 group_measures(
   x,
@@ -17,63 +17,106 @@ group_measures(
 )
 }
 \arguments{
-\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}},
-or a \code{\link[=window_rqa]{window_rqa()}} result.}
+\item{x}{A \code{dynrqa} result of any of the four analyses, or a
+\code{\link[=window_rqa]{window_rqa()}} result.}
 
-\item{group}{Name of the unit column to summarise by (default \code{"group"};
-also \code{"actor"}, \code{"session"} or \code{"team"} when the units have them).}
+\item{group}{Name of the unit column to summarize by. Default
+\code{"group"}. The columns \code{actor}, \code{session} and \code{team} can also be used
+when the units have them.}
 
-\item{measures}{Measures to summarise (default \code{RR}, \code{DET}, \code{L}, \code{ENTR},
-\code{LAM}, \code{TT}).}
+\item{measures}{Names of the measures to summarize, from the thirteen of
+\code{\link[=rqa]{rqa()}}. Default \code{RR}, \code{DET}, \code{L}, \code{ENTR}, \code{LAM} and \code{TT}.}
 
-\item{iter}{Number of bootstrap resamples (default 1000).}
+\item{iter}{Number of bootstrap resamples; a positive integer. Default
+1000.}
 
-\item{ci}{Confidence level of the interval (default 0.95).}
+\item{ci}{Confidence level of the interval; between 0 and 1. Default
+0.95.}
 
-\item{block}{\code{"auto"} (block by actor when an actor has several units),
-\code{"actor"} or \code{"none"} (every unit is its own block).}
+\item{block}{Resampling unit: \code{"auto"} (default), \code{"actor"} or
+\code{"none"}. See \emph{Details}.}
 
-\item{seed}{Optional seed; the caller's random number state is restored.}
+\item{seed}{Optional. Seed for the resamples; a single number. The
+random number state of the caller is restored afterwards.}
 
-\item{digits}{Decimals of the returned table (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 
 \item{interval}{\code{"percentile"} (default) or \code{"bca"}, the bias-corrected
-and accelerated interval (Efron 1987), as in \code{\link[=compare_rqa]{compare_rqa()}}.}
+and accelerated interval of Efron (1987), as in \code{\link[=compare_rqa]{compare_rqa()}}.}
 }
 \value{
-A data frame (class \code{dynrqa_table}) with one row per group and
-measure: \code{group}, \code{measure}, \code{n} (units used), \code{n_blocks} (independent
-blocks among them), \code{mean}, \code{sd}, and \code{lower} and \code{upper} (the interval
-of the mean). Groups appear in the order of their first unit.
+A data frame of class \code{dynrqa_table}, one row per group and
+measure, with the columns
+\describe{
+\item{\code{group}}{character: the group. Groups appear in the order of
+their first unit.}
+\item{\code{measure}}{character: the measure.}
+\item{\code{n}}{integer: the units in which the measure is defined.}
+\item{\code{n_blocks}}{integer: the independent blocks among them.}
+\item{\code{mean}, \code{sd}}{numeric: the mean and the standard deviation
+of the measure over those units. The standard deviation is \code{NA}
+for a single unit.}
+\item{\code{lower}, \code{upper}}{numeric: the bounds of the interval of the
+mean. They are \code{NA} where no interval is given.}
+}
 }
 \description{
-\code{group_measures()} summarises the RQA measures of a result by group: for
-each group and measure, the number of units, their mean and standard
-deviation, and a bootstrap percentile confidence interval of the mean.
-The measures are computed per sequence and then averaged, each unit
-counting once; the sequences themselves are never joined, which would
-create recurrences across the seams.
+A summary by group describes the typical recurrence structure of the
+sequences in each group. The measures are computed for each sequence
+and then averaged, so that each unit contributes once. The sequences
+are kept separate, because joining them would create recurrences across
+the points where they meet.
+
+\code{group_measures()} summarizes the measures of a result by group. For
+each group and measure, the result provides the number of units, their
+mean and standard deviation, together with a bootstrap confidence
+interval of the mean.
+
+To test the difference between two groups, use \code{\link[=compare_rqa]{compare_rqa()}}.
 }
 \details{
-Units with an undefined measure (\code{NA}) do not enter that measure's row;
-\code{n} counts the units used. The interval resamples independent blocks:
-whole actors when an actor contributes several units (\code{block = "auto"}
-or \code{"actor"}), single units otherwise. It follows
-\code{boot::boot.ci(type = "perc")} (Davison & Hinkley 1997). With fewer than
-three blocks a percentile interval has at most three distinct values, so
-the interval is \code{NA} and the row is descriptive. The interval is also
-\code{NA} for pairs (\code{\link[=cross_rqa]{cross_rqa()}}) under \code{block = "auto"}, because pairs that
-share an actor are not independent.
+Units in which a measure is undefined do not enter the row of that
+measure, and \code{n} reports the units used. The interval resamples
+independent blocks. With \code{block = "auto"}, a block is a whole actor
+when an actor contributes several units, and a single unit otherwise.
+With \code{"actor"}, a block is always an actor, which requires units with
+an \code{actor} column. With \code{"none"}, every unit is its own block. The
+percentile interval follows the \code{boot.ci()} function of the boot
+package (Davison & Hinkley 1997).
 
-Sequences of unequal length are not directly comparable, since RQA
-measures depend on the size of the plot (Thaikkandi & Sharika 2023). Pass
-a \code{\link[=window_rqa]{window_rqa()}} result to compare them on equal-sized windows: each unit
-is first summarised by the mean of its windows, then the units are
-averaged as above. This route rests on one preprint and has no reference
-implementation, so treat its rows as descriptive.
+With fewer than three blocks, a percentile interval has at most three
+distinct values. The interval is then \code{NA}, and the row is descriptive.
+The interval is also \code{NA} for the pairs of a cross-recurrence result
+under \code{block = "auto"}, because pairs that share an actor are not
+independent.
 }
+\section{Sequences of unequal length}{
+
+Recurrence measures depend on the size of the plot, so that sequences
+of unequal length are not directly comparable (Thaikkandi & Sharika
+2023). A \code{\link[=window_rqa]{window_rqa()}} result allows a comparison on windows of equal
+size. Each unit is then first summarized by the mean of its windows,
+over the windows in which the measure is defined, and the units are
+averaged as described above. This approach rests on one preprint and
+has no reference implementation, so that its rows are best read as
+descriptive.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_missing_column}}{The units have no column of the name
+given in \code{group}, or the result lacks one of the measures.}
+\item{\code{dynrqa_bad_input}}{Any other invalid argument.}
+\item{\code{dynrqa_no_interval}}{This warning reports how many of the
+bias-corrected intervals could not be computed. This happens when
+the values do not vary or every bootstrap mean lies on one side of
+the estimate.}
+}
+}
+
 \examples{
-# teams 1-100 are high achievers, 101-200 low: take ten of each
+# Teams 1 to 100 are high achievers and 101 to 200 low: ten of each.
 students <- subset(group_regulation_long, Group <= 10 | Group > 190)
 fit <- rqa(students,
   actor = "Actor", action = "Action", time = "Time",
@@ -84,15 +127,19 @@ group_measures(fit, iter = 500, seed = 1)
 \references{
 Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap methods and their
 application}. Cambridge University Press.
+\doi{10.1017/CBO9780511802843}
 
 Efron, B. (1987). Better bootstrap confidence intervals. \emph{Journal of the
 American Statistical Association, 82}(397), 171-185.
+\doi{10.1080/01621459.1987.10478410}
 
 Thaikkandi, S., & Sharika, K. M. (2023). Analyzing time series of unequal
 durations using multidimensional recurrence quantification analysis
-(MdRQA): validation and implementation using Python. \emph{arXiv},
-2307.11675.
+(MdRQA): Validation and implementation using Python. \emph{arXiv},
+2307.11675. \doi{10.48550/arXiv.2307.11675}
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=compare_rqa]{compare_rqa()}}, \code{\link[=window_rqa]{window_rqa()}}
+\code{\link[=compare_rqa]{compare_rqa()}} to test differences between the groups.
+\code{\link[=window_rqa]{window_rqa()}} for equal-sized windows. \code{\link[=rqa]{rqa()}} for the \code{group}
+argument.
 }

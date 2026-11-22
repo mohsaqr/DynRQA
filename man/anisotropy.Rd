@@ -2,67 +2,99 @@
 % Please edit documentation in R/anisotropy.R
 \name{anisotropy}
 \alias{anisotropy}
-\title{Anisotropy: Horizontal Against Vertical Line Structures}
+\title{Anisotropy: horizontal against vertical line structures}
 \usage{
 anisotropy(x, digits = 2L)
 }
 \arguments{
 \item{x}{A result of \code{\link[=cross_rqa]{cross_rqa()}}.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per pair: the
-unit columns, then the anisotropy ratio of
-\itemize{
-\item \code{points_anisotropy}: the number of recurrent points on lines
-(\code{casnet}: \code{Nlines_ani}),
-\item \code{LAM_anisotropy}: laminarity (\code{LAM_ani}),
-\item \code{TT_anisotropy}: the mean line length (\code{MEAN_ani}),
-\item \code{maxV_anisotropy}: the longest line (\code{MAX_ani}),
-\item \code{VENTR_anisotropy}: the entropy of the line lengths (\code{ENT_ani}).
+A data frame of class \code{dynrqa_table}, one row per pair, with
+the unit columns of the result and five ratios. The name that casnet
+gives each ratio is added in parentheses.
+\describe{
+\item{\code{points_anisotropy}}{numeric: the ratio of the number of
+recurrent points on lines (\code{Nlines_ani}).}
+\item{\code{LAM_anisotropy}}{numeric: the ratio of laminarity
+(\code{LAM_ani}).}
+\item{\code{TT_anisotropy}}{numeric: the ratio of the mean line length
+(\code{MEAN_ani}).}
+\item{\code{maxV_anisotropy}}{numeric: the ratio of the longest line
+(\code{MAX_ani}).}
+\item{\code{VENTR_anisotropy}}{numeric: the ratio of the entropy of the
+line lengths (\code{ENT_ani}).}
 }
-
-Raises a \code{dynrqa_bad_input} error when \code{x} is not a \code{\link[=cross_rqa]{cross_rqa()}}
-result.
 }
 \description{
-\code{anisotropy()} compares the horizontal and the vertical lines of each
-cross-recurrence plot. A vertical line is a run of consecutive positions
-of \code{y} that all recur with one position of \code{x}: \code{y} stays in a state that
-\code{x} only visits. A horizontal line is the same with the two sequences
-exchanged. When one sequence lingers in the shared states more than the
-other, the two line structures differ and the plot is anisotropic (Cox et
-al. 2016).
+Anisotropy describes an asymmetry between the two sequences of a
+cross-recurrence plot. A vertical line is a run of consecutive
+positions of \code{y} that all recur with one position of \code{x}, which
+indicates that \code{y} stays in a state that \code{x} passes through. A
+horizontal line represents the reverse. When one sequence dwells in the
+shared states longer than the other, the horizontal and vertical line
+structures differ, and the plot is anisotropic (Cox et al. 2016).
+
+\code{anisotropy()} compares the two line structures of every pair of a
+\code{\link[=cross_rqa]{cross_rqa()}} result. The result provides five ratios, each contrasting
+a measure of the horizontal lines with the same measure of the vertical
+lines.
 }
 \details{
-Each measure is the ratio
+Each ratio is
 \deqn{\frac{H - V}{H + V},}
 where \eqn{V} is a measure of the vertical lines of the plot of \code{x}
-against \code{y} (the \code{LAM}, \code{TT}, \code{maxV} and \code{VENTR} of \code{\link[=cross_rqa]{cross_rqa()}}) and
-\eqn{H} the same measure of the horizontal lines, which are the vertical
-lines of the plot with \code{x} and \code{y} exchanged. The ratio runs from -1 to
-1: it is 0 when the two structures are equal, positive when the
-horizontal lines dominate (\code{x} stays while \code{y} passes) and negative when
-the vertical lines dominate (\code{y} stays while \code{x} passes). Lines are
-counted from the \code{min_vert} of the analysis on both sides.
+against \code{y}, and \eqn{H} is the same measure of the horizontal lines.
+The vertical measures are the \code{LAM}, \code{TT}, \code{maxV} and \code{VENTR} of
+\code{\link[=cross_rqa]{cross_rqa()}}, together with the number of recurrent points on vertical
+lines. The horizontal lines are the vertical lines of the plot with \code{x}
+and \code{y} exchanged. Lines are counted from the \code{min_vert} of the
+analysis on both sides.
 
-The five ratios are those of \code{casnet::rp_measures(anisotropyHV = TRUE)}.
-As there, a side without a line counts as 0, so the ratio is then 1 or
--1; a ratio is \code{NA} when neither side has a line. \code{casnet} lays the plot
-out the other way round (its first series runs down the rows), so
-\code{anisotropy(cross_rqa(x, y = y))} equals \code{casnet}'s ratios for
-\code{rp(y1 = y, y2 = x)} and has the opposite sign of those for
-\code{rp(y1 = x, y2 = y)}.
+A ratio ranges from -1 to 1. It is 0 when the two structures are equal.
+It is positive when the horizontal lines dominate, which indicates that
+\code{x} stays while \code{y} passes. It is negative when the vertical lines
+dominate, which indicates that \code{y} stays while \code{x} passes.
 
-The plot of one sequence against itself is symmetric: its horizontal and
-vertical lines are the same and every ratio is 0. Such results are
-refused.
+The plot of one sequence against itself is symmetric, so that its
+horizontal and vertical lines coincide and every ratio is 0. Such
+results are refused.
 }
+\section{Undefined ratios}{
+
+A side on which a measure is undefined enters as 0, as in casnet. A
+ratio is \code{NA} when \eqn{H + V} is 0. For the first four ratios this
+occurs when neither side has a line, and these ratios are 1 or -1 when
+one side alone has a line. The entropy ratio is \code{NA} more often. The
+entropy is also 0 on a side whose lines all have one length, so that
+the ratio is \code{NA} whenever both sides have zero entropy, with or
+without lines.
+}
+
+\section{Agreement with casnet}{
+
+The five ratios are those that the \code{rp_measures()} function of the
+casnet package returns with \code{anisotropyHV = TRUE}. casnet arranges the
+plot the other way round, with its first series along the rows. For a
+result with the sequences \code{x} and \code{y}, the ratios equal those of casnet
+for \code{rp(y1 = y, y2 = x)}. They have the opposite sign of those for
+\code{rp(y1 = x, y2 = y)}.
+}
+
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is not a result of \code{\link[=cross_rqa]{cross_rqa()}}.}
+}
+}
+
 \examples{
 x <- c("a", "a", "a", "b", "c", "a", "a", "b", "b", "c")
 y <- c("a", "b", "c", "c", "c", "a", "b", "c", "c", "a")
-anisotropy(cross_rqa(x, y = y))
+pair <- cross_rqa(x, y = y)
+anisotropy(pair)
 }
 \references{
 Cox, R. F. A., van der Steen, S., Guevara, M., de Jonge-Hoekstra, L., &
@@ -70,7 +102,9 @@ van Dijk, M. (2016). Chromatic and anisotropic cross-recurrence
 quantification analysis of interpersonal behavior. In C. L. Webber, C.
 Ioana, & N. Marwan (Eds.), \emph{Recurrence plots and their quantifications:
 Expanding horizons} (pp. 209-225). Springer.
+\doi{10.1007/978-3-319-29922-8_11}
 }
 \seealso{
-\code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=white_lines]{white_lines()}}, \code{\link[=line_lengths]{line_lengths()}}
+\code{\link[=diagonal_profile]{diagonal_profile()}} for lead and lag within a pair.
+\code{\link[=cross_rqa]{cross_rqa()}} for the vertical measures of each pair.
 }

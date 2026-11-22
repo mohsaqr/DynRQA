@@ -2,50 +2,73 @@
 % Please edit documentation in R/states.R
 \name{state_recurrence}
 \alias{state_recurrence}
-\title{Recurrence by State}
+\title{Recurrence by state}
 \usage{
 state_recurrence(x, digits = 2L)
 }
 \arguments{
-\item{x}{A categorical \code{dynrqa} result.}
+\item{x}{A categorical result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}}.}
 
-\item{digits}{Decimals (default 2).}
+\item{digits}{Number of decimals in the returned table. Default 2.}
 }
 \value{
-A data frame of class \code{dynrqa_table} with one row per unit and
-state: the unit columns, \code{state}, \code{occurrences} (positions of the state
-in \code{x}; for cross results, in the first sequence), \code{points} (its
-recurrent points), \code{share} (percent of the unit's recurrent points),
-\code{DET} and \code{LAM} (percent of the state's recurrent points on diagonal and
-vertical lines) and \code{TT} (mean length of its vertical lines).
+A data frame of class \code{dynrqa_table}, one row per unit and
+state, with the unit columns of the result and
+\describe{
+\item{\code{state}}{character: the state.}
+\item{\code{occurrences}}{integer: the number of positions at which the
+state occurs. For cross-recurrence results these are positions of
+the first sequence.}
+\item{\code{points}}{integer: its recurrent points.}
+\item{\code{share}}{numeric: \code{points} as a percentage of the recurrent
+points of the unit.}
+\item{\code{DET}, \code{LAM}}{numeric: the percentage of the recurrent points
+of the state on diagonal and on vertical lines. They are \code{NA} for
+a state without a recurrent point.}
+\item{\code{TT}}{numeric: the mean length of its vertical lines. It is
+\code{NA} without such a line.}
+}
 }
 \description{
-\code{state_recurrence()} splits the recurrence of a categorical \code{\link[=rqa]{rqa()}},
-\code{\link[=cross_rqa]{cross_rqa()}} or \code{\link[=md_rqa]{md_rqa()}} result by state: how many recurrent points
-each state contributes, and how much of that recurrence lies on diagonal
-lines (\code{DET}) and on vertical lines (\code{LAM}, \code{TT}). It shows which states
-carry the repeated sequences and which carry the dwelling. A recurrent
-point belongs to the state that recurs there (for embedded data, the run
-of states starting there).
+Recurrence by state describes the contribution of each state to the
+recurrence of a categorical sequence. Every recurrent point belongs to
+the state that recurs there, so that the recurrent points, and the
+diagonal and vertical lines they form, can be attributed to states. The
+measures attributed in this way are determinism, laminarity and
+trapping time (Marwan et al. 2007).
+
+\code{state_recurrence()} reports, for every unit of a categorical result
+and every state, the number of recurrent points of the state and the
+share of them that lie on diagonal and on vertical lines. The result
+indicates which states account for the repeated stretches and which
+account for the periods of staying in a state.
 }
 \details{
-The per-state values add up to the whole: the \code{points} of all states sum
-to the recurrent points of the plot, and their \code{DET} weighted by \code{points}
-is the unit's \code{DET}.
+For embedded data, a recurrent point belongs to the run of states that
+starts there. The values of the states add up to those of the plot. The
+\code{points} of all states sum to the recurrent points of the plot, and
+their \code{DET} weighted by \code{points} equals the \code{DET} of the unit. The
+minimum line lengths and the Theiler window are those of the fit.
 }
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_bad_input}}{\code{x} is a result for continuous data, or is
+not an RQA result.}
+}
+}
+
 \examples{
-fit <- rqa(subset(group_regulation_long, Group <= 2),
-  actor = "Actor",
-  action = "Action", time = "Time"
-)
+students <- subset(group_regulation_long, Group <= 2)
+fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
 state_recurrence(fit)
 }
 \references{
 Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
 plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
-237-329.
+237-329. \doi{10.1016/j.physrep.2006.11.001}
 }
 \seealso{
-\code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}},
-\code{\link[=block_entropy]{block_entropy()}}, \code{\link[=rqa]{rqa()}}
+\code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}} for how each state is reached.
+\code{\link[=recurrence_times]{recurrence_times()}} for the times between its occurrences.
 }

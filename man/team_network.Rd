@@ -3,41 +3,70 @@
 \name{team_network}
 \alias{team_network}
 \alias{print.dynrqa_team_network}
-\title{The Synchrony Network of One Team}
+\title{The synchrony network of one team}
 \usage{
 team_network(x, team = NULL)
 
 \method{print}{dynrqa_team_network}(x, ...)
 }
 \arguments{
-\item{x}{For \code{team_network()}: a \code{dynrqa_sync} result. For \code{print()}: a
-\code{dynrqa_team_network}.}
+\item{x}{A \code{dynrqa_sync} result. For \code{print()}: a team network.}
 
-\item{team}{The team (a team label or its position). Default: the first.}
+\item{team}{The team, given as a label or as its position. Default: the
+first.}
 
-\item{...}{Ignored.}
+\item{...}{Not used.}
 }
 \value{
-An object of class \code{c("dynrqa_team_network", "cograph_network")}:
-a list with \code{weights} (the directed weight matrix, leaders in rows),
-\code{nodes} (with \code{n} and the member's own \code{RR}), \code{edges} (\code{from}, \code{to} as
-node indices, \code{weight}, \code{lag},
-\code{recurrence}, \code{chance}, and \code{surrogates}, \code{p}, \code{p_adjusted} when tested),
-\code{directed}, \code{team} and \code{meta$splot} (the style). \code{print()} returns \code{x}
+An object of the classes \code{dynrqa_team_network} and
+\code{cograph_network}. It is a list with the elements
+\describe{
+\item{\code{weights}}{numeric matrix: the directed weights, leaders in
+rows and followers in columns, named by member.}
+\item{\code{nodes}}{data frame, one row per member: \code{id}, \code{label},
+\code{name}, the layout coordinates \code{x} and \code{y} (not set), \code{n} and the
+recurrence rate \code{RR} of the member's own sequence.}
+\item{\code{edges}}{data frame, one row per directed edge. The columns
+\code{from} and \code{to} are node numbers. The other columns are those of
+the table of edges in \code{\link[=sync_network]{sync_network()}}.}
+\item{\code{directed}}{\code{TRUE}.}
+\item{\code{n_nodes}, \code{n_edges}}{integer: the numbers of members and of
+edges.}
+\item{\code{team}}{character: the team.}
+\item{\code{meta}}{list: the source and, in \code{splot}, the style.}
+\item{\code{node_groups}}{\code{NULL}.}
+}
+\code{print()} shows a short description of the network and returns \code{x}
 invisibly.
 }
 \description{
-Returns the network of one team from a \code{\link[=sync_network]{sync_network()}} result as a
-\code{cograph_network}, ready for \code{cograph::splot()} or any other cograph
-function. The object declares the DynRQA house style through cograph's
-\code{meta$splot} contract, so \code{cograph::splot()} draws it in that style and any
-argument passed to \code{splot()} overrides it. The style: donut nodes whose
-ring fills to the member's own recurrence rate (auto-RQA \code{RR}), blue edges
-above chance and red below, line type for the lag (solid 1,
-dashed 2, dotted 3, ...), and, when the edges were tested, non-significant
-edges (BH p >= .05) faded and unlabelled while significant ones show their
-value with a star. Every edge, self-loops included, is kept.
+\code{team_network()} returns the synchrony network of one team from a
+\code{\link[=sync_network]{sync_network()}} result. The object is a \code{cograph_network}, which the
+\code{splot()} function and the other functions of the cograph package
+accept. It contains every edge of the team, self-loops included.
 }
+\details{
+The object carries the DynRQA style in its \code{meta} element, following
+the contract of cograph. \code{splot()} therefore draws it in that style,
+and any argument passed to \code{splot()} takes precedence. In that style:
+\itemize{
+\item nodes are donuts whose ring fills to the recurrence rate of the
+sequence of the member;
+\item edges are blue above chance and red below;
+\item the line type represents the lag, with solid for 1, dashed for 2,
+dotted for 3, and so on;
+\item when the edges were tested, edges with an adjusted p-value of .05 or
+more are faded and unlabelled, and the remaining edges show their
+value with a star.
+}
+}
+\section{Conditions}{
+
+\describe{
+\item{\code{dynrqa_unknown_unit}}{A team does not exist.}
+}
+}
+
 \examples{
 teams <- subset(group_regulation_long, Group <= 2)
 sync <- sync_network(teams,
@@ -50,4 +79,7 @@ if (requireNamespace("cograph", quietly = TRUE)) {
   cograph::splot(net)
   cograph::splot(net, layout = "spring")
 }
+}
+\seealso{
+\code{\link[=sync_network]{sync_network()}} for how the edges are computed and tested.
 }
