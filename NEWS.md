@@ -1,3 +1,7 @@
+# DynRQA 0.1.8
+
+* The repository carries its test configuration (`.mini-ci`). `R CMD check --as-cran` gives no errors or warnings.
+
 # DynRQA 0.1.7
 
 * Tests only: the error tests follow the new `group` behaviour, and the Cao test expects its warning. The shipped suite passes (280 expectations).

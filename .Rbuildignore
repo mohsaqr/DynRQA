@@ -19,3 +19,5 @@
 ^\.DS_Store$
 (^|/)Rplots\.pdf$
 ^README\.html$
+^\.mini-ci$
+^\.ci$
