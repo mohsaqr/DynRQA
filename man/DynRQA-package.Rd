@@ -17,5 +17,10 @@ returns.
 \author{
 \strong{Maintainer}: Mohammed Saqr \email{saqr@saqr.me} [copyright holder]
 
+Authors:
+\itemize{
+  \item Mohammed Saqr \email{saqr@saqr.me} [copyright holder]
+}
+
 }
 \keyword{internal}

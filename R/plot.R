@@ -9,7 +9,12 @@
 #   first letters up to 40 positions, or the series as a line);
 # - "states": "sequence" with each recurrent cell coloured by the state that
 #   recurs there, named in the axis tiles.
-.plot_recurrence <- function(z, px, py, style, main, subtitle, xlab, ylab) {
+# `point_size` is the width of one recurrence mark in cells. At 1 the marks
+# are the cells themselves; above 1 each recurrence is a square centred on its
+# cell and wider than it, so marks of a long series stay visible (neighbouring
+# marks then overlap).
+.plot_recurrence <- function(z, px, py, style, main, subtitle, xlab, ylab,
+                             point_size = 1) {
   n_x <- nrow(z)
   n_y <- ncol(z)
   k <- if (px$kind == "categorical") length(px$states) else 1L
@@ -26,7 +31,20 @@
   )
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
   raster <- max(n_x, n_y) > 80
-  if (style == "states") {
+  if (point_size > 1) {
+    hit <- which(z, arr.ind = TRUE)
+    half <- point_size / 2
+    graphics::plot.new()
+    graphics::plot.window(
+      xlim = c(0.5, n_x + 0.5), ylim = c(0.5, n_y + 0.5),
+      xaxs = "i", yaxs = "i"
+    )
+    graphics::rect(
+      hit[, 1L] - half, hit[, 2L] - half, hit[, 1L] + half, hit[, 2L] + half,
+      col = if (style == "states") pal[px$id[hit[, 1L]]] else "#0072B2",
+      border = NA
+    )
+  } else if (style == "states") {
     cells <- matrix(NA_integer_, n_x, n_y)
     hit <- which(z)
     cells[hit] <- px$id[row(z)[hit]]
@@ -40,7 +58,7 @@
                     xlab = "", ylab = "", xaxs = "i", yaxs = "i",
                     useRaster = raster)
   }
-  if (max(n_x, n_y) <= 60) {
+  if (max(n_x, n_y) <= 60 && point_size <= 1) {
     graphics::abline(v = 0.5 + 0:n_x, h = 0.5 + 0:n_y, col = "white", lwd = 1.2)
   }
   graphics::box(col = "grey40")
@@ -60,6 +78,157 @@
 }
 
 # Okabe-Ito colours for states, blue first.
+# Unthresholded plots of one continuous unit; m[j, i] belongs to x[j]
+# (horizontal) and y[i] (vertical). Every cell is coloured in distinct steps,
+# so no radius is involved in the picture.
+# - "distance": the distance between the two time points, darkest where they
+#   are closest;
+# - "difference": x[j] - y[i], white where the two are nearly equal, blue
+#   where the horizontal time point is higher, red where it is lower.
+# `scale` places the steps: "rank" at shares of all cells (`breaks` in
+# percent; the share of cells below a distance is the recurrence rate that
+# distance would give as a radius), "linear" at values (`breaks` in the units
+# of the plot). The difference plot steps on the size of the difference, the
+# same on both sides. Cells with a missing value are grey.
+.default_breaks <- c(5, 10, 25, 50, 75, 90)
+.distance_colors <- c("#0072B2", "#56B4E9", "#FFFFFF")
+.difference_colors <- c("#D33F6A", "#FFFFFF", "#4A6FE3")
+
+.plot_unthresholded <- function(m, style, scale, breaks, colors, digits,
+                                main, subtitle, xlab, ylab) {
+  n_x <- nrow(m)
+  n_y <- ncol(m)
+  size <- abs(m)
+  cuts <- .step_cuts(size, scale, breaks, digits)
+  # findInterval() returns a plain vector: keep the layout of the plot
+  step <- array(findInterval(size, cuts$at), dim(m))
+  n_steps <- length(cuts$at)
+  if (style == "distance") {
+    cells <- step + 1L
+    pal <- grDevices::colorRampPalette(
+      colors %||% .distance_colors,
+      space = "Lab"
+    )(n_steps + 1L)
+    key_labels <- cuts$labels
+    key_title <- cuts$title
+  } else {
+    cells <- sign(m) * step + n_steps + 1L
+    pal <- grDevices::colorRampPalette(
+      colors %||% .difference_colors,
+      space = "Lab"
+    )(2L * n_steps + 1L)
+    key_title <- "value"
+    key_labels <- c(
+      paste0("-", rev(.fmt_num(cuts$at, digits))), .fmt_num(cuts$at, digits)
+    )
+  }
+  storage.mode(cells) <- "integer"
+  old <- graphics::par(mar = c(4, 4, 3.4, 7), pty = "s", mgp = c(2.2, 0.6, 0))
+  on.exit(graphics::par(old), add = TRUE, after = FALSE)
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(0.5, n_x + 0.5), ylim = c(0.5, n_y + 0.5),
+    xaxs = "i", yaxs = "i"
+  )
+  graphics::rect(0.5, 0.5, n_x + 0.5, n_y + 0.5, col = "grey85", border = NA)
+  graphics::image(seq_len(n_x), seq_len(n_y), cells,
+    col = pal, zlim = c(1, length(pal)), add = TRUE,
+    useRaster = max(n_x, n_y) > 80
+  )
+  # A plot small enough to read cell by cell shows its numbers.
+  if (max(n_x, n_y) <= 20L) {
+    graphics::text(row(m), col(m), labels = .fmt_num(m, digits), cex = 0.6)
+  }
+  graphics::box(col = "grey40")
+  graphics::axis(1, col = "grey40", tck = -0.015)
+  graphics::axis(2, las = 1, col = "grey40", tck = -0.015)
+  graphics::mtext(xlab, side = 1, line = 2.4, cex = 0.85)
+  graphics::mtext(ylab, side = 2, line = 2.4, cex = 0.85)
+  graphics::title(main = main, line = 1.9, cex.main = 1.05, font.main = 1)
+  graphics::mtext(subtitle, side = 3, line = 0.6, cex = 0.8, col = "grey30")
+  .colour_key(pal, key_labels, key_title, n_x, n_y)
+  invisible(NULL)
+}
+
+# Where the colour steps fall on the sizes `v`, with the labels of the key.
+# Rank steps are quantiles of all cells; equal quantiles (tied values)
+# collapse into one step. Each is labelled with the share of cells that lie
+# below it, which with ties can differ from the percentage asked for.
+.step_cuts <- function(v, scale, breaks, digits) {
+  v <- v[is.finite(v)]
+  .check(length(v) > 0L, "Every pair has a missing value: nothing to colour.",
+    class = "dynrqa_constant_series"
+  )
+  if (scale == "rank") {
+    pct <- breaks %||% .default_breaks
+    .check(
+      is.numeric(pct) && length(pct) >= 1L && !anyNA(pct) &&
+        all(pct > 0 & pct < 100) && !is.unsorted(pct, strictly = TRUE),
+      paste(
+        "With scale = \"rank\", `breaks` are increasing percentages",
+        "between 0 and 100."
+      )
+    )
+    at <- as.numeric(stats::quantile(v, pct / 100, names = FALSE))
+    at <- at[!duplicated(at) & at > 0]
+    .check(length(at) > 0L,
+      paste(
+        "Too many pairs share one value to place rank steps:",
+        "use scale = \"linear\" with `breaks`."
+      ),
+      class = "dynrqa_constant_series"
+    )
+    below <- vapply(at, \(a) 100 * mean(v < a), numeric(1))
+    return(list(
+      at = at,
+      labels = sprintf(
+        "%s%%  %s", format(round(below, 1), trim = TRUE),
+        .fmt_num(at, digits)
+      ),
+      title = "share  value"
+    ))
+  }
+  top <- max(v)
+  .check(!is.null(breaks) || top > 0,
+    "Every pair has the same value: give `breaks` to colour it.",
+    class = "dynrqa_constant_series"
+  )
+  at <- breaks %||% (top * seq_len(6L) / 7)
+  .check(
+    is.numeric(at) && length(at) >= 1L && !anyNA(at) && all(at > 0) &&
+      !is.unsorted(at, strictly = TRUE),
+    "With scale = \"linear\", `breaks` are increasing positive values."
+  )
+  list(at = at, labels = .fmt_num(at, digits), title = "value")
+}
+
+# TRUE when every element names a colour R can draw.
+.are_colours <- function(x) {
+  all(vapply(x, \(col) {
+    # col2rgb() stops on an unknown name: that stop is the answer here
+    tryCatch(is.matrix(grDevices::col2rgb(col)), error = \(e) FALSE)
+  }, logical(1)))
+}
+
+# Stepped colour key in the right margin of the current plot: one box per
+# colour, the boundaries between boxes labelled.
+.colour_key <- function(pal, labels, title, n_x, n_y) {
+  left <- n_x + 0.5 + 0.04 * n_x
+  right <- left + 0.04 * n_x
+  low <- 0.5 + 0.15 * n_y
+  high <- 0.5 + 0.85 * n_y
+  edges <- seq(low, high, length.out = length(pal) + 1L)
+  graphics::rect(left, edges[-length(edges)], right, edges[-1L],
+    col = pal, border = "grey40", lwd = 0.5, xpd = NA
+  )
+  inner <- edges[-c(1L, length(edges))]
+  graphics::text(right, inner, labels = labels, pos = 4, cex = 0.7, xpd = NA)
+  graphics::text(left, high + 0.03 * n_y,
+    labels = title, adj = c(0, 0), cex = 0.7, xpd = NA, col = "grey30"
+  )
+  invisible(NULL)
+}
+
 .rp_palette <- function(k) {
   rep(.okabe_ito[c(5, 6, 3, 1, 7, 2, 4, 8)], length.out = k)
 }
