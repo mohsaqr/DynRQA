@@ -46,5 +46,6 @@ plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 237-329.
 }
 \seealso{
-\code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=rqa]{rqa()}}
+\code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}},
+\code{\link[=block_entropy]{block_entropy()}}, \code{\link[=rqa]{rqa()}}
 }

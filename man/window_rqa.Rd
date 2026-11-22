@@ -60,6 +60,13 @@ Positions are those of the analysed (embedded) series: with \code{embed = 1}
 they are the original positions. A unit shorter than \code{window} has no
 window; it is reported in a \code{dynrqa_window_too_long} warning.
 }
+\section{Windows without a scale}{
+
+With \code{rescale = "mean"} or \code{"max"} a window whose distances are all zero
+or missing cannot be rescaled. Its measures are \code{NA}, and a
+\code{dynrqa_constant_series} warning says how many windows this concerns.
+}
+
 \examples{
 sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
 trend <- window_rqa(sun, window = 60, step = 10)
@@ -73,5 +80,6 @@ of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
 (pp. 26-94). National Science Foundation.
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=sensitivity_rqa]{sensitivity_rqa()}}
+\code{\link[=rqa]{rqa()}}, \code{\link[=window_profile]{window_profile()}}, \code{\link[=recurrence_trend]{recurrence_trend()}},
+\code{\link[=sensitivity_rqa]{sensitivity_rqa()}}
 }

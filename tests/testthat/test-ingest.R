@@ -68,3 +68,16 @@ test_that("saqrsteps is one complete daily series", {
   expect_identical(saqrsteps$Steps[1:3], c(4067, 8596, 8087))
   expect_identical(unique(saqrsteps$ID), "Saqr")
 })
+
+test_that("a sequence with no observed value is left out with a warning", {
+  wide <- data.frame(
+    t1 = c("a", NA, "b"), t2 = c("b", NA, "b"), t3 = c("a", NA, "a"),
+    stringsAsFactors = FALSE
+  )
+  expect_warning(fit <- rqa(wide), class = "dynrqa_empty_sequence")
+  # rows 1 and 3 remain: a b a has 5 of 9 recurrent cells, b b a also 5
+  expect_identical(summary(fit)$unit, c("1", "3"))
+  expect_equal(summary(fit, digits = 10)$RR, c(500 / 9, 500 / 9))
+  empty <- data.frame(t1 = NA_character_, t2 = NA_character_)
+  expect_error(rqa(empty), class = "dynrqa_too_short")
+})

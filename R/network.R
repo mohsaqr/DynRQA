@@ -128,7 +128,6 @@ recurrence_network <- function(x) {
   pairs <- degree * (degree - 1) / 2
   local_clustering <- ifelse(degree >= 2, triangles / pairs, NA_real_)
   links <- sum(a) / 2
-  paths <- .path_lengths(adj)
   central <- .centralities(a)
   list(
     global = data.frame(
@@ -140,9 +139,9 @@ recurrence_network <- function(x) {
         NA_real_
       },
       clustering = mean(ifelse(is.na(local_clustering), 0, local_clustering)),
-      path_length = paths$mean,
+      path_length = central$path_length,
       assortativity = .assortativity(adj, degree),
-      components = paths$components
+      components = central$components
     ),
     local = data.frame(
       node = seq_len(n), degree = as.integer(degree),
@@ -152,49 +151,12 @@ recurrence_network <- function(x) {
   )
 }
 
-# Mean shortest-path length over connected pairs and the number of
-# connected components, by breadth-first search from every node. BFS
-# advances level by level until the frontier is empty: a sequential loop
-# with a data-dependent stop (a justified exception to the no-loop rule).
-.path_lengths <- function(adj) {
-  n <- nrow(adj)
-  neighbours <- lapply(seq_len(n), \(i) which(adj[i, ]))
-  per_source <- vapply(seq_len(n), \(src) {
-    seen <- logical(n)
-    seen[src] <- TRUE
-    frontier <- src
-    level <- 0L
-    total <- 0
-    reached <- 0
-    repeat {
-      nxt <- unique(unlist(neighbours[frontier], use.names = FALSE))
-      nxt <- nxt[!seen[nxt]]
-      if (length(nxt) == 0L) break
-      level <- level + 1L
-      seen[nxt] <- TRUE
-      total <- total + level * length(nxt)
-      reached <- reached + length(nxt)
-      frontier <- nxt
-    }
-    c(total, reached, min(which(seen)))
-  }, numeric(3))
-  connected_pairs <- sum(per_source[2L, ])
-  list(
-    mean = if (connected_pairs > 0) {
-      sum(per_source[1L, ]) / connected_pairs
-    } else {
-      NA_real_
-    },
-    components = length(unique(per_source[3L, ]))
-  )
-}
-
 # Betweenness and closeness of every node of an undirected, unweighted
 # network (numeric 0/1 adjacency matrix `a`), by Brandes' (2001) algorithm.
 # From each source the shortest paths are counted level by level, then the
 # dependencies are added up from the farthest level back. Both passes need
 # the level before, so they are sequential loops with a data-dependent
-# length: the justified exception to the no-loop rule, as in .path_lengths().
+# length: the justified exception to the no-loop rule.
 # - betweenness: the number of shortest paths through a node, a path that
 #   can go several ways being split equally (Freeman 1977); each pair of end
 #   points counts once.
@@ -216,10 +178,14 @@ recurrence_network <- function(x) {
     repeat {
       frontier <- levels[[length(levels)]]
       ways <- as.vector(a[, frontier, drop = FALSE] %*% sigma[frontier])
-      nxt <- which(ways > 0 & is.na(level_of))
+      # reached = linked to the frontier, whatever the size of its count
+      linked <- rowSums(a[, frontier, drop = FALSE]) > 0
+      nxt <- which(linked & is.na(level_of))
       if (length(nxt) == 0L) break
       biggest <- max(ways[nxt])
-      sigma[nxt] <- ways[nxt] / biggest
+      # a count that is negligible beside the largest of its level can
+      # round to zero; the smallest positive number keeps the node on paths
+      sigma[nxt] <- pmax(ways[nxt] / biggest, .Machine$double.xmin)
       scale <- c(scale, biggest)
       level_of[nxt] <- length(levels)
       levels[[length(levels) + 1L]] <- nxt
@@ -234,11 +200,18 @@ recurrence_network <- function(x) {
     }
     delta[src] <- 0
     reached <- sum(!is.na(level_of)) - 1L
-    c(delta, if (reached > 0L) reached / sum(level_of, na.rm = TRUE) else NA_real_)
-  }, numeric(n + 1L))
+    # after the node's dependencies: the sum of its distances, how many
+    # nodes it reaches, and the first node of its component
+    c(delta, sum(level_of, na.rm = TRUE), reached, which(!is.na(level_of))[1L])
+  }, numeric(n + 3L))
+  total <- per_source[n + 1L, ]
+  reached <- per_source[n + 2L, ]
   list(
     betweenness = rowSums(per_source[seq_len(n), , drop = FALSE]) / 2,
-    closeness = per_source[n + 1L, ]
+    closeness = ifelse(reached > 0, reached / total, NA_real_),
+    # mean shortest path over connected pairs; NA without a link
+    path_length = if (sum(reached) > 0) sum(total) / sum(reached) else NA_real_,
+    components = length(unique(per_source[n + 3L, ]))
   )
 }
 

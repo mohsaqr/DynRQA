@@ -712,7 +712,9 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
 # k-th order statistic, k = ceiling(target / 100 * cells).
 .radius_for_rr <- function(d, cells, target) {
   d <- d[!is.na(d)]
-  k <- ceiling(round(target / 100 * cells, 9))
+  # at least one cell: a target below one cell's share asks for the closest
+  # pair
+  k <- max(1, ceiling(round(target / 100 * cells, 9)))
   .check(k <= length(d),
     sprintf(
       paste0(

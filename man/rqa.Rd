@@ -276,5 +276,7 @@ quantification analysis with crqa. \emph{The R Journal, 13}(1), 145-163.
 }
 \seealso{
 \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}}, \code{\link[=group_measures]{group_measures()}}, \code{\link[=line_lengths]{line_lengths()}},
-\code{\link[=white_lines]{white_lines()}}, \code{\link[=diagonal_profile]{diagonal_profile()}}, \code{\link[=sync_network]{sync_network()}}
+\code{\link[=white_lines]{white_lines()}}, \code{\link[=recurrence_trend]{recurrence_trend()}}, \code{\link[=bootstrap_rqa]{bootstrap_rqa()}},
+\code{\link[=block_entropy]{block_entropy()}}, \code{\link[=recurrence_lacunarity]{recurrence_lacunarity()}}, \code{\link[=order_patterns]{order_patterns()}},
+\code{\link[=diagonal_profile]{diagonal_profile()}}, \code{\link[=sync_network]{sync_network()}}
 }

@@ -54,5 +54,6 @@ N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
 statistics. \emph{Physical Review E, 85}(2), 026217.
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=line_lengths]{line_lengths()}}
+\code{\link[=rqa]{rqa()}}, \code{\link[=recurrence_times]{recurrence_times()}}, \code{\link[=line_lengths]{line_lengths()}},
+\code{\link[=recurrence_lacunarity]{recurrence_lacunarity()}}
 }

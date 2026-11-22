@@ -183,5 +183,6 @@ between speakers' and listeners' eye movements and its relationship to
 discourse comprehension. \emph{Cognitive Science, 29}(6), 1045-1060.
 }
 \seealso{
-\code{\link[=lag_recurrence]{lag_recurrence()}}, \code{\link[=sync_network]{sync_network()}}, \code{\link[=cross_rqa]{cross_rqa()}}
+\code{\link[=lag_recurrence]{lag_recurrence()}}, \code{\link[=window_profile]{window_profile()}}, \code{\link[=anisotropy]{anisotropy()}},
+\code{\link[=sync_network]{sync_network()}}, \code{\link[=cross_rqa]{cross_rqa()}}
 }

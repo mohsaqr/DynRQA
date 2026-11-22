@@ -1,3 +1,19 @@
+# DynRQA 0.1.10
+
+* New verbs, each checked against a reference implementation:
+  - `recurrence_trend()`: TREND, the paling of the plot away from the main diagonal (least-squares definition; crqa, nonlinearTseries).
+  - `window_profile()`: the diagonal recurrence profile in sliding windows (crqa `windowdrp`).
+  - `anisotropy()`: horizontal against vertical line structure of a cross plot (casnet).
+  - `order_patterns()`: order patterns of a continuous series, so that `rqa(order_patterns(x), type = "categorical")` is order-pattern recurrence (sRQA, RQA_OpenMP).
+  - `block_entropy()`: the entropy of the blocks of a categorical plot, crqa's `catH` (Leonardi 2018).
+  - `heterogeneous_recurrence()`: how a sequence returns to each state (Yang & Chen 2014; hrqa).
+  - `recurrence_lacunarity()`: how unevenly recurrences fill the plot (Braun et al. 2021; RECLAC).
+  - `bootstrap_rqa()`: confidence intervals for the measures of one plot by resampling its lines (Schinkel et al. 2009; rqaci).
+* A sequence with no observed value is left out with a warning; it used to stop the call (for example two rows of Nestimate's `trajectories`).
+* `window_rqa()` gives `NA` measures, with a warning, for a window in which the distance rescaling is undefined; it used to stop.
+* Recurrence networks walk the graph once for path lengths, components and centralities.
+* Two states whose labels would read the same are kept apart.
+
 # DynRQA 0.1.9
 
 * A distance that exceeds the radius only by rounding error now counts as within it (a relative margin of about 1.5e-8). Decimal values are not stored exactly, so a pair exactly at the radius on paper could fall on either side: `rqa(c(0, 0.2, 0.9, 1.1), target_rr = 30)` gave a recurrence rate of 37.5, and the same series times 10 gave 50. Both now give 50. Results on data without such ties are unchanged.

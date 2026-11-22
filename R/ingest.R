@@ -23,6 +23,45 @@
                                team = NULL, time_threshold = 900,
                                wide_as = c("sequences", "variables"),
                                split_group = FALSE) {
+  .drop_empty(.read_sequences(
+    data,
+    actor = actor, action = action, time = time, session = session,
+    order = order, group = group, team = team,
+    time_threshold = time_threshold, wide_as = wide_as,
+    split_group = split_group
+  ))
+}
+
+# A sequence with no position has nothing to analyse: a wide row that is
+# entirely missing, say. It is left out with a warning that names it, so the
+# other sequences are still analysed. No observed value is ever removed.
+.drop_empty <- function(input) {
+  empty <- vapply(input$seqs, \(s) NROW(s) == 0L, logical(1))
+  if (!any(empty)) {
+    return(input)
+  }
+  .check(!all(empty), "No sequence has an observed value.",
+    class = "dynrqa_too_short"
+  )
+  .warn(
+    sprintf(
+      "%d sequence(s) have no observed value and are left out: %s%s.",
+      sum(empty),
+      paste(utils::head(input$units$unit[empty], 5L), collapse = ", "),
+      if (sum(empty) > 5L) ", ..." else ""
+    ),
+    "dynrqa_empty_sequence"
+  )
+  units <- input$units[!empty, , drop = FALSE]
+  rownames(units) <- NULL
+  list(seqs = input$seqs[!empty], units = units)
+}
+
+.read_sequences <- function(data, actor = NULL, action = NULL, time = NULL,
+                            session = NULL, order = NULL, group = NULL,
+                            team = NULL, time_threshold = 900,
+                            wide_as = c("sequences", "variables"),
+                            split_group = FALSE) {
   wide_as <- match.arg(wide_as)
   .check(!is.null(data), "`data` is NULL.")
   .check(

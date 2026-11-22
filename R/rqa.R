@@ -177,7 +177,9 @@
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
 #'
 #' @seealso [cross_rqa()], [md_rqa()], [group_measures()], [line_lengths()],
-#'   [white_lines()], [diagonal_profile()], [sync_network()]
+#'   [white_lines()], [recurrence_trend()], [bootstrap_rqa()],
+#'   [block_entropy()], [recurrence_lacunarity()], [order_patterns()],
+#'   [diagonal_profile()], [sync_network()]
 #'
 #' @examples
 #' # One auto-RQA per student in the first 20 teams
@@ -467,7 +469,9 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
 # rows; a one-row table stays one sequence written across its columns.
 .one_series <- function(v) {
   tabular <- (is.matrix(v) || is.data.frame(v)) && NROW(v) > 1L
-  .resolve_sequences(v,
+  # read as given: an empty sequence is not dropped here, so that "one
+  # sequence on each side" is judged on what the caller passed
+  .read_sequences(v,
     wide_as = if (tabular) "variables" else "sequences"
   )$seqs
 }

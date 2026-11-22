@@ -30,6 +30,14 @@ devtools::install()
 | How long does a series stay away before it returns? | `white_lines()` |
 | Which delay, dimension and radius? | `estimate_delay()` (mutual information or autocorrelation), `estimate_embedding()`, `false_neighbors()`, `choose_radius()` or `target_rr =` |
 | What is the geometry of the state space? | `recurrence_network()`, `recurrence_nodes()` |
+| Does the plot pale away from the main diagonal (drift)? | `recurrence_trend()` |
+| How does lead and lag change over time? | `window_profile()` |
+| Do the two sides of a cross plot differ? | `anisotropy()` |
+| Is the order of values, not their size, what recurs? | `order_patterns()`, then `rqa()` |
+| How varied are the blocks of a categorical plot? | `block_entropy()` |
+| How does a sequence return to each state? | `heterogeneous_recurrence()` |
+| How unevenly do recurrences fill the plot? | `recurrence_lacunarity()` |
+| How uncertain are the measures of one plot? | `bootstrap_rqa()` |
 
 ```r
 library(DynRQA)
@@ -92,6 +100,17 @@ The tolerance is 1e-10 unless stated.
 | Fourier and AAFT surrogates, distribution | nonlinearTseries `FFTsurrogate()`; pyunicorn | 400 and 800 surrogates | Kolmogorov-Smirnov p 0.76; 0.18 |
 | `interval = "bca"` | boot `boot.ci(type = "bca")`, jackknife influence | 30 + 30 | 0 |
 | Distance plot matrix | `stats::dist()`; casnet | 40 | 7.1e-15 |
+| `recurrence_trend()` | crqa `wincrqa(trend = TRUE)`; nonlinearTseries | 36; 30 | 3.2e-12 (values up to 2,900); 8.4e-19 |
+| `window_profile()` | crqa `windowdrp()`, and `drpfromts()` lag by lag | 36 (242 windows, 2,004 values) | 1.4e-16 |
+| `anisotropy()` | casnet `rp_measures(anisotropyHV = TRUE)` | 36 | 9.1e-13 |
+| `order_patterns()` then `rqa()` | sRQA; `rqa_omp -n OP` (line histograms) | 30; 36 | 4.4e-16; 0 |
+| `block_entropy()` | crqa `catH` | 158 | 4.4e-16 |
+| `heterogeneous_recurrence()` | hrqa `rhrqa` (Python) | 55 (10,795 values) | 1.4e-11 (hrqa adds 1e-12 inside its logarithms) |
+| `recurrence_lacunarity()` | RECLAC (Python) | 60 (1,110 values) | 3.2e-13 |
+| `bootstrap_rqa()`: lists, observed values, statistics of supplied resamples | Schinkel's `rqaci` (Octave) | 30 plots, 600 resamples | 4.4e-16 |
+| `bootstrap_rqa()` bounds, independent draws | `rqaci`, 20,000 resamples a side | 6 plots, 48 bounds | within 3.2 standard errors (tolerance 4) |
+| All thirteen measures, white lines, windows, target radius | independent full-matrix reference in base R | 360 + 80 + 60 + 80 + 72 + 120 | 5.0e-14 |
+| Further references for the core measures | rqa-analysis, multiSyncPy, NeuroKit2, AccRQA, pyts, pynamicalsys (Python); rqapp, Chaos01, tseriesChaos, RHRV, rqaem, jointDynamics, eyeprocess, KarsTS (R); Wallot's MDRQA and mdcrqa, Richardson's toolbox (Octave); recurrence_cpp (C++) | 25 to 45 each | at most 9.1e-13, apart from programs that print 6 digits |
 
 pyunicorn returns its mean line lengths and entropy slightly off the exact
 value. For example, a mean diagonal line of exactly 335/126 = 2.658730158730159

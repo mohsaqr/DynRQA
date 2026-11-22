@@ -35,7 +35,9 @@
 # Time-delay embedding (crqa / Takens): row r holds
 # (v[r], v[r + delay], ..., v[r + (embed - 1) * delay]) for every column.
 .embed_rows <- function(m, embed, delay, label) {
-  n_out <- nrow(m) - (embed - 1L) * delay
+  # as a double first: the product can exceed the integer range
+  span <- (as.numeric(embed) - 1) * as.numeric(delay)
+  n_out <- if (span < nrow(m)) nrow(m) - as.integer(span) else 0L
   .check(n_out >= 1L,
     sprintf(
       "Sequence %s has %d positions: too short for embed = %d, delay = %d.",
@@ -105,8 +107,17 @@
       key
     })
     levels <- unique(stats::na.omit(unlist(keys, use.names = FALSE)))
-    shown <- vapply(strsplit(levels, "-", fixed = TRUE), \(parts) {
-      paste(alphabet[as.integer(parts)], collapse = " > ")
+    # The label of a tuple joins its values with " > ". A value that itself
+    # contains " > " is written with " \\> " there, so that a label depends
+    # only on the tuple and two tuples never share one.
+    parts_of <- strsplit(levels, "-", fixed = TRUE)
+    escaped <- if (all(lengths(parts_of) <= 1L)) {
+      alphabet
+    } else {
+      gsub(" > ", " \\> ", alphabet, fixed = TRUE)
+    }
+    shown <- vapply(parts_of, \(parts) {
+      paste(escaped[as.integer(parts)], collapse = " > ")
     }, character(1))
     return(lapply(keys, \(k) {
       list(
@@ -153,7 +164,9 @@
 .tie_margin <- sqrt(.Machine$double.eps)
 
 .within_radius <- function(d, radius) {
-  d <= radius * (1 + .tie_margin)
+  # an infinite distance (values too far apart to subtract) is never within
+  # a radius, and the margin must not push a huge radius to infinity
+  is.finite(d) & d <= pmin(radius * (1 + .tie_margin), .Machine$double.xmax)
 }
 
 .rec_idx <- function(px, py, jx, iy, settings) {
@@ -279,7 +292,8 @@
   entr <- if (length(dl) > 0L) -sum(p * log(p)) else NA_real_
   pv <- tabulate(vl)
   pv <- pv[pv > 0L] / length(vl)
-  rr <- 100 * n_rec / (n_x * n_y)
+  # as doubles: the number of cells can exceed the integer range
+  rr <- 100 * n_rec / (as.numeric(n_x) * as.numeric(n_y))
   det <- if (has_rec) 100 * sum(dl) / n_rec else NA_real_
   c(
     RR = rr,

@@ -35,9 +35,11 @@
   invisible(TRUE)
 }
 
+# A single whole number of at least `min` that fits an integer. Exactly
+# whole: 2.999999999 is not a count, and as.integer() would cut it to 2.
 .is_count <- function(x, min = 1) {
   is.numeric(x) && length(x) == 1L && is.finite(x) && x >= min &&
-    abs(x - round(x)) < sqrt(.Machine$double.eps)
+    x <= .Machine$integer.max && x == round(x)
 }
 
 .check_digits <- function(digits) {
@@ -52,8 +54,9 @@
     return(code)
   }
   .check(
-    .is_count(seed, min = 0) || (is.numeric(seed) && length(seed) == 1L),
-    "`seed` must be NULL or a single number."
+    is.numeric(seed) && length(seed) == 1L && is.finite(seed) &&
+      abs(seed) <= .Machine$integer.max,
+    "`seed` must be NULL or a single finite number."
   )
   genv <- globalenv()
   had_seed <- exists(".Random.seed", envir = genv, inherits = FALSE)

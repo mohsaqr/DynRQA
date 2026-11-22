@@ -105,7 +105,10 @@
   # findInterval() returns a plain vector: keep the layout of the plot
   # a cell at a cut belongs to the step below it, as a distance equal to
   # the radius is recurrent
-  step <- array(findInterval(size, cuts$at, left.open = TRUE), dim(m))
+  # the same rounding margin as the recurrence test and the key
+  step <- array(
+    findInterval(size, cuts$at * (1 + .tie_margin), left.open = TRUE), dim(m)
+  )
   n_steps <- length(cuts$at)
   if (style == "distance") {
     cells <- step + 1L

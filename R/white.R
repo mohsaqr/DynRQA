@@ -36,7 +36,8 @@
 #' N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
 #' statistics. *Physical Review E, 85*(2), 026217.
 #'
-#' @seealso [rqa()], [recurrence_times()], [line_lengths()]
+#' @seealso [rqa()], [recurrence_times()], [line_lengths()],
+#'   [recurrence_lacunarity()]
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, target_rr = 5, normalize = "zscore")

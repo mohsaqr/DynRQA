@@ -27,7 +27,8 @@
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 #' 237-329.
 #'
-#' @seealso [recurrence_times()], [rqa()]
+#' @seealso [recurrence_times()], [heterogeneous_recurrence()],
+#'   [block_entropy()], [rqa()]
 #'
 #' @examples
 #' fit <- rqa(subset(group_regulation_long, Group <= 2),
@@ -125,7 +126,8 @@ state_recurrence <- function(x, digits = 2L) {
 #' N., & Kurths, J. (2012). Distinguishing dynamics using recurrence-time
 #' statistics. *Physical Review E, 85*(2), 026217.
 #'
-#' @seealso [state_recurrence()], [white_lines()], [rqa()]
+#' @seealso [state_recurrence()], [heterogeneous_recurrence()],
+#'   [white_lines()], [rqa()]
 #'
 #' @examples
 #' fit <- rqa(subset(group_regulation_long, Group <= 2),
@@ -169,7 +171,7 @@ recurrence_times <- function(x, digits = 2L) {
 .check_categorical <- function(x) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
   )
   .check(x$settings$type == "categorical",
     "This needs categorical data: states are what recur.",

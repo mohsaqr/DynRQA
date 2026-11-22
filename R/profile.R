@@ -173,7 +173,8 @@
 #' between speakers' and listeners' eye movements and its relationship to
 #' discourse comprehension. *Cognitive Science, 29*(6), 1045-1060.
 #'
-#' @seealso [lag_recurrence()], [sync_network()], [cross_rqa()]
+#' @seealso [lag_recurrence()], [window_profile()], [anisotropy()],
+#'   [sync_network()], [cross_rqa()]
 #'
 #' @examples
 #' teams <- subset(group_regulation_long, Group <= 2)

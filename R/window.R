@@ -38,7 +38,13 @@
 #' *Tutorials in contemporary nonlinear methods for the behavioral sciences*
 #' (pp. 26-94). National Science Foundation.
 #'
-#' @seealso [rqa()], [sensitivity_rqa()]
+#' @section Windows without a scale:
+#' With `rescale = "mean"` or `"max"` a window whose distances are all zero
+#' or missing cannot be rescaled. Its measures are `NA`, and a
+#' `dynrqa_constant_series` warning says how many windows this concerns.
+#'
+#' @seealso [rqa()], [window_profile()], [recurrence_trend()],
+#'   [sensitivity_rqa()]
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
@@ -73,9 +79,18 @@ window_rqa <- function(x, window = 50L, step = NULL) {
       sx <- .subset_series(pp$px, idx)
       sy <- .subset_series(pp$py, idx)
       s <- x$settings
-      s$scale <- .distance_scale(sx, sy, s$rescale, s$metric)
       s$radius <- x$settings$radii[u]
-      m <- .rqa_core(sx, sy, s)$metrics
+      # every distance in the window can be zero (a constant stretch): the
+      # rescaling is then undefined, and so are the window's measures
+      m <- tryCatch(
+        {
+          s$scale <- .distance_scale(sx, sy, s$rescale, s$metric)
+          .rqa_core(sx, sy, s)$metrics
+        },
+        dynrqa_constant_series = \(e) {
+          stats::setNames(rep(NA_real_, length(.rqa_measures)), .rqa_measures)
+        }
+      )
       cbind(
         data.frame(
           window = w, start = starts[w], end = starts[w] + window - 1L
@@ -101,6 +116,19 @@ window_rqa <- function(x, window = 50L, step = NULL) {
     )
   }
   table <- do.call(rbind, per_unit[!skipped])
+  undefined <- sum(is.na(table$RR))
+  if (undefined > 0L) {
+    .warn(
+      sprintf(
+        paste0(
+          "%d window(s) have only zero or missing distances, where ",
+          "rescale = \"%s\" is undefined: their measures are NA."
+        ),
+        undefined, x$settings$rescale
+      ),
+      "dynrqa_constant_series"
+    )
+  }
   int_cols <- c("window", "start", "end", "NRLINE", "maxL", "maxV")
   table[int_cols] <- lapply(table[int_cols], as.integer)
   rownames(table) <- NULL
