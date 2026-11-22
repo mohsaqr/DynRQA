@@ -254,7 +254,9 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   digits <- .check_digits(digits)
   idx <- .match_unit(x$delays$unit, unit)
   label <- x$delays$unit[idx]
-  curve <- x$curve[x$curve$unit == label, , drop = FALSE]
+  # results saved before 0.1.5 keep their curve in `ami`
+  stored <- x$curve %||% x$ami
+  curve <- stored[stored$unit == label, , drop = FALSE]
   by_acf <- identical(x$method, "acf")
   .plot_curve_with_mark(curve$lag, curve[[if (by_acf) "acf" else "ami"]],
     x$delays$delay[idx],
@@ -288,7 +290,8 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
     inherits(x, "dynrqa_delay") && !identical(x$method, "acf"),
     "`x` must be a result of estimate_delay() with method = \"ami\"."
   )
-  ami <- x$curve
+  # results saved before 0.1.5 keep their curve in `ami`
+  ami <- x$curve %||% x$ami
   if (!is.null(unit)) {
     idx <- vapply(unit, \(u) .match_unit(x$delays$unit, u), integer(1))
     ami <- ami[ami$unit %in% x$delays$unit[idx], , drop = FALSE]
@@ -587,6 +590,9 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' above the target; `RR` reports it.
 #'
 #' @inheritParams rqa
+#' @param group Column name(s) to analyse by: each actor and session is
+#'   split into one sequence per group value. Each piece is normalised on
+#'   its own and gets the radius that reaches `target`.
 #' @param target Target recurrence rate in percent (default 5).
 #' @param x,object A `dynrqa_radius` result.
 #' @param unit For `plot()`: the sequence to draw (label or row number).

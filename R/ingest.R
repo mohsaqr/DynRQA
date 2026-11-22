@@ -237,9 +237,15 @@
   shown <- if (length(cols) == 1L) {
     cols[[1L]]
   } else {
-    do.call(paste, c(
+    pasted <- do.call(paste, c(
       lapply(cols, \(v) ifelse(is.na(v), "<NA>", v)), sep = " / "
     ))
+    # Two different combinations can paste to the same text (a value may
+    # contain the separator): the later one gets a numbered label, so a
+    # label always stands for one combination.
+    first <- !duplicated(key)
+    labels <- make.unique(pasted[first], sep = " #")
+    labels[match(key, key[first])]
   }
   cut <- lapply(parent_rows, \(ix) {
     runs <- rle(key[ix])

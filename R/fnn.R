@@ -91,12 +91,20 @@ false_neighbors <- function(data, actor = NULL, action = NULL, value = NULL,
       ),
       class = "dynrqa_too_short"
     )
-    sigma <- sqrt(mean((v - mean(v))^2))
+    # scaled by the largest deviation first, so tiny values do not square
+    # to zero
+    centred <- v - mean(v)
+    largest <- max(abs(centred))
+    sigma <- if (largest > 0) {
+      largest * sqrt(mean((centred / largest)^2))
+    } else {
+      0
+    }
     .check(sigma > 0,
       "A constant sequence has no neighbours to test.",
       class = "dynrqa_constant_series"
     )
-    z <- (v - mean(v)) / sigma
+    z <- centred / sigma
     st <- vapply(dims, \(m) .fnn_fractions(z, m, delay, rtol, atol), numeric(4))
     cbind(
       input$units[u, , drop = FALSE],

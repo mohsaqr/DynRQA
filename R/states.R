@@ -41,7 +41,10 @@ state_recurrence <- function(x, digits = 2L) {
   rows <- lapply(seq_along(x$pairs), \(u) {
     pp <- x$pairs[[u]]
     tab <- .state_split(pp$px, pp$py, x$settings)
-    cbind(x$units[u, , drop = FALSE], tab, row.names = NULL)
+    # a unit with no observed state has no state row
+    cbind(x$units[rep.int(u, nrow(tab)), , drop = FALSE], tab,
+      row.names = NULL
+    )
   })
   .tidy_table(do.call(rbind, rows), digits)
 }
@@ -155,7 +158,7 @@ recurrence_times <- function(x, digits = 2L) {
         max = if (has) as.integer(max(gaps)) else NA_integer_
       )
     }))
-    cbind(x$units[u, , drop = FALSE],
+    cbind(x$units[rep.int(u, length(px$states)), , drop = FALSE],
       state = px$states, stats,
       row.names = NULL
     )

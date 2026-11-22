@@ -89,7 +89,31 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
       value("min_diag"), value("min_vert"), value("theiler"),
       if (by_target) value("target_rr") else NULL
     )
-    reprepare <- !identical(c(s$embed, s$delay), c(s0$embed, s0$delay))
+    # A joint plot keeps one radius per variable inside its prepared parts,
+    # so a new radius or target has to be prepared again.
+    joint <- isTRUE(s0$joint)
+    if (joint) {
+      new_radius <- "radius" %in% names(grid)
+      new_target <- "target_rr" %in% names(grid)
+      s$joint <- TRUE
+      s$joint_radius <- if (new_radius) {
+        value("radius")
+      } else if (new_target) {
+        NULL
+      } else {
+        s0$joint_radius
+      }
+      s$joint_target <- if (new_target) {
+        value("target_rr")
+      } else if (new_radius) {
+        NULL
+      } else {
+        s0$joint_target
+      }
+      s$target_rr <- NULL
+    }
+    reprepare <- !identical(c(s$embed, s$delay), c(s0$embed, s0$delay)) ||
+      (joint && any(c("radius", "target_rr") %in% names(grid)))
     pairs <- if (reprepare) .prepare_pairs(x$raw, s) else x$pairs
     res <- .rqa_batch(pairs, x$units, s)
     cbind(data.frame(setting = g), grid[g, , drop = FALSE], x$units,

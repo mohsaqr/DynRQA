@@ -21,9 +21,11 @@
   pal <- .rp_palette(k)
   strips <- style != "clean"
   if (strips) {
+    # layout() replaces the caller's panels; put them back afterwards
+    panels <- graphics::par("mfrow")
     graphics::layout(matrix(c(2, 1, 0, 3), 2, byrow = TRUE),
                      widths = c(0.09, 1), heights = c(1, 0.09))
-    on.exit(graphics::layout(1), add = TRUE)
+    on.exit(graphics::par(mfrow = panels), add = TRUE)
   }
   old <- graphics::par(
     mar = if (strips) c(0.4, 0.4, 3.4, 1) else c(4, 4, 3.4, 1),
@@ -101,7 +103,9 @@
   size <- abs(m)
   cuts <- .step_cuts(size, scale, breaks, digits)
   # findInterval() returns a plain vector: keep the layout of the plot
-  step <- array(findInterval(size, cuts$at), dim(m))
+  # a cell at a cut belongs to the step below it, as a distance equal to
+  # the radius is recurrent
+  step <- array(findInterval(size, cuts$at, left.open = TRUE), dim(m))
   n_steps <- length(cuts$at)
   if (style == "distance") {
     cells <- step + 1L
@@ -152,9 +156,10 @@
 
 # Where the colour steps fall on the sizes `v`, with the labels of the key.
 # Rank steps are quantiles of all cells; equal quantiles (tied values)
-# collapse into one step. Each is labelled with the share of cells that lie
-# below it, which with ties can differ from the percentage asked for.
+# collapse into one step. Each is labelled with the share of all cells at
+# or below it, which with ties can differ from the percentage asked for.
 .step_cuts <- function(v, scale, breaks, digits) {
+  cells <- length(v)
   v <- v[is.finite(v)]
   .check(length(v) > 0L, "Every pair has a missing value: nothing to colour.",
     class = "dynrqa_constant_series"
@@ -178,7 +183,9 @@
       ),
       class = "dynrqa_constant_series"
     )
-    below <- vapply(at, \(a) 100 * mean(v < a), numeric(1))
+    # the share of all cells at or below the cut: the recurrence rate that
+    # cut would give as a radius
+    below <- vapply(at, \(a) 100 * sum(v <= a) / cells, numeric(1))
     return(list(
       at = at,
       labels = sprintf(
@@ -316,6 +323,10 @@
 # One measure across units: points per group (shape per group, group named
 # on the axis), group median as a horizontal bar. Offsets are deterministic.
 .plot_metric_strip <- function(values, group, measure, main) {
+  .check(any(is.finite(values)),
+    sprintf("%s is not defined for any unit: nothing to draw.", measure),
+    class = "dynrqa_nothing_to_plot"
+  )
   group <- if (is.null(group)) {
     rep("all units", length(values))
   } else {
@@ -408,6 +419,10 @@
   )
   all_x <- unlist(lapply(series, `[[`, 1L))
   all_y <- unlist(lapply(series, `[[`, 2L))
+  .check(any(is.finite(all_y)),
+    sprintf("%s is not defined anywhere: nothing to draw.", measure),
+    class = "dynrqa_nothing_to_plot"
+  )
   old <- graphics::par(mar = c(4.5, 4.5, 3, 7))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
   graphics::plot(range(all_x, na.rm = TRUE), range(all_y, na.rm = TRUE),

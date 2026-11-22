@@ -107,26 +107,6 @@
   shown
 }
 
-#' @rdname rqa
-#' @export
-print.dynrqa_table <- function(x, digits = attr(x, "digits") %||% 2L,
-                               n = 10L, ...) {
-  digits <- .check_digits(digits)
-  .check(
-    is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1,
-    "`n` must be a single positive number (Inf prints every row)."
-  )
-  shown <- utils::head(x, min(n, nrow(x)))
-  print(.fmt_table(shown, digits), row.names = FALSE, right = TRUE)
-  if (nrow(x) > n) {
-    cat(sprintf(
-      "# ... %d more rows: print(x, n = Inf) shows them all.\n",
-      nrow(x) - nrow(shown)
-    ))
-  }
-  invisible(x)
-}
-
 # Short preview used by print methods: first `n` rows plus a pointer.
 .print_preview <- function(tab, digits, verb, n = 10L) {
   shown <- utils::head(tab, n)

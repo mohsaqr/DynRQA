@@ -34,6 +34,11 @@
 #'   warning (`dynrqa_no_converge`) reports surrogates that reached the
 #'   iteration limit first.
 #'
+#' Without embedding, the recurrence rate of a continuous series at a fixed
+#' radius depends only on its values, so `RR` cannot change under
+#' `"shuffle"`, `"aaft"` or `"iaaft"`, which keep the values exactly; read
+#' the line measures (`DET`, `LAM`) there.
+#'
 #' The three Fourier methods need a sequence without missing values. They
 #' treat the series as periodic, so a large mismatch between its two ends
 #' adds spurious high-frequency power (Schreiber & Schmitz 2000).
@@ -251,7 +256,10 @@ surrogate_rqa <- function(x,
 # its own and NA positions stay in place.
 .markov_surrogate <- function(v) {
   key <- if (is.matrix(v)) {
-    k <- do.call(paste, c(lapply(seq_len(ncol(v)), \(j) v[, j]), sep = "\r"))
+    # codes, not pasted text: no character in a value can merge two rows
+    k <- do.call(paste, c(
+      lapply(seq_len(ncol(v)), \(j) match(v[, j], unique(v[, j]))), sep = "-"
+    ))
     k[rowSums(is.na(v)) > 0L] <- NA_character_
     k
   } else {

@@ -14,6 +14,14 @@
 #' repeat of the whole state vector, the same as [md_rqa()].
 #'
 #' @inheritParams cross_rqa
+#' @param data Variables observed at the same time points: a matrix or data
+#'   frame with variables in columns and time in rows, or a long log read
+#'   with several `action` columns or with `team`.
+#' @param team Column name of a team identifier (constant within an actor).
+#'   The members of a team are its variables.
+#' @param y A second sequence of the same length as `data`. The two
+#'   sequences become the two variables of the joint plot. Give `data` and
+#'   `y` directly, without `action`, `value` or `team`.
 #' @param group With several `action` columns: as in [rqa()], each sequence
 #'   is split into one piece per group value. With `team`: one column that
 #'   is constant within a sequence; teams are not split.

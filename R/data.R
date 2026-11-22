@@ -37,7 +37,9 @@
 #'   \item{ID}{Identifier of the person (`"Saqr"` on every row).}
 #' }
 #' @source Personal activity-tracker data of the package author, also
-#'   distributed with the tsnetworks package; see `data-raw/saqrsteps.R`.
+#'   distributed with the tsnetworks package. `data-raw/saqrsteps.R` builds
+#'   the dataset from `saqrsteps.RDS` of that package, which is not part of
+#'   this repository.
 #' @examples
 #' rqa(saqrsteps,
 #'   value = "Steps", order = "Seq",

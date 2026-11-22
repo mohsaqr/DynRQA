@@ -51,6 +51,10 @@ window_rqa <- function(x, window = 50L, step = NULL) {
     inherits(x, "dynrqa"),
     "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
   )
+  .check(x$kind != "joint",
+    "window_rqa() does not take joint_rqa() results.",
+    class = "dynrqa_bad_input"
+  )
   .check(.is_count(window, min = 2), "`window` must be a single integer >= 2.")
   window <- as.integer(window)
   step <- step %||% max(1L, window %/% 5L)

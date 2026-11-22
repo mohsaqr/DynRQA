@@ -116,16 +116,17 @@
 #'   it as a picture of the data, not as a recurrence method.
 #' @param scale For the styles `"distance"` and `"difference"`: where the
 #'   colour steps fall. `"rank"` (default) places them at shares of all
-#'   cells, so a few extreme values cannot wash out the rest; the share of
-#'   cells below a distance is the recurrence rate that distance would give
-#'   as a radius. `"linear"` places them at values, so colour is
+#'   cells, so a few extreme values cannot wash out the rest. The key shows,
+#'   for each boundary, the share of all cells at or below it, which is the
+#'   recurrence rate that distance would give as a radius; with tied values
+#'   it can differ from the percentage asked for. `"linear"` places them at values, so colour is
 #'   proportional to the distance or difference itself. Rank steps are a
 #'   display choice of this package; they change the picture, never a
 #'   measure.
 #' @param breaks For the styles `"distance"` and `"difference"`: the
-#'   boundaries between colour steps, increasing. With `scale = "rank"`,
-#'   percentages of all cells (default `c(5, 10, 25, 50, 75, 90)`); with
-#'   `scale = "linear"`, values in the units of the plot (default: six
+#'   boundaries between colour steps, strictly increasing. With
+#'   `scale = "rank"`, percentages between 0 and 100 of all cells (default `c(5, 10, 25, 50, 75, 90)`); with
+#'   `scale = "linear"`, positive values in the units of the plot (default: six
 #'   equally spaced values, giving seven steps up to the largest). The
 #'   difference plot applies them to the size of the difference on both
 #'   sides of zero.
@@ -337,6 +338,11 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #'   variables in columns and time in rows.
 #'
 #' @inheritParams cross_rqa
+#' @param data Variables observed at the same time points: a matrix or data
+#'   frame with variables in columns and time in rows, or a long log read
+#'   with several `action` columns or with `team`.
+#' @param team Column name of a team identifier (constant within an actor).
+#'   The members of a team are its variables.
 #' @param group With several `action` columns: as in [rqa()], each sequence
 #'   is split into one piece per group value. With `team`: one column that
 #'   is constant within a sequence; teams are not split.
@@ -488,6 +494,8 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
     out$unit <- paste(units$team[i], label, sep = " | ")
     out$team <- units$team[i]
   }
+  # two pairs can paste to the same label when a name contains " ~ "
+  out$unit <- make.unique(out$unit)
   out$x <- units$unit[i]
   out$y <- units$unit[j]
   if ("group" %in% names(units)) {
@@ -777,7 +785,7 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
           },
           xlab = labels[1L], ylab = labels[2L]
         )
-        return(invisible(x))
+        return(invisible(NULL))
       }
       .check(style != "states" || pp$px$kind == "categorical",
         "style = \"states\" colours cells by state: it needs categorical data.",
@@ -886,4 +894,25 @@ line_lengths <- function(x, unit = NULL,
   }
   if (type != "all") lines <- lines[lines$type == type, , drop = FALSE]
   .tidy_table(lines)
+}
+
+# Print method of every tidy table; here so that the help topic is `rqa`.
+#' @rdname rqa
+#' @export
+print.dynrqa_table <- function(x, digits = attr(x, "digits") %||% 2L,
+                               n = 10L, ...) {
+  digits <- .check_digits(digits)
+  .check(
+    is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1,
+    "`n` must be a single positive number (Inf prints every row)."
+  )
+  shown <- utils::head(x, min(n, nrow(x)))
+  print(.fmt_table(shown, digits), row.names = FALSE, right = TRUE)
+  if (nrow(x) > n) {
+    cat(sprintf(
+      "# ... %d more rows: print(x, n = Inf) shows them all.\n",
+      nrow(x) - nrow(shown)
+    ))
+  }
+  invisible(x)
 }
