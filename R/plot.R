@@ -470,13 +470,12 @@
   .check(length(null) > 0L, "No surrogate defines this measure.",
     class = "dynrqa_nothing_to_plot"
   )
-  .check(length(observed) == 1L && is.finite(observed),
-    "The observed value of this measure is not defined: nothing to mark.",
-    class = "dynrqa_nothing_to_plot"
-  )
+  # An undefined observed value still leaves a null worth seeing: draw it
+  # without the mark and say so.
+  marked <- length(observed) == 1L && is.finite(observed)
   old <- graphics::par(mar = c(4.5, 4.5, 3, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
-  span <- range(c(null, observed))
+  span <- range(c(null, if (marked) observed))
   # at floating-point extremes the 31 breaks can collapse into fewer
   breaks <- unique(seq(span[1L], span[2L], length.out = 31L))
   if (length(breaks) < 2L) breaks <- 10L
@@ -484,14 +483,15 @@
     breaks = breaks, col = "#56B4E9", border = "white",
     main = main, xlab = xlab, las = 1, xlim = span
   )
-  graphics::abline(v = observed, col = "#D55E00", lwd = 2, lty = 2)
-  graphics::mtext(
-    sprintf(
-      "observed %s, p = %s", .fmt_num(observed, digits),
-      format(p)
-    ),
-    side = 3, line = 0.2, cex = 0.85, col = "#D55E00"
-  )
+  if (marked) {
+    graphics::abline(v = observed, col = "#D55E00", lwd = 2, lty = 2)
+  }
+  label <- if (marked) {
+    sprintf("observed %s, p = %s", .fmt_num(observed, digits), format(p))
+  } else {
+    "observed value undefined: no mark, no test"
+  }
+  graphics::mtext(label, side = 3, line = 0.2, cex = 0.85, col = "#D55E00")
   invisible(NULL)
 }
 

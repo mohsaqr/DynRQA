@@ -850,7 +850,8 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' based data analysis. *International Journal of Bifurcation and Chaos,
 #' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
 #'
-#' @seealso [rqa()], whose `target_rr` applies the same rule.
+#' @seealso [radius_curve()] for the recurrence rate at every radius.
+#'   [rqa()], whose `target_rr` applies the same rule.
 #'   [estimate_delay()] and [estimate_embedding()] for the embedding.
 #'
 #' @examples
@@ -982,6 +983,7 @@ print.dynrqa_radius <- function(x, digits = 2L, ...) {
     }
   ))
   .print_preview(.tidy_table(x$radii, digits), digits, "summary()")
+  cat("# The recurrence rate at every radius: radius_curve().\n")
   invisible(x)
 }
 
@@ -1020,4 +1022,109 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
     )
   )
   invisible(NULL)
+}
+
+#' Recurrence rate at every radius
+#'
+#' @description
+#' The recurrence rate of a continuous recurrence plot grows with the
+#' radius, in steps at the pairwise distances of the points (Marwan 2011;
+#' Kraemer et al. 2018). [choose_radius()] picks the smallest radius at
+#' which the rate reaches a target. `radius_curve()` returns the whole
+#' curve: the recurrence rate at each step, for every sequence, so
+#' that the chosen radius can be seen in the context of its neighbours.
+#'
+#' The recurrent cells are counted as in the fit: a cell inside a Theiler
+#' window or with a missing value never recurs, and a distance is within a
+#' radius up to the relative rounding margin of [rqa()]. The denominator is
+#' every cell of the plot, as for `RR`. The recurrence rate at the radius of [choose_radius()]
+#' is therefore the `RR` of [rqa()] with that radius.
+#'
+#' @param x A result of [choose_radius()].
+#' @param unit Optional. Unit labels from the `unit` column of `summary()`,
+#'   or row numbers. Default `NULL`, every unit.
+#' @param digits The number of decimals shown when the table is printed.
+#'   The values are stored unrounded. Default 2.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per unit and
+#'   distinct recurrence plot, in the order of the units and of increasing
+#'   radius. Each row is at the smallest distance that gives the plot:
+#'   distances within the rounding margin of each other give the same plot
+#'   and share one row. The columns are
+#'   \describe{
+#'     \item{`unit`}{character: the label of the sequence.}
+#'     \item{`radius`}{numeric: the radius, a distance between two points
+#'       after normalizing and rescaling.}
+#'     \item{`recurrent`}{integer: the number of cells within the radius.}
+#'     \item{`cells`}{numeric: the number of cells of the plot, Theiler
+#'       window included, the denominator of the recurrence rate. A double,
+#'       since it can exceed the integer range.}
+#'     \item{`rr`}{numeric: the recurrence rate, `100 * recurrent / cells`,
+#'       in percent.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_not_radius`}{`x` is not a result of [choose_radius()].}
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#' }
+#'
+#' @references
+#' Kraemer, K. H., Donner, R. V., Heitzig, J., & Marwan, N. (2018).
+#' Recurrence threshold selection for obtaining robust recurrence
+#' characteristics in different embedding dimensions. *Chaos, 28*(8),
+#' 085720. \doi{10.1063/1.5024914}
+#'
+#' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
+#' based data analysis. *International Journal of Bifurcation and Chaos,
+#' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
+#'
+#' @seealso [choose_radius()] for the chosen radius.
+#'
+#' @examples
+#' r <- choose_radius(c(0, 1, 3), target = 50)
+#' radius_curve(r)
+#'
+#' r <- choose_radius(sunspot.year,
+#'   target = 5, embed = 2, delay = 3,
+#'   normalize = "zscore"
+#' )
+#' radius_curve(r, digits = 3)
+#' @export
+radius_curve <- function(x, unit = NULL, digits = 2L) {
+  .check(
+    inherits(x, "dynrqa_radius"),
+    "`x` must be a result of choose_radius().",
+    class = "dynrqa_not_radius"
+  )
+  digits <- .check_digits(digits)
+  units <- x$radii$unit
+  idx <- if (is.null(unit)) {
+    seq_along(units)
+  } else {
+    vapply(unit, \(u) .match_unit(units, u), integer(1))
+  }
+  rows <- lapply(idx, \(i) {
+    cv <- x$curves[[i]]
+    d <- sort(cv$distances[is.finite(cv$distances)])
+    radius <- unique(d)
+    # the cut-off of .within_radius(): the radius plus its relative margin
+    cut <- pmin(radius * (1 + .tie_margin), .Machine$double.xmax)
+    recurrent <- findInterval(cut, d)
+    # distances within the margin of each other give the same plot: one
+    # row per distinct plot, at the smallest radius that gives it
+    keep <- !duplicated(recurrent)
+    radius <- radius[keep]
+    recurrent <- recurrent[keep]
+    data.frame(
+      unit = units[i], radius = radius, recurrent = recurrent,
+      cells = cv$cells, rr = 100 * recurrent / cv$cells,
+      stringsAsFactors = FALSE
+    )
+  })
+  tab <- do.call(rbind, rows)
+  rownames(tab) <- NULL
+  attr(tab, "digits") <- digits
+  class(tab) <- c("dynrqa_table", "data.frame")
+  tab
 }

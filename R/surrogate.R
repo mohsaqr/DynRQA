@@ -194,7 +194,8 @@
 #' the cover time. In *Proceedings of the 28th Annual ACM Symposium on
 #' Theory of Computing* (pp. 296-303). \doi{10.1145/237814.237880}
 #'
-#' @seealso [bootstrap_rqa()] for confidence intervals of the measures of
+#' @seealso [surrogate_draws()] for the measures of every surrogate.
+#'   [bootstrap_rqa()] for confidence intervals of the measures of
 #'   one plot. [compare_rqa()] for differences between groups.
 #'   [diagonal_profile()] and [sync_network()], which test lagged
 #'   recurrence against shifted surrogates.
@@ -488,6 +489,7 @@ print.dynrqa_surrogate <- function(x, digits = 2L, ...) {
   ))
   cat("p adjusted with Benjamini-Hochberg over units within each measure\n")
   .print_preview(.tidy_table(x$tests, digits), digits, "summary()")
+  cat("# The measure of every surrogate: surrogate_draws().\n")
   invisible(x)
 }
 
@@ -519,6 +521,110 @@ plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
     xlab = measure, p = row$p, digits = digits
   )
   invisible(NULL)
+}
+
+#' Measures of every surrogate of a surrogate test
+#'
+#' @description
+#' A surrogate test compares an observed measure with its distribution
+#' over surrogate sequences (Theiler et al. 1992; Schreiber & Schmitz
+#' 2000). `summary()` of a [surrogate_rqa()] result condenses that
+#' distribution into a mean, a standard deviation and a p-value.
+#' `surrogate_draws()` returns the distribution itself: the value of each
+#' measure in each surrogate, with full precision, next to the observed
+#' value.
+#'
+#' @param x A result of [surrogate_rqa()].
+#' @param unit Optional. Unit labels from the `unit` column of `summary()`,
+#'   or row numbers. Default `NULL`, every unit.
+#' @param measure Optional. Names of measures of [rqa()], such as `"DET"`.
+#'   Default `NULL`, all thirteen.
+#' @param digits The number of decimals shown when the table is printed.
+#'   The values are stored unrounded. Default 2.
+#'
+#' @return A data frame of class `dynrqa_table`, one row per unit, measure
+#'   and surrogate, in the order of the units, of the measures and of the
+#'   surrogates, with the columns
+#'   \describe{
+#'     \item{`unit`}{character: the label of the unit.}
+#'     \item{`measure`}{character: the name of the measure.}
+#'     \item{`draw`}{integer: the number of the surrogate, from 1.}
+#'     \item{`value`}{numeric: the measure in that surrogate. It is `NA`
+#'       when the measure is undefined in the surrogate; such a surrogate
+#'       does not enter the null distribution of the measure.}
+#'     \item{`observed`}{numeric: the measure in the fit.}
+#'   }
+#'
+#' @section Conditions:
+#' \describe{
+#'   \item{`dynrqa_not_surrogate`}{`x` is not a result of
+#'     [surrogate_rqa()].}
+#'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
+#'   \item{`dynrqa_unknown_measure`}{A measure is not one of the measures
+#'     of the result.}
+#' }
+#'
+#' @references
+#' Schreiber, T., & Schmitz, A. (2000). Surrogate time series. *Physica D:
+#' Nonlinear Phenomena, 142*(3-4), 346-382.
+#' \doi{10.1016/S0167-2789(00)00043-9}
+#'
+#' Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D.
+#' (1992). Testing for nonlinearity in time series: The method of surrogate
+#' data. *Physica D, 58*(1-4), 77-94. \doi{10.1016/0167-2789(92)90102-S}
+#'
+#' @seealso [surrogate_rqa()] for the test.
+#'
+#' @examples
+#' students <- subset(group_regulation_long, Group <= 2)
+#' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
+#' null <- surrogate_rqa(fit, method = "markov", iter = 19, seed = 1)
+#' surrogate_draws(null, measure = "DET")
+#' surrogate_draws(null, unit = "3", measure = c("DET", "LAM"), digits = 3)
+#' @export
+surrogate_draws <- function(x, unit = NULL, measure = NULL, digits = 2L) {
+  .check(
+    inherits(x, "dynrqa_surrogate"),
+    "`x` must be a result of surrogate_rqa().",
+    class = "dynrqa_not_surrogate"
+  )
+  digits <- .check_digits(digits)
+  units <- names(x$nulls)
+  idx <- if (is.null(unit)) {
+    seq_along(units)
+  } else {
+    vapply(unit, \(u) .match_unit(units, u), integer(1))
+  }
+  available <- colnames(x$nulls[[1L]])
+  measure <- measure %||% available
+  .check(
+    is.character(measure) && length(measure) >= 1L &&
+      all(measure %in% available),
+    sprintf(
+      "`measure` must be among %s.", paste(available, collapse = ", ")
+    ),
+    class = "dynrqa_unknown_measure"
+  )
+  rows <- lapply(idx, \(i) {
+    null <- x$nulls[[i]][, measure, drop = FALSE]
+    draws <- nrow(null)
+    tests <- x$tests[x$tests$unit == units[i], , drop = FALSE]
+    data.frame(
+      unit = units[i],
+      measure = rep(measure, each = draws),
+      draw = rep(seq_len(draws), times = length(measure)),
+      value = as.vector(null),
+      observed = rep(tests$observed[match(measure, tests$measure)],
+        each = draws
+      ),
+      stringsAsFactors = FALSE
+    )
+  })
+  tab <- do.call(rbind, rows)
+  rownames(tab) <- NULL
+  attr(tab, "digits") <- digits
+  class(tab) <- c("dynrqa_table", "data.frame")
+  tab
 }
 
 # ---- Fourier-based surrogates of a continuous series -------------------------

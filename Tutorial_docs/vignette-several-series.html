@@ -1711,7 +1711,7 @@ alignment.</p>
                             max_lag = 5, iter = 199, seed = 1)
 profile
 #&gt; Diagonal recurrence profiles, continuous: 45 pairs, lags -5 to 5
-#&gt; Circular-shift surrogate test, 199 surrogates, BH-adjusted over pairs
+#&gt; Circular-shift surrogate test, 67 to 68 surrogates (all admissible; iter = 199), BH-adjusted over pairs
 #&gt;            unit     x      y peak_lag peak_excess leader surrogates          p p_adjusted
 #&gt;   Amara ~ Aroha Amara  Aroha       -5        4.58  Aroha         68 0.72463768  1.0000000
 #&gt;  Amara ~ Dmitri Amara Dmitri        3        5.78  Amara         68 0.52173913  1.0000000
@@ -1834,7 +1834,7 @@ the team.</p>
 #&gt; Warning: 72 edge(s) involve sequences too short for a circular shift beyond max_lag = 3: their p is NA.
 sync
 #&gt; Synchrony networks, categorical: 2 teams, 200 directed edges (self-loops kept), lags 1 to 3
-#&gt; Surrogate tests (199; circular shift, shuffle for self-loops), BH-adjusted within team
+#&gt; Surrogate tests (1 to 199 surrogates; circular shift, shuffle for self-loops), BH-adjusted within team
 #&gt;  team from to weight lag recurrence chance surrogates         p p_adjusted
 #&gt;     1    1  1  -5.21   2      16.67  21.88        199 0.9900000          1
 #&gt;     1    1  2  54.17   1      66.67  12.50          0        NA         NA

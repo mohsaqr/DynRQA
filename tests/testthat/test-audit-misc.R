@@ -140,9 +140,9 @@ test_that("null and curve plots screen non-finite values", {
   expect_error(.plot_null(c(NaN, Inf, -Inf), 1, "m", "x", 0.5, 2L),
     class = "dynrqa_nothing_to_plot"
   )
-  expect_error(.plot_null(c(1, 2), Inf, "m", "x", 0.5, 2L),
-    class = "dynrqa_nothing_to_plot"
-  )
+  # an undefined observed value: the null is still drawn, without a mark
+  expect_null(.plot_null(c(1, 2), NA_real_, "m", "x", NA_real_, 2L))
+  expect_null(.plot_null(c(1, 2), Inf, "m", "x", NA_real_, 2L))
   expect_null(.plot_null(c(1, 2, Inf), 1.5, "m", "x", 0.5, 2L))
   expect_error(
     .plot_curve_with_mark(1:3, c(NA, Inf, NaN), 2L, "lag", "AMI", "m",
@@ -155,4 +155,13 @@ test_that("null and curve plots screen non-finite values", {
       "delay", 2L
     )
   )
+})
+
+test_that("state_recurrence keeps a typed table when no state is complete", {
+  # embed = 2 on NA, NA, a leaves no complete embedded state
+  s <- state_recurrence(rqa(c(NA, NA, "a"), embed = 2))
+  expect_equal(nrow(s), 0L)
+  expect_type(s$share, "double")
+  expect_type(s$DET, "double")
+  expect_type(s$TT, "double")
 })

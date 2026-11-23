@@ -163,6 +163,7 @@ based data analysis. \emph{International Journal of Bifurcation and Chaos,
 21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
 }
 \seealso{
+\code{\link[=radius_curve]{radius_curve()}} for the recurrence rate at every radius.
 \code{\link[=rqa]{rqa()}}, whose \code{target_rr} applies the same rule.
 \code{\link[=estimate_delay]{estimate_delay()}} and \code{\link[=estimate_embedding]{estimate_embedding()}} for the embedding.
 }

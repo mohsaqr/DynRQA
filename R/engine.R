@@ -289,14 +289,15 @@
     keep <- parts[3L, ] > 0
     top * (sum(parts[3L, keep] / top * parts[4L, keep]) / n_obs)
   }
-  .check(!is.infinite(scale),
+  # +Inf is overflow; -Inf (max of no distances) is the undefined case below
+  .check(!(is.infinite(scale) && scale > 0),
     paste(
       "A distance is infinite (values too far apart to subtract),",
       "so `rescale` is undefined."
     )
   )
   .check(is.finite(scale) && scale > 0,
-    "All distances are zero, so `rescale` is undefined.",
+    "All distances are zero or missing, so `rescale` is undefined.",
     class = "dynrqa_constant_series"
   )
   scale

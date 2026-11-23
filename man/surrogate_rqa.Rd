@@ -241,6 +241,7 @@ the cover time. In \emph{Proceedings of the 28th Annual ACM Symposium on
 Theory of Computing} (pp. 296-303). \doi{10.1145/237814.237880}
 }
 \seealso{
+\code{\link[=surrogate_draws]{surrogate_draws()}} for the measures of every surrogate.
 \code{\link[=bootstrap_rqa]{bootstrap_rqa()}} for confidence intervals of the measures of
 one plot. \code{\link[=compare_rqa]{compare_rqa()}} for differences between groups.
 \code{\link[=diagonal_profile]{diagonal_profile()}} and \code{\link[=sync_network]{sync_network()}}, which test lagged

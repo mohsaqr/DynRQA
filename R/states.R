@@ -114,10 +114,10 @@ state_recurrence <- function(x, digits = 2L) {
     state = px$states,
     occurrences = tabulate(px$id, k),
     points = as.integer(points),
-    share = if (sum(points) > 0) 100 * points / sum(points) else NA_real_,
-    DET = ifelse(points > 0, 100 * det_points / points, NA_real_),
-    LAM = ifelse(points > 0, 100 * lam_points / points, NA_real_),
-    TT = ifelse(n_vlines > 0, lam_points / n_vlines, NA_real_),
+    share = if (sum(points) > 0) 100 * points / sum(points) else rep(NA_real_, k),
+    DET = as.numeric(ifelse(points > 0, 100 * det_points / points, NA_real_)),
+    LAM = as.numeric(ifelse(points > 0, 100 * lam_points / points, NA_real_)),
+    TT = as.numeric(ifelse(n_vlines > 0, lam_points / n_vlines, NA_real_)),
     stringsAsFactors = FALSE
   )
 }

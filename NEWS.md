@@ -1,3 +1,10 @@
+# DynRQA 0.1.13
+
+* New verbs `surrogate_draws()` (every surrogate's value per unit and measure; undefined draws kept) and `radius_curve()` (recurrence rate at every distinct radius, with the fit's mask and tie margin). The print methods of `surrogate_rqa()` and `choose_radius()` point to them.
+* A surrogate plot whose observed value is undefined draws the null distribution without a mark.
+* `state_recurrence()` no longer fails when embedding leaves no complete state (0.1.12 regression); its empty table has typed columns.
+* `rescale = "max"` with no defined distance raises `dynrqa_constant_series` again (0.1.12 reported it as an infinite distance).
+
 # DynRQA 0.1.12
 
 Fixes from a code review. Results change in the cases listed; results on ordinary data are unchanged unless stated.
@@ -8,7 +15,7 @@ Fixes from a code review. Results change in the cases listed; results on ordinar
 * `compare_rqa()` withholds p-values and intervals, with a `dynrqa_dependent_units` warning, when cross-recurrence pairs share a participant and no independent block is given. `block` now accepts a unit column such as `"team"`. Tables gain `n_blocks_a` and `n_blocks_b`; intervals and tests need two independent blocks per group.
 * Long data: a missing or infinite timestamp, or a missing team, stops the call with a classed error; events were dropped silently. Actor and session values that pasted to the same text are kept apart.
 * `joint_rqa()`: a radius vector must have one value or one per variable (it was recycled). Two matrices given as `data` and `y` are read like `cross_rqa()` reads them.
-* New verb `joint_radii()`: one row per unit and variable with the radius, scale and target.
+* New verb `joint_radii()`: radius, scale and target per unit and variable.
 * `sensitivity_rqa()` refuses grid values that are not whole numbers or are out of range (`embed = 1.9` ran as 1), and recalibrates joint target radii when the Theiler window changes.
 * `state_recurrence()` and `recurrence_times()` refuse joint fits with a classed error; shares with no recurrence are `NA`; an empty `recurrence_times()` table keeps its columns.
 * `compare_rqa()` and `group_measures()` refuse empty or repeated `measures` and a measure used as `group`.

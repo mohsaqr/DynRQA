@@ -109,3 +109,10 @@ test_that("AMI is never negative and lag 0 gives the entropy", {
   # lag 0 on 1 1 2 3: entropy of (1/2, 1/4, 1/4)
   expect_equal(.ami(c(1L, 1L, 2L, 3L), 0L), -(0.5 * log(0.5) + 0.5 * log(0.25)))
 })
+
+test_that("max rescale with no defined distance is the constant-series error", {
+  # embed 2 on x, NA, y leaves no complete embedded pair of rows
+  expect_error(rqa(c(1, NA, 2), embed = 2, radius = 0.5, rescale = "max"),
+    class = "dynrqa_constant_series"
+  )
+})
