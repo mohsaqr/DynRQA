@@ -2,15 +2,19 @@
 
 Recurrence quantification analysis (RQA) of categorical and continuous
 sequences, dyads and teams, for the Dynalytics packages (Nestimate,
-lagdynamics, tna, cograph). Base R only. Results are tidy data frames from
-`summary()` or from verbs named after what they return.
+lagdynamics, tna, cograph). Base R only. Every analysis returns a result
+object. `summary()` and `get_results()` give its tables as plain data frames,
+and the other tables come from verbs named after what they return.
+
+Help pages and tutorials: <https://pak.dynasite.org/DynRQA/>
 
 ## Installation
 
-Not yet published. From a local clone:
+DynRQA is not on CRAN. Install it from GitHub:
 
 ```r
-devtools::install()
+# install.packages("remotes")
+remotes::install_github("mohsaqr/DynRQA")
 ```
 
 ## Analyses
@@ -20,15 +24,20 @@ devtools::install()
 | How repetitive is each sequence? | `rqa()` |
 | How alike are two sequences, position by position? | `cross()` |
 | Do several variables or team members recur together? | `md()` (one joint distance), `joint()` (each variable its own radius) |
-| Who repeats whom, and how many steps later? | `diagonal_profile()` |
+| Who repeats whom, and how many steps later? | `diagonal_profile()`, `lags()` |
 | What is the lead-lag network of a team? | `sync_network()`, `team_network()` |
 | How do the measures change along a sequence? | `windowed()` |
-| Is a measure beyond chance (shuffle, Markov, shift, Fourier, AAFT, IAAFT)? | `surrogate()` |
+| Is a measure beyond chance (shuffle, Markov, shift, Fourier, AAFT, IAAFT)? | `surrogate()`, `surrogate_draws()` |
 | What does each group look like? Do groups differ? | `group_measures()`, `compared()` |
+| Are the measures related to an outcome of the units? | `outcome_correlations()` |
 | Does a result depend on the settings? | `varied()` |
 | Which states carry the recurrence? | `state_measures()`, `recurrence_times()` |
+| Which lines make up the plot? | `line_lengths()` |
 | How long does a series stay away before it returns? | `white_lines()` |
 | Which delay, dimension and radius? | `delay()` (mutual information or autocorrelation), `embedding()`, `false_neighbors()`, `radius()` or `target_rr =` |
+| What are the curves behind those choices? | `mutual_information()`, `autocorrelation()`, `cao_statistics()`, `radius_curve()` |
+| Which delay and dimension for several series at once? | `shared_embedding()` |
+| Which radius does each variable of a joint analysis get? | `joint_radii()` |
 | What is the geometry of the state space? | `recurrence_network()`, `recurrence_nodes()` |
 | Does the plot pale away from the main diagonal (drift)? | `recurrence_trend()` |
 | How does lead and lag change over time? | `window_profile()` |
@@ -38,6 +47,9 @@ devtools::install()
 | How does a sequence return to each state? | `heterogeneous()` |
 | How unevenly do recurrences fill the plot? | `lacunarity()` |
 | How uncertain are the measures of one plot? | `bootstrapped()` |
+| How does a log of timed events, such as speech turns, become a series? | `event_series()` |
+| Which states, such as silence, should never count as recurring? | `non_recurrent =` |
+| Which tables does a result hold? | `summary()`, `get_results()` |
 
 ```r
 library(DynRQA)
@@ -51,8 +63,39 @@ surrogate(fit, method = "markov")
 teams <- subset(group_regulation_long, Group <= 2)
 sync <- sync_network(teams, actor = "Actor", action = "Action", time = "Time",
                      team = "Group", max_lag = 3)
-plot(sync, team = "1")
+plot(sync, team = "1")   # needs the cograph package
+
+kickoff <- subset(meeting_turns, meeting == "ES2002a")
+series <- event_series(kickoff, actor = "speaker", start = "start", end = "end")
+rqa(series, action = "state", order = "time", non_recurrent = "silent")
 ```
+
+## Data
+
+Four datasets are included.
+
+| Dataset | Content |
+|---|---|
+| `group_regulation_long` | Coded regulation actions of 2,000 students in 200 teams of ten |
+| `step_data` | Daily step counts of one person |
+| `regulation_diary` | Repeated self-reports of ten learners |
+| `meeting_turns` | 2,109 timed speech turns of a team of four over four meetings, from the AMI Meeting Corpus (Carletta 2007; CC BY 4.0) |
+
+## Tutorials
+
+The tutorials are on the [site](https://pak.dynasite.org/DynRQA/articles/).
+Their sources are in `Tutorial_docs/`.
+
+| Tutorial | Data |
+|---|---|
+| [A recurrence analysis, step by step](https://pak.dynasite.org/DynRQA/articles/brief-analysis.html) | `regulation_diary` |
+| [Choosing a recurrence analysis](https://pak.dynasite.org/DynRQA/articles/article-choosing.html) | `regulation_diary`, `step_data`, `group_regulation_long` |
+| [Categorical RQA of regulation sequences in teams](https://pak.dynasite.org/DynRQA/articles/rqa-categorical.html) | `group_regulation_long` |
+| [Cross-RQA of regulation sequences within teams](https://pak.dynasite.org/DynRQA/articles/rqa-teams.html) | `group_regulation_long` |
+| [RQA of timed speech turns in team meetings](https://pak.dynasite.org/DynRQA/articles/rqa-timed-events.html) | `meeting_turns` |
+| [Univariate RQA of a daily step-count series](https://pak.dynasite.org/DynRQA/articles/rqa-univariate.html) | `step_data` |
+| [Multivariate RQA of experience sampling data](https://pak.dynasite.org/DynRQA/articles/rqa-multivariate.html) | `regulation_diary` |
+| [Result objects and tables](https://pak.dynasite.org/DynRQA/articles/rqa-results.html) | `regulation_diary` |
 
 ## Validation
 
@@ -166,8 +209,10 @@ checked against `boot`, `coin` and `effsize`.
 
 ## Reproducing the RQA chapter
 
-`Tutorial_docs/ch14-rqa-reproduction.Rmd` reruns chapter 14 of *Learning
-Analytics Methods and Tutorials* (Dever) with DynRQA. The auto-RQA and
+[Reproducing the chapter](https://pak.dynasite.org/DynRQA/articles/reproducing-the-chapter.html)
+and the [line by line version](https://pak.dynasite.org/DynRQA/articles/ch14-rqa-reproduction.html)
+rerun chapter 14 of *Learning Analytics Methods and Tutorials* (Dever) with
+DynRQA. The auto-RQA and
 cross-RQA values match the chapter. It then adds:
 - a shift surrogate for the cross determinism;
 - the narrator-leads-by-25-samples lag profile;
