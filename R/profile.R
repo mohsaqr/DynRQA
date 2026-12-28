@@ -288,7 +288,8 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
                              normalize = c("none", "unit", "zscore"),
                              rescale = c("none", "mean", "max"),
                              metric = c("euclidean", "maximum", "manhattan"),
-                             max_lag = 10L, iter = 1000L, seed = NULL) {
+                             max_lag = 10L, iter = 1000L, seed = NULL,
+                             non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -308,6 +309,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
     .resolve_type(set$seqs, type), radius, embed,
     delay, normalize, rescale, metric, 2L, 2L, 0L, target_rr
   )
+  set$seqs <- .non_recurrent(set$seqs, non_recurrent, settings$type)
   lags <- seq.int(-max_lag, max_lag)
   units <- set$pairs$units
 

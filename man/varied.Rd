@@ -34,7 +34,7 @@ sensitivity_rqa(
 
 \method{summary}{dynrqa_sensitivity}(object, digits = 2L, ...)
 
-\method{plot}{dynrqa_sensitivity}(x, measure = "DET", ...)
+\method{plot}{dynrqa_sensitivity}(x, measure = "DET", log = FALSE, ...)
 }
 \arguments{
 \item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross]{cross()}}, \code{\link[=md]{md()}} or
@@ -55,6 +55,11 @@ setting is varied.}
 \item{object}{A \code{dynrqa_sensitivity} result.}
 
 \item{measure}{For \code{plot()}: the measure to draw. Default \code{"DET"}.}
+
+\item{log}{For \code{plot()}: draw the logarithm to base 10 of the setting
+and of the measure (default \code{FALSE}). On these axes Webber and Zbilut
+(2005) look for the first minimum of the determinism over the radius.
+Values of 0 have no logarithm and are left out.}
 }
 \value{
 An object of class \code{dynrqa_sensitivity}.
@@ -138,6 +143,11 @@ plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 Wallot, S. (2017). Recurrence quantification analysis of processes and
 products of discourse: A tutorial in R. \emph{Discourse Processes, 54}(5-6),
 382-405. \doi{10.1080/0163853X.2017.1297921}
+
+Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis
+of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
+\emph{Tutorials in contemporary nonlinear methods for the behavioral sciences}
+(pp. 26-94). National Science Foundation.
 }
 \seealso{
 \code{\link[=rqa]{rqa()}} for the settings. \code{\link[=radius]{radius()}} and

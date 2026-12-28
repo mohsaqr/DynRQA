@@ -29,7 +29,8 @@ rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  non_recurrent = NULL
 )
 
 \method{print}{dynrqa}(x, digits = 2L, ...)
@@ -110,6 +111,10 @@ a vertical line; positive integers. Default 2.}
 
 \item{theiler}{Theiler window; an integer of 0 or more. Default 0, which
 keeps every point of the plot.}
+
+\item{non_recurrent}{States of categorical data that never recur, as a
+vector of their names. Default \code{NULL}: every state recurs with itself.
+See the section on states that never recur.}
 
 \item{x, object}{A \code{dynrqa} result. For the \code{print()} method of a
 \code{dynrqa_table}: a table returned by \code{summary()} or by a verb.}
@@ -298,6 +303,28 @@ treated as padding and removed. Normalization uses the observed values.
 A sequence without any observed value is omitted with a warning.
 }
 
+\section{States that never recur}{
+
+Some states are not meant to match themselves. In a communication log,
+silence at two moments is not a repeated behaviour, yet it fills the plot
+with recurrent points and raises \code{RR} and the line measures (Landfair
+et al. 2026). In a pair of coded sequences, only the state under study may
+be of interest (Duong et al. 2024). \code{non_recurrent} names such states.
+Their positions are kept and treated as missing values: nothing recurs
+there, lines end there, and the time axis is unchanged. This is the
+treatment that replaces every such position by a value that occurs only
+once. The tables and plots show these positions as missing.
+
+A consequence is that a stretch of such a state and a stretch without any
+repeated state both lower the measures, and the result does not separate
+them. Every named state must occur in the data. The argument applies to
+categorical data only.
+
+In \code{\link[=md]{md()}} a time point never recurs when every variable is in one of the
+named states, for example when no member of a team speaks. In \code{\link[=joint]{joint()}}
+the states are set aside in each variable separately.
+}
+
 \section{Groups}{
 
 \code{group} divides each sequence into one sequence per group value, so
@@ -412,6 +439,18 @@ Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
 Unidimensional and multidimensional methods for recurrence
 quantification analysis with crqa. \emph{The R Journal, 13}(1), 145-163.
 \doi{10.32614/RJ-2021-062}
+
+Duong, S., Davis, T. J., Bachman, H. J., Votruba-Drzal, E., & Libertus,
+M. E. (2024). Exploring dynamic structures of dyadic conversations using
+categorical cross recurrence quantification analysis: A tutorial. \emph{The
+Quantitative Methods for Psychology, 20}(2), 121-136.
+\doi{10.20982/tqmp.20.2.p121}
+
+Landfair, J. T., Peel, M. A., Johnson, C. J., Amazeen, P. G., & Cooke,
+N. J. (2026). Applications of categorical recurrence quantification
+analysis to communications in teams: Lessons learned and best practices.
+\emph{Journal of Cognitive Engineering and Decision Making}.
+\doi{10.1177/15553434261494809}
 
 Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
 based data analysis. \emph{International Journal of Bifurcation and Chaos,

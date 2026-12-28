@@ -822,6 +822,9 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' @param unit For `plot()`: the sequence to draw, given as a label from
 #'   the `unit` column or as its row number. Default: the first.
 #' @param digits Number of decimals shown. Default 2.
+#' @param log For `plot()`: draw the logarithm to base 10 of the radius and
+#'   of the recurrence rate (default `FALSE`). See the section on the
+#'   scaling region. Distances of 0 have no logarithm and are left out.
 #' @param ... Not used.
 #'
 #' @return An object of class `dynrqa_radius`.
@@ -842,6 +845,16 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #'   one sequence as a function of the radius and marks the chosen radius.
 #'   It returns `NULL` invisibly.
 #'
+#' @section Scaling region:
+#' Webber and Zbilut (2005) advise a radius within the range in which the
+#' logarithm of the recurrence rate grows linearly with the logarithm of the
+#' radius, at a low recurrence rate, and possibly at the first minimum of
+#' the determinism over the radius. `plot(x, log = TRUE)` draws the first
+#' curve on these axes, and `plot(varied(fit, radius = ...), log = TRUE)`
+#' the second. The range is read from the plot: the functions do not select
+#' it, because the literature gives no rule for where the linear part
+#' begins and ends.
+#'
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_bad_input`}{The data are not continuous. Categorical
@@ -861,6 +874,11 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' based data analysis. *International Journal of Bifurcation and Chaos,
 #' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
 #'
+#' Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis
+#' of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
+#' *Tutorials in contemporary nonlinear methods for the behavioral sciences*
+#' (pp. 26-94). National Science Foundation.
+#'
 #' @seealso [radius_curve()] for the recurrence rate at every radius.
 #'   [rqa()], whose `target_rr` applies the same rule.
 #'   [delay()] and [embedding()] for the embedding.
@@ -872,6 +890,9 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' )
 #' r
 #' plot(r)
+#'
+#' # On logarithmic axes, to look for the linear scaling region
+#' plot(r, log = TRUE)
 #'
 #' # The same rule inside one call.
 #' rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
@@ -998,8 +1019,13 @@ summary.dynrqa_radius <- function(object, digits = 2L, ...) {
 
 #' @rdname radius
 #' @export
-plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
+plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, log = FALSE,
+                               ...) {
   digits <- .check_digits(digits)
+  .check(
+    is.logical(log) && length(log) == 1L && !is.na(log),
+    "`log` must be TRUE or FALSE."
+  )
   idx <- .match_unit(x$radii$unit, unit)
   cv <- x$curves[[idx]]
   d <- sort(cv$distances)
@@ -1008,10 +1034,24 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
   at <- x$radii$RR[idx]
   old <- graphics::par(mar = c(4.5, 4.5, 3.6, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
-  graphics::plot(d, rr,
-    type = "s", col = "#0072B2", lwd = 1.8,
-    xlab = "radius", ylab = "recurrence rate (%)", las = 1, main = ""
-  )
+  if (log) {
+    # a distance of 0 has no logarithm: those points are left out
+    keep <- d > 0
+    .check(any(keep) && r > 0 && at > 0,
+      "Every distance is 0: there is nothing to draw on a logarithmic scale.",
+      class = "dynrqa_nothing_to_plot"
+    )
+    graphics::plot(log10(d[keep]), log10(rr[keep]),
+      type = "s", col = "#0072B2", lwd = 1.8,
+      xlab = "log10 radius", ylab = "log10 recurrence rate (%)", las = 1,
+      main = ""
+    )
+  } else {
+    graphics::plot(d, rr,
+      type = "s", col = "#0072B2", lwd = 1.8,
+      xlab = "radius", ylab = "recurrence rate (%)", las = 1, main = ""
+    )
+  }
   .plot_title(
     sprintf("Recurrence rate by radius: %s", x$radii$unit[idx]),
     sprintf(
@@ -1021,9 +1061,11 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
     )
   )
   usr <- graphics::par("usr")
-  graphics::segments(r, usr[3L], r, at, lty = 2, col = "grey40")
-  graphics::segments(usr[1L], at, r, at, lty = 2, col = "grey40")
-  graphics::points(r, at, pch = 1, cex = 2.4, lwd = 2, col = "#D55E00")
+  px <- if (log) log10(r) else r
+  py <- if (log) log10(at) else at
+  graphics::segments(px, usr[3L], px, py, lty = 2, col = "grey40")
+  graphics::segments(usr[1L], py, px, py, lty = 2, col = "grey40")
+  graphics::points(px, py, pch = 1, cex = 2.4, lwd = 2, col = "#D55E00")
   invisible(NULL)
 }
 
@@ -1134,4 +1176,174 @@ radius_curve <- function(x, unit = NULL, digits = 2L) {
   attr(tab, "digits") <- digits
   class(tab) <- c("dynrqa_table", "data.frame")
   tab
+}
+
+#' Choose one delay and one embedding dimension for several series
+#'
+#' @description
+#' `shared_embedding()` reduces the delays and embedding dimensions that
+#' were estimated for several series to one delay and one dimension. One row
+#' of the result is the pair of parameters for the whole set of series.
+#'
+#' A cross-recurrence or multidimensional analysis places its series in one
+#' phase space, so it takes a single delay and a single dimension, while
+#' [delay()] and [embedding()] estimate them for each series separately. The
+#' same holds for a study that analyses many series one by one and compares
+#' their measures, which depend on the embedding. The literature offers
+#' rules to combine the estimates and no agreement on one of them; the
+#' result therefore does not show that the chosen parameters are right for
+#' every series. Running the analysis under more than one rule shows how
+#' far the measures depend on the choice ([varied()]).
+#'
+#' @param delays A result of [delay()] for the series (default `NULL`: no
+#'   delay is chosen).
+#' @param dimensions A result of [embedding()] for the same series (default
+#'   `NULL`: no dimension is chosen).
+#' @param delay_rule How the delays are combined:
+#'   \itemize{
+#'     \item `"mean"` (default): their mean, rounded to the nearest integer.
+#'       McCamley et al. (2017) and the first rule of Wallot and Leonardi
+#'       (2018) use it; Wallot and Mønster (2018) use it for the variables
+#'       of a multidimensional series.
+#'     \item `"max"`: the largest delay, the second rule of Wallot and
+#'       Leonardi (2018).
+#'     \item `"median"`: their median, rounded to the nearest integer.
+#'       Likens et al. (2026) use it for a study of many series that are
+#'       analysed one by one. It is less affected by a few series with
+#'       extreme estimates than the mean.
+#'   }
+#' @param dimension_rule How the dimensions are combined:
+#'   \itemize{
+#'     \item `"max"` (default): the largest dimension, so that no series is
+#'       embedded in fewer dimensions than its estimate (Marwan et al.
+#'       2007; McCamley et al. 2017).
+#'     \item `"mean"`: their mean, rounded to the nearest integer (Wallot &
+#'       Leonardi 2018).
+#'     \item `"median"`: their median, rounded to the nearest integer
+#'       (Likens et al. 2026).
+#'   }
+#'
+#' @return A data frame with one row and the columns:
+#'   \describe{
+#'     \item{`series`}{integer: the number of series.}
+#'     \item{`delay`}{integer: the shared delay. Absent without `delays`.}
+#'     \item{`dimension`}{integer: the shared embedding dimension. Absent
+#'       without `dimensions`.}
+#'     \item{`delay_rule`, `dimension_rule`}{character: the rules used.}
+#'   }
+#'   A series without an estimate is left out of the rule, with a warning. A
+#'   mean or median that ends in .5 is rounded up.
+#'
+#' @section Errors:
+#' \describe{
+#'   \item{`dynrqa_bad_input`}{Neither `delays` nor `dimensions` is given,
+#'     one of them is not a result of [delay()] or [embedding()], or the two
+#'     results describe different series.}
+#' }
+#'
+#' @references
+#' Likens, A. D., Brink, K. J., Grunkemeyer, A. A., & Kim, S. K. (2026). An
+#' introduction to recurrence quantification analysis for movement
+#' scientists. In N. Stergiou & A. D. Likens (Eds.), *Nonlinear analysis for
+#' human movement variability* (2nd ed.). CRC Press.
+#' \doi{10.1201/9781003396482-5}
+#'
+#' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
+#' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
+#' 237-329. \doi{10.1016/j.physrep.2006.11.001}
+#'
+#' McCamley, J., Denton, W., Lyden, E., & Yentes, J. M. (2017). Measuring
+#' coupling of rhythmical time series using cross sample entropy and cross
+#' recurrence quantification analysis. *Computational and Mathematical
+#' Methods in Medicine, 2017*, 7960467. \doi{10.1155/2017/7960467}
+#'
+#' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+#' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+#' profiles (DCRP), and multidimensional recurrence quantification analysis
+#' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, 2232.
+#' \doi{10.3389/fpsyg.2018.02232}
+#'
+#' Wallot, S., & Mønster, D. (2018). Calculation of average mutual
+#' information (AMI) and false-nearest neighbors (FNN) for the estimation of
+#' embedding parameters of multidimensional time series in Matlab.
+#' *Frontiers in Psychology, 9*, 1679. \doi{10.3389/fpsyg.2018.01679}
+#'
+#' @seealso [delay()] and [embedding()] for the estimates of each series;
+#'   [cross()], [md()] and [joint()] for the analyses that take them.
+#'
+#' @encoding UTF-8
+#'
+#' @examples
+#' # Monthly deaths from lung disease of men and of women
+#' deaths <- list(men = mdeaths, women = fdeaths)
+#' lag <- delay(deaths, lag_max = 12)
+#' lag
+#' dimension <- embedding(deaths, delay = 3, dim_max = 10)
+#' dimension
+#'
+#' # One delay and one dimension for the pair
+#' shared_embedding(lag, dimension)
+#' shared_embedding(lag, dimension, delay_rule = "max", dimension_rule = "mean")
+#' @export
+shared_embedding <- function(delays = NULL, dimensions = NULL,
+                             delay_rule = c("mean", "max", "median"),
+                             dimension_rule = c("max", "mean", "median")) {
+  delay_rule <- match.arg(delay_rule)
+  dimension_rule <- match.arg(dimension_rule)
+  .check(
+    !is.null(delays) || !is.null(dimensions),
+    "Give `delays`, `dimensions` or both."
+  )
+  .check(
+    is.null(delays) || inherits(delays, "dynrqa_delay"),
+    "`delays` must be a result of delay()."
+  )
+  .check(
+    is.null(dimensions) || inherits(dimensions, "dynrqa_embedding"),
+    "`dimensions` must be a result of embedding()."
+  )
+  units <- (delays$delays %||% dimensions$dimensions)$unit
+  .check(
+    is.null(delays) || is.null(dimensions) ||
+      setequal(delays$delays$unit, dimensions$dimensions$unit),
+    "`delays` and `dimensions` describe different series."
+  )
+  out <- data.frame(series = length(units))
+  if (!is.null(delays)) {
+    out$delay <- .shared_value(delays$delays$delay, delay_rule, "delay")
+  }
+  if (!is.null(dimensions)) {
+    out$dimension <- .shared_value(
+      dimensions$dimensions$dimension, dimension_rule, "dimension"
+    )
+  }
+  if (!is.null(delays)) out$delay_rule <- delay_rule
+  if (!is.null(dimensions)) out$dimension_rule <- dimension_rule
+  .tidy_table(out)
+}
+
+# One value for several estimates. A missing estimate is left out, with a
+# warning; a mean or median that ends in .5 is rounded up (round() would
+# round to even).
+.shared_value <- function(v, rule, what) {
+  missing_n <- sum(is.na(v))
+  if (missing_n > 0L) {
+    .warn(
+      sprintf(
+        "%d series have no %s and are left out of the shared %s.",
+        missing_n, what, what
+      ),
+      "dynrqa_no_estimate"
+    )
+  }
+  v <- v[!is.na(v)]
+  if (length(v) == 0L) {
+    return(NA_integer_)
+  }
+  centre <- switch(rule,
+    max = max(v),
+    mean = mean(v),
+    median = stats::median(v)
+  )
+  as.integer(floor(centre + 0.5))
 }

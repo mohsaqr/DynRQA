@@ -89,6 +89,26 @@
 #' treated as padding and removed. Normalization uses the observed values.
 #' A sequence without any observed value is omitted with a warning.
 #'
+#' @section States that never recur:
+#' Some states are not meant to match themselves. In a communication log,
+#' silence at two moments is not a repeated behaviour, yet it fills the plot
+#' with recurrent points and raises `RR` and the line measures (Landfair
+#' et al. 2026). In a pair of coded sequences, only the state under study may
+#' be of interest (Duong et al. 2024). `non_recurrent` names such states.
+#' Their positions are kept and treated as missing values: nothing recurs
+#' there, lines end there, and the time axis is unchanged. This is the
+#' treatment that replaces every such position by a value that occurs only
+#' once. The tables and plots show these positions as missing.
+#'
+#' A consequence is that a stretch of such a state and a stretch without any
+#' repeated state both lower the measures, and the result does not separate
+#' them. Every named state must occur in the data. The argument applies to
+#' categorical data only.
+#'
+#' In [md()] a time point never recurs when every variable is in one of the
+#' named states, for example when no member of a team speaks. In [joint()]
+#' the states are set aside in each variable separately.
+#'
 #' @section Groups:
 #' `group` divides each sequence into one sequence per group value, so
 #' that a single call analyses every group. For example, `group = "year"`
@@ -194,6 +214,9 @@
 #'   a vertical line; positive integers. Default 2.
 #' @param theiler Theiler window; an integer of 0 or more. Default 0, which
 #'   keeps every point of the plot.
+#' @param non_recurrent States of categorical data that never recur, as a
+#'   vector of their names. Default `NULL`: every state recurs with itself.
+#'   See the section on states that never recur.
 #' @param x,object A `dynrqa` result. For the `print()` method of a
 #'   `dynrqa_table`: a table returned by `summary()` or by a verb.
 #' @param digits Number of decimals shown. Default 2. Exact zeros print as
@@ -304,6 +327,18 @@
 #' quantification analysis with crqa. *The R Journal, 13*(1), 145-163.
 #' \doi{10.32614/RJ-2021-062}
 #'
+#' Duong, S., Davis, T. J., Bachman, H. J., Votruba-Drzal, E., & Libertus,
+#' M. E. (2024). Exploring dynamic structures of dyadic conversations using
+#' categorical cross recurrence quantification analysis: A tutorial. *The
+#' Quantitative Methods for Psychology, 20*(2), 121-136.
+#' \doi{10.20982/tqmp.20.2.p121}
+#'
+#' Landfair, J. T., Peel, M. A., Johnson, C. J., Amazeen, P. G., & Cooke,
+#' N. J. (2026). Applications of categorical recurrence quantification
+#' analysis to communications in teams: Lessons learned and best practices.
+#' *Journal of Cognitive Engineering and Decision Making*.
+#' \doi{10.1177/15553434261494809}
+#'
 #' Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
 #' based data analysis. *International Journal of Bifurcation and Chaos,
 #' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
@@ -348,7 +383,8 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
                 normalize = c("none", "unit", "zscore"),
                 rescale = c("none", "mean", "max"),
                 metric = c("euclidean", "maximum", "manhattan"),
-                min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                min_diag = 2L, min_vert = 2L, theiler = 0L,
+                non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -364,6 +400,7 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
     delay, normalize, rescale, metric, min_diag,
     min_vert, theiler, target_rr
   )
+  input$seqs <- .non_recurrent(input$seqs, non_recurrent, settings$type)
   raw <- Map(
     \(s, lab) list(x = s, y = NULL, labels = lab),
     input$seqs, input$units$unit
@@ -497,7 +534,8 @@ cross <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L,
+                      non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -512,6 +550,7 @@ cross <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
     delay, normalize, rescale, metric, min_diag,
     min_vert, theiler, target_rr
   )
+  set$seqs <- .non_recurrent(set$seqs, non_recurrent, settings$type)
   raw <- lapply(seq_len(nrow(set$pairs$units)), \(r) {
     ij <- c(set$pairs$i[r], set$pairs$j[r])
     list(
@@ -558,6 +597,20 @@ cross_rqa <- cross
 #' `action` is read as one multivariate sequence, with variables in
 #' columns and time in rows.
 #'
+#' @section Embedding parameters:
+#' The variables share one delay and one embedding dimension.
+#' [shared_embedding()] derives them from the estimates of the single
+#' variables. Without embedding (`embed = 1`), the variables themselves are
+#' taken as the coordinates of the phase space (Wallot et al. 2016).
+#'
+#' @section Circular variables:
+#' An angle, such as the relative phase of two rhythmic movements, has no
+#' distance in the ordinary sense: 359 and 1 degree are close, although the
+#' numbers are far apart. Such a variable is entered as two variables, its
+#' cosine and its sine, which `md()` treats as one two-dimensional series
+#' (Hall et al. 2023). The distance between two time points is then the
+#' length of the chord between their angles, which is at most 2.
+#'
 #' @inheritParams cross
 #' @param data Variables observed at the same time points: a matrix or data
 #'   frame with variables in columns and time in rows, or a long log read
@@ -587,6 +640,10 @@ cross_rqa <- cross
 #' The other conditions are those of [rqa()].
 #'
 #' @references
+#' Hall, C., Kim, J. C., & Paxton, A. (2023). Multidimensional recurrence
+#' quantification analysis of human-metronome phasing. *PLOS ONE, 18*(2),
+#' e0279987. \doi{10.1371/journal.pone.0279987}
+#'
 #' Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
 #' cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
 #' profiles (DCRP), and multidimensional recurrence quantification analysis
@@ -618,7 +675,8 @@ md <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
                    normalize = c("none", "unit", "zscore"),
                    rescale = c("none", "mean", "max"),
                    metric = c("euclidean", "maximum", "manhattan"),
-                   min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                   min_diag = 2L, min_vert = 2L, theiler = 0L,
+                   non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -649,6 +707,7 @@ md <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
     delay, normalize, rescale, metric, min_diag,
     min_vert, theiler, target_rr
   )
+  set$seqs <- .non_recurrent(set$seqs, non_recurrent, settings$type)
   raw <- Map(
     \(s, lab) list(x = s, y = NULL, labels = lab),
     set$seqs, set$units$unit

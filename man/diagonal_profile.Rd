@@ -29,7 +29,8 @@ diagonal_profile(
   metric = c("euclidean", "maximum", "manhattan"),
   max_lag = 10L,
   iter = 1000L,
-  seed = NULL
+  seed = NULL,
+  non_recurrent = NULL
 )
 
 \method{print}{dynrqa_profile}(x, digits = 2L, ...)
@@ -105,6 +106,10 @@ value of 0 omits the test.}
 
 \item{seed}{Optional. Seed for the surrogates; a single number. The
 random number state of the caller is restored afterwards.}
+
+\item{non_recurrent}{States of categorical data that never recur, as a
+vector of their names. Default \code{NULL}: every state recurs with itself.
+See the section on states that never recur.}
 
 \item{x, object}{A \code{dynrqa_profile} result.}
 

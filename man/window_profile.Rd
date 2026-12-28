@@ -31,7 +31,8 @@ window_profile(
   window,
   step = NULL,
   max_lag = 10L,
-  digits = 2L
+  digits = 2L,
+  non_recurrent = NULL
 )
 }
 \arguments{
@@ -111,6 +112,10 @@ integer. Default: a fifth of \code{window}, rounded down, and at least 1.}
 
 \item{max_lag}{Largest lag in steps; an integer of 0 or more. Default
 10.}
+
+\item{non_recurrent}{States of categorical data that never recur, as a
+vector of their names. Default \code{NULL}: every state recurs with itself.
+See the section on states that never recur.}
 }
 \value{
 \code{plot()} draws the recurrence of one pair in every window and lag

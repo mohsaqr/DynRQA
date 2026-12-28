@@ -1,0 +1,461 @@
+---
+title: "Recurrence quantification analysis of timed speech turns in team meetings"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 160)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+count <- function(value) format(value, big.mark = ",")
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+```
+
+A log of events with a start and an end, such as the turns of a conversation, can enter
+a recurrence analysis in two forms. In the first, every event is one position of a
+sequence, whatever its length. In the second, time is cut into equal steps and each
+step has one state, so a long event fills many steps and the time in which nothing
+happens is a state of its own. Landfair et al. (2026) call these the sequential and the
+time series structure of communication data, and show that the measures of the two
+differ.
+
+This page analyses the speech turns of a team of four in a meeting. It fits the
+sequence of turns, turns the log into a series with one state per second, follows that
+series through its recurrence plot, its states and the course of the meeting, takes the
+speakers in pairs, and ends with the four meetings of the team.
+
+## Data
+
+`meeting_turns` is included in the package. It holds the `r count(nrow(meeting_turns))`
+stretches of speech of one design team of the AMI Meeting Corpus (Carletta, 2007) in
+its four meetings, with one row per stretch.
+
+- **Team:** `meeting`, the code of the meeting. `ES2002a` is the project kick-off, and
+  `ES2002b`, `ES2002c` and `ES2002d` are the three design meetings that follow.
+- **Actor:** `speaker`, the role of the person: `PM` the project manager, `ME` the
+  marketing expert, `UI` the user interface designer and `ID` the industrial designer.
+- **Start and end:** `start` and `end`, in seconds from the start of the recording.
+
+The members play roles they were given for the day, so the meetings are elicited and
+not those of a standing team.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+kickoff <- subset(meeting_turns, meeting == "ES2002a")
+head(kickoff, 10)
+```
+
+The first meeting has `r nrow(kickoff)` turns. The third turn of the project manager
+lasts from second 55.4 to second 77.5, and two turns of the marketing expert fall
+inside it: turns overlap, and they differ in length.
+
+## Step 1. The sequence of turns
+
+`rqa()` takes the turns in the order of their start, with the speaker as the state. A
+recurrent point is a pair of turns of the same speaker. `RR` is the percentage of pairs
+of positions that are recurrent. `DET` (determinism) is the percentage of recurrent
+points on diagonal lines of at least two points, which form when a run of speakers
+returns in the same order. `LAM` (laminarity) is the percentage on vertical lines, which
+form when one speaker takes several turns in a row, and `TT` is the mean length of those
+lines (Webber & Zbilut, 1994; Marwan et al., 2007). `?rqa` defines the other columns.
+
+```{r turns}
+by_turn <- rqa(kickoff, action = "speaker", order = "start")
+by_turn
+```
+
+```{r turns-table, include = FALSE}
+turn_measures <- summary(by_turn)
+```
+
+```{r plot-turns, fig.width = 8.2, fig.height = 6.8}
+plot(by_turn, style = "states")
+```
+
+Each point takes the colour of the speaker whose turns recur. The plot has
+`r cell(turn_measures, "n", digits = 0)` positions, one per turn. A turn of half a
+second and a turn of a minute are one position each, and the plot holds no trace of the
+time in which nobody spoke.
+
+## Step 2. One state for every second
+
+`event_series()` cuts the time of the meeting into steps of `step` seconds, one second
+by default, starting at the first turn. A speaker is active in a step when one of their
+turns overlaps it. The state of a step names the active speakers, in alphabetical order
+and joined by `+`, and a step without a speaker has the state `silent`. `active` is the
+number of speakers in the step.
+
+```{r series}
+series <- event_series(kickoff, actor = "speaker", start = "start", end = "end")
+subset(series, time >= 80 & time <= 91)
+```
+
+```{r series-active}
+table(subset(series, select = active))
+```
+
+```{r series-table, include = FALSE}
+seconds_with <- function(speakers) nrow(subset(series, active == speakers))
+```
+
+The series has `r count(nrow(series))` seconds. In `r seconds_with(1)` of them one
+person speaks, in `r seconds_with(2)` two, in `r seconds_with(3)` three and in
+`r seconds_with(4)` all four. `r seconds_with(0)` seconds are silent.
+
+## Step 3. Recurrence of the states of the team
+
+In the series a recurrent point is a pair of seconds with the same speakers. Silent
+seconds are alike, so they recur with one another and add to `RR` and to the line
+measures, although a silence does not repeat anything the team did (Duong et al., 2024;
+Landfair et al., 2026). `non_recurrent = "silent"` keeps the silent seconds in the
+series, where they hold their place in time, and lets them recur with nothing.
+
+```{r seconds}
+per_second <- rqa(series, action = "state", order = "time", non_recurrent = "silent")
+per_second
+```
+
+```{r seconds-table, include = FALSE}
+second_measures <- summary(per_second)
+```
+
+```{r plot-seconds, fig.width = 8.6, fig.height = 7}
+plot(per_second, style = "states")
+```
+
+The blue blocks are the stretches in which the project manager speaks alone and the red
+blocks those of the marketing expert. The empty bands across the plot are the silent
+seconds and the seconds with rare combinations of speakers. `DET` is
+`r cell(second_measures, "DET")` against `r cell(turn_measures, "DET")` for the
+sequence of turns, and `LAM` is `r cell(second_measures, "LAM")` against
+`r cell(turn_measures, "LAM")`. A turn of several seconds repeats its state over
+several steps, and these repetitions form lines. `maxL` is
+`r cell(second_measures, "maxL", digits = 0)`: the main diagonal is broken at every
+silent second, so its longest part is the longest stretch of the meeting without
+silence.
+
+With `style = "structure"` the colour shows the line a point belongs to.
+
+```{r plot-structure, fig.width = 8.6, fig.height = 6.6}
+plot(per_second, style = "structure")
+```
+
+Leaving out `non_recurrent` counts silence as a state like the others.
+
+```{r silence}
+with_silence <- rqa(series, action = "state", order = "time")
+with_silence
+```
+
+```{r silence-table, include = FALSE}
+silence_measures <- summary(with_silence)
+```
+
+`RR` rises from `r cell(second_measures, "RR")` to `r cell(silence_measures, "RR")`,
+and `maxL` becomes the length of the series, because the main diagonal is whole again.
+
+## Step 4. Recurrence by state
+
+`state_measures()` divides the recurrent points among the states. `occurrences` is the
+number of seconds in the state, `points` the number of recurrent points of the state
+and `share` its percentage of all points. `DET`, `LAM` and `TT` are computed over the
+points of that state alone.
+
+```{r states}
+by_state <- state_measures(per_second)
+by_state
+```
+
+```{r plot-states, fig.height = 5.2}
+plot(by_state)
+```
+
+The project manager speaking alone holds `r cell(by_state, "share", state = "PM")`% of
+the recurrent points, the marketing expert alone
+`r cell(by_state, "share", state = "ME")`% and the two speaking at once
+`r cell(by_state, "share", state = "ME + PM")`%. The share of a state grows with the
+square of its seconds, so the states of the two members who speak most hold almost all
+points. `TT` is in seconds here: the state `PM` lasts
+`r cell(by_state, "TT", state = "PM")` seconds on average once it lasts at least two.
+Two states occur in one second only. Their single point lies on the main diagonal, which
+gives a `DET` of 100.
+
+## Step 5. Line lengths
+
+`line_lengths()` counts the lines of each length behind `DET` and `LAM`.
+
+```{r lengths}
+line_lengths(per_second)
+```
+
+```{r plot-lengths, fig.height = 5.6}
+plot(per_second, type = "lines")
+```
+
+A vertical line of 20 points is a state held for 20 seconds. A diagonal line of 20
+points is a stretch of 20 seconds whose states return, second by second, somewhere else
+in the meeting.
+
+## Step 6. The course of the meeting
+
+`windowed()` recomputes the measures in windows of `window` consecutive seconds, moved
+forward by `step`. The columns `start` and `end` give the positions covered.
+
+```{r windows}
+windows <- windowed(per_second, window = 120, step = 30)
+head(summary(windows))
+```
+
+```{r plot-windows, fig.height = 4.6}
+plot(windows, measure = "DET")
+```
+
+```{r windows-table, include = FALSE}
+window_measures <- summary(windows)
+```
+
+`DET` is `r cell(window_measures, "DET", window = 1)` in the first two minutes and falls
+to `r two(min(window_measures$DET))` in its lowest window. `measure =` selects another
+measure.
+
+```{r plot-windows-rr, fig.height = 4.6}
+plot(windows, measure = "RR")
+```
+
+## Step 7. The length of the step
+
+A longer step gives a shorter series. With `step = 5` a speaker is active in a step when
+they speak at any moment of its five seconds: a turn of half a second fills the whole
+step, and more steps have several speakers.
+
+```{r coarse}
+coarse <- event_series(kickoff, actor = "speaker", start = "start", end = "end",
+                       step = 5)
+per_five <- rqa(coarse, action = "state", order = "time", non_recurrent = "silent")
+per_five
+```
+
+```{r coarse-table, include = FALSE}
+five_measures <- summary(per_five)
+```
+
+```{r plot-coarse, fig.width = 8.6, fig.height = 7}
+plot(per_five, style = "states")
+```
+
+The series has `r cell(five_measures, "n", digits = 0)` steps. `DET` is
+`r cell(five_measures, "DET")` against `r cell(second_measures, "DET")` with steps of
+one second, and `TT` is `r cell(five_measures, "TT")` steps. The line measures depend on
+the step, and values from series with different steps are not comparable.
+
+## Step 8. One series for each speaker
+
+With `by = "actor"` every speaker has a series of their own, with the states `active`
+and `silent`.
+
+```{r speakers}
+speakers <- event_series(kickoff, actor = "speaker", start = "start", end = "end",
+                         by = "actor")
+head(speakers)
+```
+
+`cross()` compares the series of two speakers (Zbilut et al., 1998; Coco et al., 2021).
+With `non_recurrent = "silent"` a recurrent point is a pair of seconds in which both
+speak: one second of `x` and one second of `y`.
+
+```{r cross}
+pairs <- cross(speakers, actor = "actor", action = "state", order = "time",
+               non_recurrent = "silent")
+pairs
+```
+
+```{r cross-table, include = FALSE}
+pair_measures <- summary(pairs)
+```
+
+`RR` is the product of the shares of the meeting in which each of the two speaks, so it
+is largest for the marketing expert and the project manager, at
+`r cell(pair_measures, "RR", unit = "ME ~ PM")`. It does not show whether two people
+speak at the same moments.
+
+```{r plot-cross, fig.width = 7.4, fig.height = 6.6}
+plot(pairs, unit = "ME ~ PM")
+```
+
+The columns of the plot are the seconds in which the marketing expert speaks and the
+rows those in which the project manager speaks.
+
+## Step 9. Diagonal recurrence profile
+
+Each diagonal of the cross-recurrence plot is one lag between the two speakers.
+`diagonal_profile()` measures in how many seconds `y` speaks `k` seconds after `x`
+speaks, for every `k` up to `max_lag` in both directions (Richardson & Dale, 2005;
+Wallot & Leonardi, 2018). `chance` is the recurrence rate of the whole plot.
+`peak_excess` is the largest recurrence above it, in percentage points, at the lag in
+`peak_lag`. The test shifts one series against the other, which keeps both series and
+breaks their alignment.
+
+```{r profile}
+profiles <- diagonal_profile(speakers, actor = "actor", action = "state",
+                             order = "time", non_recurrent = "silent",
+                             max_lag = 30, iter = 199, seed = 1)
+profiles
+```
+
+```{r plot-profile, fig.height = 4.6}
+plot(profiles, unit = "ME ~ PM")
+```
+
+```{r lags}
+by_lag <- lags(profiles, unit = "ME ~ PM")
+subset(by_lag, lag >= -3 & lag <= 3)
+```
+
+At lag 0 the marketing expert and the project manager speak in the same second in
+`r cell(by_lag, "recurrence", lag = 0)`% of the seconds, against a rate of
+`r cell(by_lag, "chance", lag = 0)`% over the whole plot. The recurrence is lowest near
+lag 0 and rises with the distance in both directions: the two speak at the same moment
+less often than their shares of the meeting would give. All values of this pair lie
+below `chance`, and the test supports a lead of neither.
+
+```{r plot-profile-second, fig.height = 4.6}
+plot(profiles, unit = "ID ~ UI")
+```
+
+```{r profile-table, include = FALSE}
+peaks <- summary(profiles)
+designers <- lags(profiles, unit = "ID ~ UI")
+```
+
+The profile of the two designers peaks at lag 0, where both speak in
+`r cell(designers, "recurrence", lag = 0)`% of the seconds against a rate of
+`r cell(designers, "chance", lag = 0)`%. They speak least of the four, so the profile
+rests on few seconds, and its `p` is `r subset(peaks, unit == "ID ~ UI", select = p)`.
+
+## Step 10. Synchrony network
+
+`sync_network()` combines the pairs into a directed network. The `weight` of the edge
+from one speaker to another is the largest excess recurrence over the lags 1 to
+`max_lag`: how much more often than chance the second speaks within 30 seconds after
+the first. The edge from a speaker to themselves is kept and measures how much their
+own speech continues.
+
+```{r sync}
+team_sync <- sync_network(speakers, actor = "actor", action = "state", order = "time",
+                          non_recurrent = "silent", max_lag = 30, iter = 199, seed = 1)
+team_sync
+```
+
+```{r plot-heatmap, fig.width = 7, fig.height = 6}
+plot(team_sync, type = "heatmap")
+```
+
+```{r sync-table, include = FALSE}
+edges <- summary(team_sync)
+own <- subset(edges, from == to)
+other <- subset(edges, from != to)
+```
+
+The rows are the leading speakers. The four edges from a speaker to themselves have the
+largest weights, from `r two(min(own$weight))` to `r two(max(own$weight))`, all at lag
+1: a speaker who speaks in one second often speaks in the next. Their adjusted `p` is
+`r min(own$p_adjusted)`. Among the twelve edges between two speakers the largest weight
+is `r two(max(other$weight))` and the smallest adjusted `p` is
+`r min(other$p_adjusted)`, so the test supports none of them.
+
+## Step 11. The four meetings
+
+With `team = "meeting"` every meeting has its own time axis, which starts at its first
+turn. `session = "team"` then makes each meeting one unit of `rqa()`.
+
+```{r meetings}
+all_series <- event_series(meeting_turns, actor = "speaker", start = "start",
+                           end = "end", team = "meeting")
+meetings <- rqa(all_series, action = "state", order = "time", session = "team",
+                non_recurrent = "silent")
+meetings
+```
+
+```{r meetings-table, include = FALSE}
+meeting_measures <- summary(meetings)
+design <- subset(meeting_measures, unit != "ES2002a")
+```
+
+The series of the kick-off has `r count(subset(meeting_measures, unit == "ES2002a")$n)`
+seconds and those of the three design meetings between `r count(min(design$n))` and
+`r count(max(design$n))`. `DET` lies between `r two(min(meeting_measures$DET))` and
+`r two(max(meeting_measures$DET))`, and is lowest in the last meeting. These are four
+meetings of one team, so the differences describe this team and support no statement
+about the phases of a design project.
+
+`windowed()` follows every meeting through its own course.
+
+```{r meeting-windows}
+meeting_windows <- windowed(meetings, window = 120, step = 30)
+head(summary(meeting_windows))
+```
+
+```{r plot-meeting-windows, fig.width = 8.4, fig.height = 5.2}
+plot(meeting_windows, measure = "DET")
+```
+
+## References
+
+Carletta, J. (2007). Unleashing the killer corpus: Experiences in creating the
+multi-everything AMI Meeting Corpus. *Language Resources and Evaluation, 41*(2), 181-190.
+
+Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021). Unidimensional and
+multidimensional methods for recurrence quantification analysis with crqa. *The R Journal, 13*(1),
+145-163.
+
+Duong, S., Davis, T. J., Bachman, H. J., Votruba-Drzal, E., & Libertus, M. E. (2024). Exploring
+dynamic structures of dyadic conversations using categorical cross recurrence quantification
+analysis: A tutorial. *The Quantitative Methods for Psychology, 20*(2), 121-136.
+
+Landfair, J. T., Peel, M. A., Johnson, C. J., Amazeen, P. G., & Cooke, N. J. (2026). Applications
+of categorical recurrence quantification analysis to communications in teams: Lessons learned and
+best practices. *Journal of Cognitive Engineering and Decision Making*.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots for the analysis of
+complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling between speakers' and
+listeners' eye movements and its relationship to discourse comprehension. *Cognitive Science,
+29*(6), 1045-1060.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using cross-recurrence
+quantification analysis (CRQA), diagonal-cross-recurrence profiles (DCRP), and multidimensional
+recurrence quantification analysis (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article
+2232.
+
+Webber, C. L., Jr., & Zbilut, J. P. (1994). Dynamical assessment of physiological systems and
+states using recurrence plot strategies. *Journal of Applied Physiology, 76*(2), 965-973.
+
+Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting deterministic signals in
+exceptionally noisy environments using cross-recurrence quantification. *Physics Letters A,
+246*(1-2), 122-128.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

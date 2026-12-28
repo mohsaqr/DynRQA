@@ -121,7 +121,7 @@ window_profile <- function(data, y = NULL, actor = NULL, action = NULL,
                            rescale = c("none", "mean", "max"),
                            metric = c("euclidean", "maximum", "manhattan"),
                            window, step = NULL, max_lag = 10L,
-                           digits = 2L) {
+                           digits = 2L, non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -149,6 +149,7 @@ window_profile <- function(data, y = NULL, actor = NULL, action = NULL,
     .resolve_type(set$seqs, type), radius, embed,
     delay, normalize, rescale, metric, 2L, 2L, 0L, target_rr
   )
+  set$seqs <- .non_recurrent(set$seqs, non_recurrent, settings$type)
   units <- set$pairs$units
 
   per_pair <- lapply(seq_len(nrow(units)), \(r) {

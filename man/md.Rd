@@ -27,7 +27,8 @@ md(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  non_recurrent = NULL
 )
 
 md_rqa(
@@ -51,7 +52,8 @@ md_rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  non_recurrent = NULL
 )
 }
 \arguments{
@@ -114,6 +116,10 @@ a vertical line; positive integers. Default 2.}
 
 \item{theiler}{Theiler window; an integer of 0 or more. Default 0, which
 keeps every point of the plot.}
+
+\item{non_recurrent}{States of categorical data that never recur, as a
+vector of their names. Default \code{NULL}: every state recurs with itself.
+See the section on states that never recur.}
 }
 \value{
 A \code{dynrqa} object. See \code{\link[=rqa]{rqa()}} for its methods. \code{summary()} has
@@ -151,6 +157,24 @@ are the variables of each sequence. A matrix or data frame without
 \code{action} is read as one multivariate sequence, with variables in
 columns and time in rows.
 }
+\section{Embedding parameters}{
+
+The variables share one delay and one embedding dimension.
+\code{\link[=shared_embedding]{shared_embedding()}} derives them from the estimates of the single
+variables. Without embedding (\code{embed = 1}), the variables themselves are
+taken as the coordinates of the phase space (Wallot et al. 2016).
+}
+
+\section{Circular variables}{
+
+An angle, such as the relative phase of two rhythmic movements, has no
+distance in the ordinary sense: 359 and 1 degree are close, although the
+numbers are far apart. Such a variable is entered as two variables, its
+cosine and its sine, which \code{md()} treats as one two-dimensional series
+(Hall et al. 2023). The distance between two time points is then the
+length of the chord between their angles, which is at most 2.
+}
+
 \section{Conditions}{
 
 \describe{
@@ -168,6 +192,10 @@ summary(stocks)
 plot(stocks)
 }
 \references{
+Hall, C., Kim, J. C., & Paxton, A. (2023). Multidimensional recurrence
+quantification analysis of human-metronome phasing. \emph{PLOS ONE, 18}(2),
+e0279987. \doi{10.1371/journal.pone.0279987}
+
 Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
 cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
 profiles (DCRP), and multidimensional recurrence quantification analysis

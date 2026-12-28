@@ -28,7 +28,8 @@ cross(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  non_recurrent = NULL
 )
 
 cross_rqa(
@@ -53,7 +54,8 @@ cross_rqa(
   metric = c("euclidean", "maximum", "manhattan"),
   min_diag = 2L,
   min_vert = 2L,
-  theiler = 0L
+  theiler = 0L,
+  non_recurrent = NULL
 )
 }
 \arguments{
@@ -120,6 +122,10 @@ a vertical line; positive integers. Default 2.}
 
 \item{theiler}{Theiler window; an integer of 0 or more. Default 0, which
 keeps every point of the plot.}
+
+\item{non_recurrent}{States of categorical data that never recur, as a
+vector of their names. Default \code{NULL}: every state recurs with itself.
+See the section on states that never recur.}
 }
 \value{
 A \code{dynrqa} object. See \code{\link[=rqa]{rqa()}} for its methods. \code{summary()} has

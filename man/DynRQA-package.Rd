@@ -49,9 +49,18 @@ network of lagged recurrence.
 
 \code{\link[=delay]{delay()}} and \code{\link[=embedding]{embedding()}} guide the time-delay
 embedding of continuous data, and \code{\link[=false_neighbors]{false_neighbors()}} provides an
-alternative test for the dimension. \code{\link[=radius]{radius()}} determines the
-radius for a target recurrence rate. \code{\link[=order_patterns]{order_patterns()}} converts a
-continuous series into order patterns, which require no radius.
+alternative test for the dimension. \code{\link[=shared_embedding]{shared_embedding()}} reduces the
+estimates of several series to one delay and one dimension. \code{\link[=radius]{radius()}}
+determines the radius for a target recurrence rate. \code{\link[=order_patterns]{order_patterns()}}
+converts a continuous series into order patterns, which require no
+radius.
+}
+
+\section{Preparing the data}{
+
+\code{\link[=event_series]{event_series()}} unfolds a log of timed events into a regularly sampled
+series of states. The argument \code{non_recurrent} of \code{\link[=rqa]{rqa()}} and the
+other analyses names states that never recur, such as silence.
 }
 
 \section{Describing the plot}{
@@ -73,7 +82,8 @@ describe recurrence state by state. \code{\link[=heterogeneous]{heterogeneous()}
 \code{\link[=bootstrapped]{bootstrapped()}} provides confidence intervals for the line measures
 of one plot, and \code{\link[=surrogate]{surrogate()}} tests measures against surrogate
 sequences. \code{\link[=group_measures]{group_measures()}} summarizes groups of units, and
-\code{\link[=compared]{compared()}} compares them. \code{\link[=varied]{varied()}} repeats an analysis
+\code{\link[=compared]{compared()}} compares them. \code{\link[=outcome_correlations]{outcome_correlations()}} relates the
+measures to an outcome of the units. \code{\link[=varied]{varied()}} repeats an analysis
 over alternative settings.
 }
 
@@ -95,8 +105,9 @@ Printing a result shows its primary table, starting with the column
 names. \code{summary()} returns the full primary table as a tidy data frame.
 \code{\link[=get_results]{get_results()}} returns any table by name, including those available
 through \code{\link[=line_lengths]{line_lengths()}} and \code{\link[=lags]{lags()}}. \code{plot()} draws one
-view per call. The examples use three bundled datasets,
-\link{group_regulation_long}, \link{step_data} and \link{regulation_diary}.
+view per call. The examples use four bundled datasets,
+\link{group_regulation_long}, \link{step_data}, \link{regulation_diary} and
+\link{meeting_turns}.
 }
 
 \references{

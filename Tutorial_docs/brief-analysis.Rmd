@@ -1,0 +1,234 @@
+---
+title: "A recurrence analysis, step by step"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 130)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
+
+# Numbers quoted in the text are read from the printed tables.
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  formatC(table[[column]][keep], format = "f", digits = digits)
+}
+```
+
+Recurrence quantification analysis (RQA) describes how a time series returns
+to values it has taken before (Marwan et al., 2007). This vignette carries
+out one complete analysis in five steps: the radius, the fit, the recurrence
+plot, the change over time and a surrogate test.
+
+## Data
+
+`regulation_diary` has one row per person and occasion: `r nrow(regulation_diary)`
+rows from ten learners, with 78 or 79 occasions each. `name` identifies the
+learner (the names are pseudonyms), `occasion` orders the answers and
+`Motivation` is a self-report score from 0 to 100. Each learner is one
+series and is analysed separately. The plots show one learner, Tariq,
+selected with `unit`.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+head(regulation_diary)
+```
+
+## Step 1. Radius
+
+Two occasions recur when their scores differ by at most the radius.
+`radius()` finds, for each learner, the smallest radius at which the
+recurrence rate reaches `target`, here 10% of all pairs of occasions; a
+fixed rate keeps the measures comparable across series (Marwan, 2011). With
+`normalize = "zscore"` the radius is in standard deviations of the learner's
+own series.
+
+```{r radius}
+radii <- radius(regulation_diary, actor = "name", value = "Motivation",
+                order = "occasion", target = 10, normalize = "zscore")
+radii
+```
+
+```{r plot-radius}
+plot(radii, unit = "Tariq")
+```
+
+The curve gives the recurrence rate at every radius, and the circle marks
+the radius chosen. The curve rises in steps because the scale has few
+distinct scores: many pairs become recurrent at the same radius, so `RR` is
+above the target for every learner.
+
+## Step 2. Fit
+
+`rqa()` takes the same settings, with the target as `target_rr`, and returns
+the measures of Marwan et al. (2007), one row per learner.
+
+```{r fit}
+fit <- rqa(regulation_diary, actor = "name", value = "Motivation",
+           order = "occasion", normalize = "zscore", target_rr = 10)
+fit
+```
+
+- `RR`, the recurrence rate, is the percentage of pairs of occasions that
+  recur.
+- `DET`, determinism, is the percentage of recurrent points on diagonal
+  lines, which form when a run of scores is repeated in the same order.
+- `LAM`, laminarity, is the percentage of recurrent points on vertical
+  lines, which form when the score stays near one level on consecutive
+  occasions.
+
+`?rqa` defines the other columns. `type = "metrics"` draws one measure for
+all learners.
+
+```{r plot-metrics, fig.height = 4.4}
+plot(fit, type = "metrics", measure = "DET")
+```
+
+## Step 3. Recurrence plot
+
+Both axes of the recurrence plot are the occasion, and a filled cell shows
+two occasions that recur. The diagonal from corner to corner is each
+occasion compared with itself.
+
+```{r plot-recurrence, fig.height = 6.6}
+plot(fit, unit = "Tariq")
+```
+
+With `style = "structure"` each recurrent point takes the colour of the
+structure it belongs to: a diagonal line, a vertical line, both, or neither.
+These are the points that `DET` and `LAM` count, and the key gives the share
+of each.
+
+```{r plot-structure, fig.width = 8.6, fig.height = 6.6}
+plot(fit, unit = "Tariq", style = "structure")
+```
+
+The distance view colours every pair of occasions by the distance between
+their scores, darkest where they are closest. It is the recurrence plot
+before the radius is applied (Marwan et al., 2007), and the key gives the
+share of pairs at or below each distance.
+
+```{r plot-distance, fig.height = 6.6}
+plot(fit, unit = "Tariq", style = "distance")
+```
+
+The difference view, a display of this package, colours each pair by the
+score on the horizontal axis minus the score on the vertical axis: blue
+where the horizontal occasion was higher, red where it was lower and white
+where the two were nearly equal.
+
+```{r plot-difference, fig.height = 6.6}
+plot(fit, unit = "Tariq", style = "difference")
+```
+
+## Step 4. Change over time
+
+`windowed()` recomputes the measures in windows of 30 occasions moved
+forward by 6, with the radius of the fit. The result has one row per learner
+and window.
+
+```{r windows}
+windows <- windowed(fit, window = 30, step = 6)
+windows
+```
+
+```{r plot-windows}
+plot(windows, measure = "DET", unit = c("Tariq", "Amara", "Kenji"))
+```
+
+Each line follows `DET` of one learner from one window to the next. Changes
+of a measure across windows are used to detect transitions in the dynamics
+of a series (Marwan et al., 2007). With `interval = TRUE` the plot adds, for
+one learner, a bootstrap interval of each window, from resampling the lines
+of its recurrence plot (Schinkel et al., 2009), and a dashed line at the
+value of the whole series.
+
+```{r plot-windows-interval}
+plot(windows, measure = "DET", unit = "Tariq", interval = TRUE, seed = 1)
+```
+
+## Step 5. Surrogate test
+
+`surrogate()` compares each measure with its values in surrogate series
+(Theiler et al., 1992). With `method = "shuffle"` the order of the scores is
+permuted `iter` times: the scores and the recurrence rate stay the same, and
+any dependence on order is removed. `p_adjusted` is the *p*-value adjusted
+over the ten learners (Benjamini & Hochberg, 1995).
+
+```{r surrogate}
+null <- surrogate(fit, method = "shuffle", iter = 199, seed = 1)
+tests <- summary(null, measures = c("DET", "LAM"))
+tests
+```
+
+```{r plot-surrogate}
+plot(null, measure = "DET", unit = "Tariq")
+```
+
+The histogram is `DET` in Tariq's shuffled series and the dashed line is
+`DET` of his observed series. With `type = "measures"` the plot shows every
+measure at once, as the observed value in standard deviations of its
+surrogates; a filled point has an adjusted *p*-value below .05.
+
+```{r plot-surrogate-measures, fig.height = 5.4}
+plot(null, type = "measures", unit = "Tariq")
+```
+
+`RR`, `maxL` and `DIV` take one value in every shuffled series, because
+shuffling keeps the scores and the main diagonal, so they have no deviation
+to show.
+
+## Result
+
+For Tariq the radius was `r cell(summary(radii), "radius", unit = "Tariq")`
+standard deviations, at a recurrence rate of
+`r cell(summary(fit), "RR", unit = "Tariq")`%. His determinism was
+`r cell(tests, "observed", unit = "Tariq", measure = "DET")`% against a mean
+of `r cell(tests, "surrogate_mean", unit = "Tariq", measure = "DET")`% in the
+shuffled series (*p* = `r cell(tests, "p", unit = "Tariq", measure = "DET", digits = 3)`,
+adjusted `r cell(tests, "p_adjusted", unit = "Tariq", measure = "DET")`), and
+his laminarity `r cell(tests, "observed", unit = "Tariq", measure = "LAM")`%
+against `r cell(tests, "surrogate_mean", unit = "Tariq", measure = "LAM")`%
+(*p* = `r cell(tests, "p", unit = "Tariq", measure = "LAM", digits = 2)`). His
+`DET` rose across the windows of 30 occasions. The table of step 5 gives the
+tests of the other nine learners.
+
+## References
+
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate:
+A practical and powerful approach to multiple testing. *Journal of the Royal
+Statistical Society: Series B, 57*(1), 289-300.
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot based
+data analysis. *International Journal of Bifurcation and Chaos, 21*(4),
+1003-1017.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence bounds
+of recurrence-based complexity measures. *Physics Letters A, 373*(26),
+2245-2250.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

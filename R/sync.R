@@ -142,7 +142,8 @@ sync_network <- function(data, actor = NULL, action = NULL, value = NULL,
                          normalize = c("none", "unit", "zscore"),
                          rescale = c("none", "mean", "max"),
                          metric = c("euclidean", "maximum", "manhattan"),
-                         max_lag = 5L, iter = 1000L, seed = NULL) {
+                         max_lag = 5L, iter = 1000L, seed = NULL,
+                         non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -160,6 +161,7 @@ sync_network <- function(data, actor = NULL, action = NULL, value = NULL,
     .resolve_type(input$seqs, type), radius, embed,
     delay, normalize, rescale, metric, 2L, 2L, 0L, target_rr
   )
+  input$seqs <- .non_recurrent(input$seqs, non_recurrent, settings$type)
   units <- input$units
   team_key <- if ("team" %in% names(units)) {
     units$team

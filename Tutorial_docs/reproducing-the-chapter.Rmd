@@ -1,0 +1,470 @@
+---
+title: "Reproducing the chapter"
+subtitle: "Dever, *Detecting nonlinear patterns in education research: A tutorial on recurrence quantification analysis* (Advanced Learning Analytics Methods, chapter 14)"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5,
+                      fig.height = 6, fig.align = "center", dpi = 110,
+                      message = FALSE)
+old_options <- options(width = 150)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
+
+# ---- Comparison with the values printed in the chapter --------------------
+# A value of DynRQA is written with as many decimals as the chapter prints.
+decimals_of <- function(printed) {
+  ifelse(grepl(".", printed, fixed = TRUE),
+         nchar(sub("^[^.]*\\.?", "", printed)), 0L)
+}
+values_of <- function(fit) {
+  table <- summary(fit, digits = 12)
+  found <- unlist(table[intersect(
+    c("RR", "DET", "NRLINE", "maxL", "L", "ENTR", "rENTR", "LAM", "TT"),
+    names(table)
+  )])
+  c(found, catH = block_entropy(fit, digits = 12)$catH)
+}
+compared_with_chapter <- function(fit, printed) {
+  ours <- values_of(fit)[names(printed)]
+  written <- mapply(
+    \(value, digits) formatC(value, format = "f", digits = digits),
+    ours, decimals_of(printed)
+  )
+  data.frame(
+    Measure = names(printed),
+    Chapter = unname(printed),
+    DynRQA = unname(written),
+    Agreement = ifelse(written == printed, "yes", "no"),
+    row.names = NULL
+  )
+}
+value_of <- function(fit, measure, digits = 2) {
+  formatC(values_of(fit)[[measure]], format = "f", digits = digits)
+}
+```
+
+This page repeats the tutorial of Dever, *Detecting nonlinear patterns in
+education research: A tutorial on recurrence quantification analysis*, with
+DynRQA. The chapter gives three tutorials: auto-recurrence quantification
+analysis (aRQA), cross-recurrence quantification analysis (cRQA) and
+multidimensional recurrence quantification analysis (MdRQA).
+
+The page follows the chapter step by step and in the same order. It uses the
+data of the chapter, the parameters of the chapter and the object names of
+the chapter. After each analysis a table compares the values of DynRQA with
+the values printed in the chapter.
+
+## aRQA Tutorial
+
+The chapter computes the measures of two participants, each from their own
+categorical series, and compares them.
+
+### Loading the package
+
+```{r load, eval = FALSE}
+# Load and activate DynRQA package
+library('DynRQA')
+```
+
+### Calling the data
+
+The chapter uses the `eyemovement` dataset of the crqa package (Coco et al.,
+2021).
+
+```{r data}
+data(crqa, package = "crqa") # calling data
+```
+
+### Viewing the dataset
+
+```{r view}
+head(eyemovement) #View the dataset
+```
+
+The dataset has `r nrow(eyemovement)` rows and two columns, `listener` and
+`narrator`. The chapter treats the listener as Participant 1 and the narrator
+as Participant 2. Each number is a category.
+
+### One dataset per participant
+
+The chapter keeps one dataset per participant and changes each column to a
+factor.
+
+```{r split}
+#Keeping the listener column, changed to factor
+eyemovement_onlylistener <- transform(
+  subset(eyemovement, select = listener), listener = as.factor(listener)
+)
+#Keeping the narrator column, changed to factor
+eyemovement_onlynarrator <- transform(
+  subset(eyemovement, select = narrator), narrator = as.factor(narrator)
+)
+```
+
+### Setting the parameters
+
+The parameters of the chapter that DynRQA takes, under the names of the
+chapter.
+
+```{r parameters}
+#aRQA Parameters
+delay = 1; embed = 1;
+mindiagline = 2; minvertline = 2;
+tw = 0;
+datatype = "categorical"
+```
+
+A delay and an embedding dimension of 1 identify sequential patterns. Lines
+of at least two points are counted. The data are categorical, so only
+matching states recur.
+
+### aRQA of the listener
+
+The series is given once, and `action` names its column.
+
+```{r listener}
+# Renaming our dataset for ease of use
+ts1 <- eyemovement_onlylistener
+# Running aRQA on time series
+Listener_aRQA <- rqa(ts1, action = "listener",
+                     delay = delay, embed = embed,
+                     min_diag = mindiagline, min_vert = minvertline,
+                     theiler = tw, type = datatype)
+```
+
+The chapter notes a warning that factors are recoded as numerical
+identifiers. `rqa()` reads the states as they are and gives no warning.
+
+### Saving the result
+
+```{r save-listener, eval = FALSE}
+saveRDS(Listener_aRQA, file = "Listener_aRQA.rds") #Save Data
+```
+
+### Viewing the result
+
+Printing the result shows the table of measures.
+
+```{r view-listener}
+Listener_aRQA #View the measures
+```
+
+### aRQA of the narrator
+
+```{r narrator}
+ts2 <- eyemovement_onlynarrator
+narrator_aRQA <- rqa(ts2, action = "narrator",
+                     delay = delay, embed = embed,
+                     min_diag = mindiagline, min_vert = minvertline,
+                     theiler = tw, type = datatype)
+```
+
+```{r save-narrator, eval = FALSE}
+saveRDS(narrator_aRQA, file = "narrator_aRQA.rds")
+```
+
+### Output of the narrator
+
+The chapter prints the output of the narrator. `summary()` returns the table
+with the number of decimals asked for.
+
+```{r narrator-output}
+summary(narrator_aRQA, digits = 6)
+```
+
+The table holds the first nine measures of the chapter. `maxV`, `RATIO`,
+`DIV` and `VENTR` are further measures that the chapter does not report. The
+tenth measure of the chapter, `catH`, is returned by `block_entropy()`.
+
+```{r narrator-blocks}
+block_entropy(narrator_aRQA, digits = 6)
+```
+
+### Definitions of the measures
+
+The chapter defines its measures in a table (see also Coco et al., 2021).
+The measures have the same names in DynRQA.
+
+| Measure | Definition in the chapter |
+|---|---|
+| `RR`, recurrence rate | The percentage of recurrent points within the recurrence plot. |
+| `DET`, percent determinism | The percentage of recurrent points on diagonal line structures. |
+| `NRLINE` | Number of lines within the recurrence plot. |
+| `maxL` | The number of recurrent points on the longest diagonal line. |
+| `L` | The average length of all line structures. |
+| `ENTR`, entropy | The Shannon entropy of the diagonal line structures. |
+| `rENTR` | Normalized entropy measure. |
+| `LAM`, laminarity | Proportion of recurrent points on vertical line structures. |
+| `TT`, trapping time | The average length of vertical line structures. |
+| `catH` | Entropy of the rectangular block structures of categorical recurrence plots (Leonardi, 2018). |
+
+### Agreement with the chapter
+
+The narrator, for whom the chapter prints ten values:
+
+```{r agreement-narrator, echo = FALSE}
+narrator_table <- compared_with_chapter(narrator_aRQA, c(
+  RR = "19.9845", DET = "98.57515", NRLINE = "54541", maxL = "2000",
+  L = "14.44766", ENTR = "3.349063", rENTR = "0.632698", LAM = "99.38878",
+  TT = "26.13209", catH = "4.514792"
+))
+stopifnot(all(narrator_table$Agreement == "yes"))
+knitr::kable(narrator_table, align = "lrrc")
+```
+
+The ten values of DynRQA are those printed in the chapter.
+
+The listener, for whom the chapter gives two values in its text:
+
+```{r agreement-listener, echo = FALSE}
+listener_table <- compared_with_chapter(Listener_aRQA,
+                                        c(RR = "15.13", DET = "95.9"))
+stopifnot(all(listener_table$Agreement == "yes"))
+knitr::kable(listener_table, align = "lrrc")
+```
+
+### Recurrence plots
+
+The result is plotted directly. These are the two plots of Figure 2 of the
+chapter: the listener (Participant 1) on the left and the narrator
+(Participant 2) on the right.
+
+```{r plots, fig.show = "hold", out.width = "50%", fig.align = "default"}
+plot(Listener_aRQA)
+plot(narrator_aRQA)
+```
+
+The chapter compares the two participants on these measures. Participant 1
+has an `RR` of `r value_of(Listener_aRQA, "RR")` and a `DET` of
+`r value_of(Listener_aRQA, "DET", 1)`%. Participant 2 has an `RR` of
+`r value_of(narrator_aRQA, "RR")` and a `DET` of
+`r value_of(narrator_aRQA, "DET", 1)`%. The chapter reads the higher values
+of Participant 2 as more repetition and more predictable behaviour, and it
+notes the concentrations of recurrent points in the plot of the narrator.
+
+## cRQA Tutorial
+
+The chapter runs a categorical cross-recurrence analysis of the two
+participants, with the narrator as the first series and the listener as the
+second.
+
+### Calling and viewing the data
+
+```{r cross-data}
+data(crqa, package = "crqa")
+head(eyemovement) #View the dataset
+```
+
+### Setting the parameters
+
+The same parameters as in the aRQA tutorial.
+
+```{r cross-parameters}
+#cRQA parameters
+delay = 1; embed = 1;
+mindiagline = 2; minvertline = 2;
+tw = 0;
+datatype = "categorical"
+```
+
+### cRQA of the narrator and the listener
+
+The narrator is the first series and the listener is `y`. `with()` reads the
+two columns from the dataset.
+
+```{r cross}
+Tutorial_cRQA <- with(eyemovement,
+                      cross(narrator, y = listener,
+                            delay = delay, embed = embed,
+                            min_diag = mindiagline, min_vert = minvertline,
+                            theiler = tw, type = datatype))
+```
+
+### Recurrence rate and determinism
+
+The chapter extracts two measures, the recurrence rate and the percent
+determinism.
+
+```{r cross-metrics}
+crqaMetrics <- subset(summary(Tutorial_cRQA), select = c(RR, DET))
+crqaMetrics
+```
+
+```{r agreement-cross, echo = FALSE}
+cross_table <- compared_with_chapter(Tutorial_cRQA,
+                                     c(RR = "12.5229", DET = "98.95931"))
+stopifnot(all(cross_table$Agreement == "yes"))
+knitr::kable(cross_table, align = "lrrc")
+```
+
+Both values are those printed in the chapter, which reports them as a
+recurrence rate of 12.5% and a percent determinism of 99.0%. The chapter
+reads them as few repeated states that follow a predictable pattern when they
+occur.
+
+### Cross-recurrence plot
+
+Figure 3 of the chapter.
+
+```{r cross-plot}
+plot(Tutorial_cRQA)
+```
+
+The horizontal axis (`x`) holds the narrator and the vertical axis (`y`) the
+listener. The figure of the chapter holds the same points with the two axes
+exchanged, because it places the listener on the horizontal axis. As the
+chapter notes, the plot is not symmetric, because the two axes hold different
+series.
+
+## MdRQA Tutorial
+
+The chapter examines three participants of a team at once. Two time points
+recur when all three participants are in the same states at both (Wallot &
+Leonardi, 2018).
+
+### Loading the function
+
+The chapter loads a script and the SDMTools package for this analysis. No
+step is needed here: `md()` is part of DynRQA.
+
+### Creating the dataset
+
+The chapter draws a random dataset of three participants with 2,000 learning
+strategies each. It sets no seed, so its draws cannot be repeated. This page
+adds one line, a seed of 2026.
+
+```{r md-data}
+set.seed(2026)
+# Set the number of rows
+num_rows <- 2000
+
+# Define the strategies
+strategies <- c("planning", "monitoring", "goalsetting", "contentevaluation", "notetaking", "rereading")
+
+# Create the dataset
+dataset <- data.frame(
+  ParticipantA = sample(strategies, num_rows, replace = TRUE),
+  ParticipantB = sample(strategies, num_rows, replace = TRUE),
+  ParticipantC = sample(strategies, num_rows, replace = TRUE)
+)
+```
+
+### Viewing the dataset
+
+```{r md-view}
+head(dataset)
+```
+
+### MdRQA of the three participants
+
+The embedding dimension and the delay are 1, as in the chapter. The data
+frame is read as it is, with one column per participant.
+
+```{r md}
+mdrqa_res <- md(data = dataset, embed = 1, delay = 1)
+mdrqa_res
+```
+
+```{r md-blocks}
+block_entropy(mdrqa_res)
+```
+
+### Agreement with the chapter
+
+```{r agreement-md, echo = FALSE}
+md_table <- compared_with_chapter(mdrqa_res, c(
+  RR = "10.0483", DET = "19.47543", NRLINE = "36115", maxL = "2000",
+  L = "2.167465", ENTR = "0.3638623", rENTR = "0.2030754", LAM = "19.58814",
+  TT = "2.132071", catH = "0.6078642"
+))
+expected_rr <- 100 * (1 / num_rows + (1 - 1 / num_rows) / 6^3)
+knitr::kable(md_table, align = "lrrc")
+```
+
+Only `maxL` agrees. The data of the chapter are random draws without a seed,
+so its values cannot be repeated digit for digit. The difference is larger
+than the draws explain, however. Two time points recur when the three
+participants use the same three strategies at both. For three independent
+series drawn evenly from six strategies the probability is (1/6)^3^, or
+0.46%. The 2,000 points of the main diagonal add 0.05%, so the expected
+recurrence rate is `r formatC(expected_rr, format = "f", digits = 2)`%.
+DynRQA gives `r value_of(mdrqa_res, "RR")`%. The chapter prints 10.05%, which
+exact matching of three participants does not give on data drawn in this way.
+
+### Recurrence plot
+
+Figure 4 of the chapter.
+
+```{r md-plot}
+plot(mdrqa_res)
+```
+
+Apart from the main diagonal the plot holds few points, in line with a
+recurrence rate of `r value_of(mdrqa_res, "RR")`%. The figure of the chapter
+is densely filled, in line with its printed rate of 10.05%. The chapter reads
+its plot and measures as showing no decipherable pattern; the same reading
+holds here, since the three series are random.
+
+## Summary of the reproduction
+
+| Analysis | Values in the chapter | DynRQA |
+|---|---|---|
+| aRQA, listener | `RR` and `DET`, in the text | the same values |
+| aRQA, narrator | ten, printed | the same ten values |
+| cRQA, narrator and listener | `RR` and `DET`, printed | the same values |
+| MdRQA, three participants | ten, printed | `maxL` agrees; the others differ, as the printed values are not those of exact matching on such data |
+
+## Correspondence of the arguments
+
+The chapter passes sixteen arguments by position. DynRQA takes them by name.
+Those that concern distances are not needed for categorical data, which recur
+on exact matches.
+
+| Argument in the chapter | DynRQA | Difference |
+|---|---|---|
+| `ts1`, `ts2` | `data`, `y` | auto-recurrence takes the series once; cross-recurrence takes the second series as `y` |
+| `delay = 1` | `delay` | none |
+| `embed = 1` | `embed` | none |
+| `mindiagline = 2` | `min_diag` | renamed |
+| `minvertline = 2` | `min_vert` | renamed |
+| `tw = 0` | `theiler` | renamed |
+| `datatype = "categorical"` | `type` | renamed |
+| `rescale = 0`, `radius = 0`, `normalize = 0`, `metric = 'euclidean'` | left out | exact matching has no distance |
+| `whiteline = FALSE` | left out | white lines have a function of their own, `white_lines()` |
+| `recpt = FALSE`, `side = "both"` | left out | the input is always the series, and the whole plot is always used |
+| `method = 'crqa'` | left out | the function names the analysis: `rqa()`, `cross()`, `md()` |
+
+## References
+
+Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+Unidimensional and multidimensional methods for recurrence quantification
+analysis with crqa. *The R Journal, 13*(1), 145-163.
+
+Dever, D. Detecting nonlinear patterns in education research: A tutorial on
+recurrence quantification analysis. In M. Saqr & S. López-Pernas (Eds.),
+*Advanced learning analytics methods* (chapter 14, pp. 353-370). Springer.
+<https://doi.org/10.1007/978-3-031-95365-1_14>.
+<https://lamethods.org/book2/chapters/ch14-rqa/ch14-rqa.html>
+
+Leonardi, G. (2018). A method for the computation of entropy in the
+recurrence quantification analysis of categorical time series. *Physica A:
+Statistical Mechanics and its Applications, 512*, 824-836.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using
+cross-recurrence quantification analysis (CRQA), diagonal-cross-recurrence
+profiles (DCRP), and multidimensional recurrence quantification analysis
+(MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, 2232.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

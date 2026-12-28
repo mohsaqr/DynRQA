@@ -39,6 +39,10 @@
 #'   setting is varied.
 #' @param object A `dynrqa_sensitivity` result.
 #' @param measure For `plot()`: the measure to draw. Default `"DET"`.
+#' @param log For `plot()`: draw the logarithm to base 10 of the setting
+#'   and of the measure (default `FALSE`). On these axes Webber and Zbilut
+#'   (2005) look for the first minimum of the determinism over the radius.
+#'   Values of 0 have no logarithm and are left out.
 #' @param digits Number of decimals shown. Default 2.
 #' @param ... Not used.
 #'
@@ -83,6 +87,11 @@
 #' Wallot, S. (2017). Recurrence quantification analysis of processes and
 #' products of discourse: A tutorial in R. *Discourse Processes, 54*(5-6),
 #' 382-405. \doi{10.1080/0163853X.2017.1297921}
+#'
+#' Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis
+#' of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
+#' *Tutorials in contemporary nonlinear methods for the behavioral sciences*
+#' (pp. 26-94). National Science Foundation.
 #'
 #' @seealso [rqa()] for the settings. [radius()] and
 #'   [delay()] to choose them. [windowed()] for change along
@@ -235,8 +244,12 @@ summary.dynrqa_sensitivity <- function(object, digits = 2L, ...) {
 
 #' @rdname varied
 #' @export
-plot.dynrqa_sensitivity <- function(x, measure = "DET", ...) {
+plot.dynrqa_sensitivity <- function(x, measure = "DET", log = FALSE, ...) {
   .check_measure(measure)
+  .check(
+    is.logical(log) && length(log) == 1L && !is.na(log),
+    "`log` must be TRUE or FALSE."
+  )
   tab <- x$settings_table
   axis_var <- x$varied[1L]
   line_var <- if (length(x$varied) >= 2L) {
@@ -255,6 +268,12 @@ plot.dynrqa_sensitivity <- function(x, measure = "DET", ...) {
     by = list(at = tab[[axis_var]], line = key),
     FUN = \(v) mean(v, na.rm = TRUE)
   )
+  if (log) {
+    # a value of 0 has no logarithm: those points are left out
+    means <- means[which(means$at > 0 & means$x > 0), , drop = FALSE]
+    means$at <- log10(means$at)
+    means$x <- log10(means$x)
+  }
   series <- split(
     data.frame(at = means$at, value = means$x),
     factor(means$line, levels = unique(key))
@@ -270,8 +289,10 @@ plot.dynrqa_sensitivity <- function(x, measure = "DET", ...) {
     if (length(x$varied) > 2L) paste(x$varied[-(1:2)], collapse = ", ")
   )
   .plot_trajectories(series,
-    measure = if (length(averaged)) paste("mean", measure) else measure,
-    xlab = axis_var,
+    measure = paste0(
+      if (log) "log10 ", if (length(averaged)) "mean ", measure
+    ),
+    xlab = paste0(if (log) "log10 ", axis_var),
     main = sprintf("Sensitivity of %s to %s", measure, axis_var),
     subtitle = if (length(averaged)) {
       paste("mean over", paste(averaged, collapse = " and over "))

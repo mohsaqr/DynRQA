@@ -41,9 +41,16 @@
 #' @section Choosing the settings:
 #' [delay()] and [embedding()] guide the time-delay
 #' embedding of continuous data, and [false_neighbors()] provides an
-#' alternative test for the dimension. [radius()] determines the
-#' radius for a target recurrence rate. [order_patterns()] converts a
-#' continuous series into order patterns, which require no radius.
+#' alternative test for the dimension. [shared_embedding()] reduces the
+#' estimates of several series to one delay and one dimension. [radius()]
+#' determines the radius for a target recurrence rate. [order_patterns()]
+#' converts a continuous series into order patterns, which require no
+#' radius.
+#'
+#' @section Preparing the data:
+#' [event_series()] unfolds a log of timed events into a regularly sampled
+#' series of states. The argument `non_recurrent` of [rqa()] and the
+#' other analyses names states that never recur, such as silence.
 #'
 #' @section Describing the plot:
 #' [line_lengths()] and [white_lines()] describe the lines of a
@@ -61,7 +68,8 @@
 #' [bootstrapped()] provides confidence intervals for the line measures
 #' of one plot, and [surrogate()] tests measures against surrogate
 #' sequences. [group_measures()] summarizes groups of units, and
-#' [compared()] compares them. [varied()] repeats an analysis
+#' [compared()] compares them. [outcome_correlations()] relates the
+#' measures to an outcome of the units. [varied()] repeats an analysis
 #' over alternative settings.
 #'
 #' @section Interpretation and assumptions:
@@ -79,8 +87,9 @@
 #' names. `summary()` returns the full primary table as a tidy data frame.
 #' [get_results()] returns any table by name, including those available
 #' through [line_lengths()] and [lags()]. `plot()` draws one
-#' view per call. The examples use three bundled datasets,
-#' [group_regulation_long], [step_data] and [regulation_diary].
+#' view per call. The examples use four bundled datasets,
+#' [group_regulation_long], [step_data], [regulation_diary] and
+#' [meeting_turns].
 #'
 #' @references
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence

@@ -50,7 +50,7 @@ choose_radius(
 
 \method{summary}{dynrqa_radius}(object, digits = 2L, ...)
 
-\method{plot}{dynrqa_radius}(x, unit = NULL, digits = 2L, ...)
+\method{plot}{dynrqa_radius}(x, unit = NULL, digits = 2L, log = FALSE, ...)
 }
 \arguments{
 \item{data}{Sequence data: a long event log, a wide data frame or matrix
@@ -105,6 +105,10 @@ keeps every point of the plot.}
 
 \item{unit}{For \code{plot()}: the sequence to draw, given as a label from
 the \code{unit} column or as its row number. Default: the first.}
+
+\item{log}{For \code{plot()}: draw the logarithm to base 10 of the radius and
+of the recurrence rate (default \code{FALSE}). See the section on the
+scaling region. Distances of 0 have no logarithm and are left out.}
 }
 \value{
 An object of class \code{dynrqa_radius}.
@@ -152,6 +156,18 @@ in \code{\link[stats:quantile]{stats::quantile()}}. Tied distances can raise the
 recurrence rate above the target, and the \code{RR} column reports the rate
 achieved.
 }
+\section{Scaling region}{
+
+Webber and Zbilut (2005) advise a radius within the range in which the
+logarithm of the recurrence rate grows linearly with the logarithm of the
+radius, at a low recurrence rate, and possibly at the first minimum of
+the determinism over the radius. \code{plot(x, log = TRUE)} draws the first
+curve on these axes, and \code{plot(varied(fit, radius = ...), log = TRUE)}
+the second. The range is read from the plot: the functions do not select
+it, because the literature gives no rule for where the linear part
+begins and ends.
+}
+
 \section{Conditions}{
 
 \describe{
@@ -171,6 +187,9 @@ r <- radius(sunspot.year,
 r
 plot(r)
 
+# On logarithmic axes, to look for the linear scaling region
+plot(r, log = TRUE)
+
 # The same rule inside one call.
 rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 }
@@ -183,6 +202,11 @@ characteristics in different embedding dimensions. \emph{Chaos, 28}(8),
 Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot
 based data analysis. \emph{International Journal of Bifurcation and Chaos,
 21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
+
+Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis
+of nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
+\emph{Tutorials in contemporary nonlinear methods for the behavioral sciences}
+(pp. 26-94). National Science Foundation.
 }
 \seealso{
 \code{\link[=radius_curve]{radius_curve()}} for the recurrence rate at every radius.

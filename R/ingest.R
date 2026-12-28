@@ -127,6 +127,55 @@
   ))
 }
 
+# ---- states that never recur ------------------------------------------------
+# The positions of the states named in `non_recurrent` become missing, and a
+# missing value recurs with nothing (dead air in a communication log, a state
+# outside the question). No position is removed, so the time axis is kept.
+# A vector is marked value by value. A matrix is marked by row when `whole`
+# is TRUE (md(): a configuration recurs or not as a whole, so only a time
+# point at which every variable is in such a state is marked) and value by
+# value otherwise (joint(): every variable has a plot of its own).
+.non_recurrent <- function(seqs, states, type, whole = TRUE) {
+  if (is.null(states)) {
+    return(seqs)
+  }
+  .check(
+    is.atomic(states) && length(states) >= 1L && !anyNA(states),
+    "`non_recurrent` must name one or more states."
+  )
+  .check(
+    type == "categorical",
+    paste(
+      "`non_recurrent` names states of categorical data. Continuous",
+      "data recur within a radius; code a value as NA instead."
+    )
+  )
+  states <- as.character(states)
+  present <- unique(unlist(lapply(seqs, \(s) unique(as.character(s)))))
+  absent <- setdiff(states, present)
+  .check(
+    length(absent) == 0L,
+    sprintf(
+      "`non_recurrent` names %d state(s) that the data do not hold: %s.",
+      length(absent), paste(sQuote(absent, FALSE), collapse = ", ")
+    )
+  )
+  lapply(seqs, \(s) {
+    hit <- as.character(s) %in% states
+    if (!is.matrix(s)) {
+      s[hit] <- NA
+      return(s)
+    }
+    hit <- matrix(hit, nrow = nrow(s))
+    if (whole) {
+      s[rowSums(hit) == ncol(s), ] <- NA
+    } else {
+      s[hit] <- NA
+    }
+    s
+  })
+}
+
 # ---- long event logs --------------------------------------------------------
 # `split_group`: FALSE keeps `group` a label that must be constant within a
 # sequence; TRUE lets `group` (one or more columns) split each sequence into

@@ -109,7 +109,8 @@ joint <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
                       normalize = c("none", "unit", "zscore"),
                       rescale = c("none", "mean", "max"),
                       metric = c("euclidean", "maximum", "manhattan"),
-                      min_diag = 2L, min_vert = 2L, theiler = 0L) {
+                      min_diag = 2L, min_vert = 2L, theiler = 0L,
+                      non_recurrent = NULL) {
   type <- match.arg(type)
   normalize <- match.arg(normalize)
   rescale <- match.arg(rescale)
@@ -120,6 +121,7 @@ joint <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
     team, time_threshold
   )
   type <- .resolve_type(set$seqs, type)
+  set$seqs <- .non_recurrent(set$seqs, non_recurrent, type, whole = FALSE)
   if (type == "continuous" && !is.null(radius)) {
     .check(
       is.numeric(radius) && length(radius) >= 1L &&
