@@ -1,0 +1,580 @@
+---
+title: "Results and their tables: the motivation of ten learners"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 150)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+count <- function(value) format(value, big.mark = ",")
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+span <- function(table, column, rows, pick) two(pick(table[[column]][rows]))
+others <- function(table, column, pick) two(pick(table[[column]][table$unit != "Tariq"]))
+tables_of <- function(x) paste0("`", names(get_results(x, what = "all")), "`", collapse = ", ")
+```
+
+The functions of DynRQA that run an analysis return an object. Printing the object
+shows its main table, `summary()` returns that table as a data frame, `plot()` draws
+the result, and `get_results()` returns any of the tables the object holds by its name.
+
+This page shows the tables of each kind of result while it analyses ten learners at
+once. The series are their ratings of motivation, and one learner, Tariq, is followed
+through every step, because the ratings of Tariq change from wide swings to a narrow
+band within the study. The methods are explained at more length in the univariate and
+multivariate pages.
+
+## Data
+
+`regulation_diary` is included in the package. Ten learners, listed under pseudonyms,
+rated six scales on 78 or 79 occasions, each from 0 to 100.
+
+- **Person:** `name`. Each person gives one series.
+- **Order:** `occasion` numbers the occasions of a person.
+- **Value:** `Motivation`. Step 9 uses the other scales as well.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+head(regulation_diary)
+```
+
+```{r data-facts, include = FALSE}
+tariq <- subset(regulation_diary, name == "Tariq")
+early <- subset(tariq, occasion <= 29)$Motivation
+late <- subset(tariq, occasion > 29)$Motivation
+```
+
+The motivation of Tariq has a mean of `r two(mean(early))` and a standard deviation of
+`r two(sd(early))` over the first 29 occasions, and of `r two(mean(late))` and
+`r two(sd(late))` over the last 50.
+
+## Step 1. A fit and its tables
+
+`rqa()` analyses every person of the data as one series (Marwan et al., 2007). Each
+series is standardized with its own mean and standard deviation
+(`normalize = "zscore"`), and `target_rr` gives each the smallest radius at which at
+least 10% of the pairs of occasions recur.
+
+```{r fit}
+fit <- rqa(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
+           normalize = "zscore", target_rr = 10)
+fit
+```
+
+The table has one row per person. `get_results()` returns the same table as a data
+frame, and with `what = "all"` every table of the object, so `names()` lists what there
+is.
+
+```{r fit-names}
+names(get_results(fit, what = "all"))
+```
+
+```{r fit-digits}
+measures <- get_results(fit, what = "measures", digits = 4)
+print(subset(measures, unit == "Tariq", select = c(unit, n, radius, RR, DET, LAM, TT)),
+      digits = 4)
+```
+
+`digits =` sets the number of decimals. A radius of
+`r cell(measures, "radius", unit = "Tariq", digits = 4)` standard deviations is the
+smallest of the ten; those of the others lie between `r others(measures, "radius", min)`
+and `r others(measures, "radius", max)`. The recurrence rate of Tariq,
+`r cell(measures, "RR", unit = "Tariq")`, is twice the target, because the ratings take
+few distinct values and many pairs become recurrent at the same radius.
+
+```{r plot-metrics}
+plot(fit, type = "metrics", measure = "LAM")
+```
+
+`LAM`, the percentage of recurrent points on vertical lines, is
+`r cell(measures, "LAM", unit = "Tariq")` for Tariq and between
+`r others(measures, "LAM", min)` and `r others(measures, "LAM", max)` for the others. The
+point at the top of the plot is Tariq.
+
+The second table, `lines`, holds the number of lines of each length. A table of the
+object can be asked for one person with `unit =`.
+
+```{r fit-lines}
+get_results(fit, what = "lines", unit = "Tariq")
+```
+
+One diagonal line has 79 points. This is the main diagonal, on which every occasion is
+compared with itself. The other lines have at most seven points, seven occasions whose
+ratings recur elsewhere in the same order.
+
+## Step 2. Views of one plot
+
+`plot()` of a fit draws the recurrence plot of one person. The default,
+`style = "clean"`, shows the recurrent points alone.
+
+```{r plot-clean, fig.height = 6.6}
+plot(fit, unit = "Tariq")
+```
+
+With `style = "sequence"` the series is drawn along both axes.
+
+```{r plot-sequence, fig.height = 6.8}
+plot(fit, unit = "Tariq", style = "sequence")
+```
+
+The occasions after about 30 recur densely with each other. Of the earlier ones only a few
+recur with them, such as occasions 17 and 26, whose ratings were already low. The series
+along the axes shows why: large swings at first, and values near the bottom of the scale
+afterwards, with one peak at occasion 54, which leaves a white line across the dense
+block.
+
+`style = "difference"` shows the rating on the horizontal axis minus the rating on the
+vertical axis. `scale = "linear"` places the colour steps at equal differences, and
+`colors` replaces the palette, from the lowest to the highest value.
+
+```{r plot-difference, fig.height = 6.6}
+plot(fit, unit = "Tariq", style = "difference", scale = "linear",
+     colors = c("#D55E00", "#FFFFFF", "#0072B2"))
+```
+
+The blue columns on the left are early occasions with higher ratings than most others.
+Between occasions after 30 the difference stays within the middle step, which is white,
+except at occasion 54.
+
+## Step 3. Tables of the radius
+
+`radius()` returns the radius of each person as `radii` and the recurrence rate at every
+radius as `curve`.
+
+```{r radius}
+chosen_radius <- radius(regulation_diary, actor = "name", value = "Motivation",
+                        order = "occasion", target = 10, normalize = "zscore")
+get_results(chosen_radius)
+```
+
+```{r radius-curve}
+curve <- get_results(chosen_radius, what = "curve", unit = "Tariq")
+head(curve, 4)
+```
+
+```{r plot-radius}
+plot(chosen_radius, unit = "Tariq")
+```
+
+At a radius of 0, where only equal ratings recur, `r two(curve$rr[1])`% of the pairs of
+Tariq recur already, and the next possible radius gives `r two(curve$rr[2])`%. No radius
+lies between the two, so the target of 10% cannot be met more closely. The curve reaches
+`r two(max(curve$rr[curve$radius <= 0.75]))`% at a radius of 0.75 and rises slowly after it:
+most ratings lie close together, and a few lie far away.
+
+## Step 4. Tables of the delay and the dimension
+
+`delay()` finds the lag at which the average mutual information first stops decreasing
+(Fraser & Swinney, 1986). Its tables are `delays` and `curve`.
+
+```{r delay}
+delays <- delay(regulation_diary, actor = "name", value = "Motivation", order = "occasion")
+get_results(delays)
+```
+
+```{r delay-curve}
+get_results(delays, what = "curve", unit = "Tariq", digits = 3)
+```
+
+```{r plot-delay}
+plot(delays, unit = "Tariq")
+```
+
+```{r delay-table, include = FALSE}
+chosen <- summary(delays)
+```
+
+The delay lies between `r min(chosen$delay)` and `r max(chosen$delay)` occasions over the
+ten learners and is `r cell(chosen, "delay", unit = "Tariq", digits = 0)` for Tariq. After
+that lag the information keeps falling slowly, so the choice rests on one small rise.
+
+`embedding()` finds the dimension at which the statistic `E1` of Cao (1997) stops changing.
+Its tables are `dimensions` and `statistics`.
+
+```{r embedding}
+dimensions <- embedding(regulation_diary, actor = "name", value = "Motivation",
+                        order = "occasion", dim_max = 8)
+get_results(dimensions)
+```
+
+```{r embedding-statistics}
+get_results(dimensions, what = "statistics", unit = "Tariq")
+```
+
+```{r plot-embedding}
+plot(dimensions, unit = "Tariq")
+```
+
+```{r embedding-table, include = FALSE}
+found <- summary(dimensions)
+```
+
+For `r sum(is.na(found$dimension))` of the ten learners `E1` does not settle at any dimension
+up to 8, which the warning reports, and `NA` stands in their rows. The `E1` of Tariq
+comes near 1 at dimension 5 and falls again. The dimension of these short series thus
+remains open, and the fit of Step 1 uses no embedding (`embed = 1`).
+
+## Step 5. The table of the windows
+
+`windowed()` recomputes the measures in windows of consecutive occasions, with the radius
+of the fit (Webber & Zbilut, 2005). It has one table, `windows`, with one row per person and
+window.
+
+```{r windows}
+windows <- windowed(fit, window = 30, step = 6)
+by_window <- get_results(windows)
+subset(by_window, unit == "Tariq")
+```
+
+```{r plot-windows}
+plot(windows, measure = "RR")
+```
+
+With more than eight persons the plot draws each in grey and their mean in black. `unit =`
+names the persons to show, in colour.
+
+```{r plot-windows-three}
+plot(windows, measure = "RR", unit = c("Tariq", "Kofi", "Amara"))
+```
+
+`RR` of Tariq rises from `r cell(by_window, "RR", unit = "Tariq", window = 1)` in the first
+window to `r cell(by_window, "RR", unit = "Tariq", window = 7)` in the seventh. That of Kofi
+rises in the last windows and that of Amara stays between
+`r two(min(subset(by_window, unit == "Amara")$RR))` and
+`r two(max(subset(by_window, unit == "Amara")$RR))`. The mean over the ten hides these
+courses: it lies between `r two(min(tapply(by_window$RR, by_window$window, mean)))` and
+`r two(max(tapply(by_window$RR, by_window$window, mean)))`.
+
+## Step 6. Tables of a surrogate test
+
+`surrogate()` compares each measure with its values in surrogate series. Its tables are
+`tests`, one row per person and measure, and `draws`, one row per surrogate. The method
+decides what the surrogates share with the series, and so what the test is about. Three
+methods keep the autocorrelation.
+
+`"fourier"` keeps the power spectrum of the series and draws its phases at random, which
+gives values with a normal distribution (Theiler et al., 1992).
+
+```{r surrogate-fourier}
+fourier <- surrogate(fit, method = "fourier", iter = 199, seed = 1)
+of_fourier <- get_results(fourier, what = "tests")
+subset(of_fourier, unit == "Tariq" & measure %in% c("DET", "LAM"))
+```
+
+```{r plot-fourier}
+plot(fourier, unit = "Tariq", measure = "LAM")
+```
+
+`LAM` of Tariq is far above every surrogate, whose mean is
+`r cell(of_fourier, "surrogate_mean", unit = "Tariq", measure = "LAM")`. This does not show
+that the order of the ratings is unusual. Most ratings of Tariq lie close together near 0
+and normally distributed values do not, so the surrogates differ from the series already in
+their values.
+
+`"aaft"` rescales the surrogates to the values of the series (Theiler et al., 1992), and
+`"iaaft"` repeats this until the spectrum fits as well (Schreiber & Schmitz, 1996).
+
+```{r surrogate-aaft}
+aaft <- surrogate(fit, method = "aaft", iter = 199, seed = 1)
+of_aaft <- get_results(aaft, what = "tests")
+subset(of_aaft, unit == "Tariq" & measure %in% c("DET", "LAM"))
+```
+
+```{r plot-aaft}
+plot(aaft, unit = "Tariq", measure = "LAM")
+```
+
+```{r surrogate-iaaft}
+iaaft <- surrogate(fit, method = "iaaft", iter = 199, seed = 1)
+of_iaaft <- get_results(iaaft, what = "tests")
+subset(of_iaaft, unit == "Tariq" & measure %in% c("DET", "LAM"))
+```
+
+```{r plot-iaaft, fig.height = 5.4}
+plot(iaaft, unit = "Tariq", type = "measures")
+```
+
+With the same ratings in every surrogate, `LAM` lies in the middle of the surrogates, with a
+`p` of `r cell(of_aaft, "p", unit = "Tariq", measure = "LAM", digits = 3)` for `"aaft"` and
+`r cell(of_iaaft, "p", unit = "Tariq", measure = "LAM", digits = 3)` for `"iaaft"`. `DET`
+is higher than in most surrogates: its `p` is
+`r cell(of_iaaft, "p", unit = "Tariq", measure = "DET", digits = 3)` for `"iaaft"`, and
+`r cell(of_iaaft, "p_adjusted", unit = "Tariq", measure = "DET", digits = 3)` after the
+correction over the ten persons, which gives no support at the usual level. In the plot
+`DET`, `NRLINE` and `RATIO` lie outside the band of 1.96 standard deviations, and no point is
+filled, because no adjusted `p` is below .05.
+
+The `draws` are the values behind a histogram.
+
+```{r surrogate-draws}
+draws <- get_results(iaaft, what = "draws", unit = "Tariq", measure = "DET")
+head(draws, 3)
+```
+
+In `r sum(draws$value >= draws$observed)` of the `r nrow(draws)` surrogates `DET` is at least as
+high as that of Tariq.
+
+## Step 7. Tables of a recurrence network
+
+`recurrence_network()` reads each plot as a network in which occasions that recur are linked
+(Donner et al., 2010). Its tables are `measures`, one row per person, and `nodes`, one row per
+occasion.
+
+```{r network}
+network <- recurrence_network(fit)
+get_results(network)
+```
+
+```{r network-nodes}
+nodes <- get_results(network, what = "nodes", unit = "Tariq")
+print(nodes, n = 5)
+```
+
+```{r plot-network}
+plot(network, unit = "Tariq", measure = "degree")
+```
+
+```{r network-table, include = FALSE}
+of_network <- summary(network)
+```
+
+The network of Tariq has the most links of the ten,
+`r cell(of_network, "links", unit = "Tariq", digits = 0)`, and also the most connected parts,
+`r cell(of_network, "components", unit = "Tariq", digits = 0)`. The two come from different
+parts of the study. An occasion is linked with `r span(nodes, "degree", 1:29, mean)` others on
+average over the first 29 occasions, where `r sum(nodes$degree[1:29] == 0)` have no link at
+all, and with `r span(nodes, "degree", 30:79, mean)` over the last 50. An occasion without links counts
+as a part of its own.
+
+## Step 8. The table of settings
+
+`varied()` repeats the fit over every combination of the settings named. Its table,
+`settings`, has one row per person and combination.
+
+```{r varied}
+alternatives <- varied(fit, target_rr = c(5, 10, 15, 20), min_vert = c(2, 3))
+settings <- get_results(alternatives)
+subset(settings, unit == "Tariq")
+```
+
+```{r plot-varied}
+plot(alternatives, measure = "LAM")
+```
+
+The plot shows the mean over the ten persons. `LAM` rises with the target rate, and with lines
+of at least three points it is less than half as high at every rate. For Tariq the targets of
+10, 15 and 20 give the same radius, and so the same values. The step from
+two to three points lowers it from
+`r cell(settings, "LAM", unit = "Tariq", target_rr = 10, min_vert = 2)` to
+`r cell(settings, "LAM", unit = "Tariq", target_rr = 10, min_vert = 3)` at the target of the
+fit. The value of Tariq is highest among the ten at
+`r sum(vapply(split(settings, settings$setting), \(rows) rows$unit[which.max(rows$LAM)] == "Tariq", logical(1)))`
+of the 8 settings.
+
+## Step 9. Tables for several series
+
+The functions for several series take one row per rating. Here the six scales of Tariq are
+stacked, with the scale as the actor and the person as the team.
+
+```{r long}
+scales <- c("Motivation", "Enjoyment", "Anxiety", "Efficacy", "Effort", "Regulation")
+person <- subset(regulation_diary, name == "Tariq")
+ratings <- reshape(person, direction = "long", varying = scales, v.names = "score",
+                   timevar = "scale", times = scales, idvar = "occasion")
+```
+
+A `joint()` result (Romano et al., 2004) has the tables of a fit and `radii`, the radius of
+each variable.
+
+```{r joint}
+three <- subset(ratings, scale %in% c("Motivation", "Enjoyment", "Effort"))
+together <- joint(three, actor = "scale", value = "score", order = "occasion",
+                  team = "name", normalize = "zscore", target_rr = 10)
+get_results(together)
+```
+
+```{r joint-radii}
+get_results(together, what = "radii")
+```
+
+```{r plot-joint, fig.height = 6.6}
+plot(together)
+```
+
+In all three scales together, `r cell(summary(together), "RR")`% of the pairs of occasions recur.
+Away from the main diagonal nearly all of these points join two occasions after about 30, so
+the three scales were steady in the same part of the study.
+
+A `diagonal_profile()` result has `peaks`, one row per pair with the test of its highest lag,
+and `profile`, one row per pair and lag (Wallot & Leonardi, 2018).
+
+```{r profile}
+profiles <- diagonal_profile(ratings, actor = "scale", value = "score", order = "occasion",
+                             team = "name", normalize = "zscore", target_rr = 10,
+                             max_lag = 5, iter = 199, seed = 1)
+peaks <- get_results(profiles, what = "peaks")
+subset(peaks, x == "Motivation")
+```
+
+```{r profile-lags}
+by_lag <- get_results(profiles, what = "profile", unit = "Tariq | Motivation ~ Effort")
+by_lag
+```
+
+```{r plot-profile}
+plot(profiles, unit = "Tariq | Motivation ~ Effort")
+```
+
+`Motivation` and `Effort` are most often at a similar level on the same occasion, with a
+recurrence of `r cell(by_lag, "recurrence", lag = 0)`% at lag 0 against
+`r cell(by_lag, "chance", lag = 0)`% over the whole plot. The `p` of this peak is
+`r cell(peaks, "p", x = "Motivation", y = "Effort", digits = 3)`, and
+`r cell(peaks, "p_adjusted", x = "Motivation", y = "Effort", digits = 3)` after the correction
+over the 15 pairs.
+
+A `sync_network()` result has `edges`, one row per ordered pair, and `nodes`, one row per
+member.
+
+```{r sync}
+scale_network <- sync_network(ratings, actor = "scale", value = "score", order = "occasion",
+                              team = "name", normalize = "zscore", target_rr = 10,
+                              max_lag = 3, iter = 199, seed = 1)
+edges <- get_results(scale_network, what = "edges")
+subset(edges, from == "Motivation")
+```
+
+```{r sync-nodes}
+members <- get_results(scale_network, what = "nodes")
+members
+```
+
+```{r plot-sync, fig.width = 7.6, fig.height = 6.4}
+plot(scale_network, type = "heatmap")
+```
+
+The two largest weights lie on the diagonal, from `Motivation` and from `Regulation` to
+themselves, both at lag 2: two occasions later these scales were at a similar level more often
+than over the whole plot. The lowest adjusted `p` of the 36 edges is
+`r two(min(edges$p_adjusted), 3)`, so the network gives no support for a lead of one scale over
+another.
+
+## Step 10. Tables of each result
+
+The names below are those `get_results(x, what = "all")` returns for the objects of this page.
+The first table of each is its main one.
+
+| Result of | Tables |
+|:--|:--|
+| `rqa()`, `md()`, `cross()` | `r tables_of(fit)` |
+| `joint()` | `r tables_of(together)` |
+| `radius()` | `r tables_of(chosen_radius)` |
+| `delay()` | `r tables_of(delays)` |
+| `embedding()` | `r tables_of(dimensions)` |
+| `windowed()` | `r tables_of(windows)` |
+| `surrogate()` | `r tables_of(iaaft)` |
+| `recurrence_network()` | `r tables_of(network)` |
+| `varied()` | `r tables_of(alternatives)` |
+| `diagonal_profile()` | `r tables_of(profiles)` |
+| `sync_network()` | `r tables_of(scale_network)` |
+
+The result of `compared()`, shown in the categorical page, has one table, `comparisons`. The
+other functions, such as `state_measures()`, `recurrence_trend()` and `bootstrapped()`, return
+their table directly, and `plot()` draws it.
+
+## Reference
+
+The calls below list other ways to reach the tables. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# The same tables from their own functions
+summary(fit)                                     # measures
+line_lengths(fit, unit = "Tariq")                # lines
+radius_curve(chosen_radius, unit = "Tariq")      # curve of the radius
+mutual_information(delays, unit = "Tariq")       # curve of the delay
+cao_statistics(dimensions, unit = "Tariq")       # statistics
+surrogate_draws(iaaft, unit = "Tariq")           # draws
+recurrence_nodes(network, unit = "Tariq")        # nodes of the recurrence network
+lags(profiles, unit = "Tariq | Motivation ~ Effort")   # profile
+joint_radii(together)                            # radii of the joint plot
+
+# Printing and saving
+print(get_results(windows), n = Inf)             # every row
+summary(fit, digits = 4)                         # four decimals
+write.csv(get_results(fit), "measures.csv", row.names = FALSE)   # a file of the measures
+
+# Other plots
+plot(fit, unit = "Kofi", style = "structure")    # another person
+plot(windows, measure = "LAM", unit = "Tariq", interval = TRUE)  # with bootstrap intervals
+plot(network, unit = "Tariq", measure = "local_clustering")      # another node measure
+```
+
+## Assumptions
+
+- Each series is standardized with one mean and one standard deviation. The level and the
+  spread of the ratings of Tariq changed during the study, so one radius does not fit both
+  parts equally.
+- Equal ratings recur at any radius, so the recurrence rates exceed the target by different
+  amounts in different persons.
+- The measures depend on the target rate, the minimum line length of two and the absence of
+  embedding (`embed = 1`).
+- The surrogates of Step 6 take the series as stationary. A change of level or spread also
+  makes a measure differ from them.
+- Time is counted in occasions, and the interval between two occasions is not known.
+- Tables hold their numbers with the decimals asked for, two by default. `p` is never rounded.
+
+## References
+
+Cao, L. (1997). Practical method for determining the minimum embedding dimension of a scalar
+time series. *Physica D, 110*(1-2), 43-50.
+
+Donner, R. V., Zou, Y., Donges, J. F., Marwan, N., & Kurths, J. (2010). Recurrence networks: A
+novel paradigm for nonlinear time series analysis. *New Journal of Physics, 12*(3), 033025.
+
+Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for strange attractors from
+mutual information. *Physical Review A, 33*(2), 1134-1140.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots for the analysis of
+complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). Multivariate recurrence plots.
+*Physics Letters A, 330*(3-4), 214-223.
+
+Schreiber, T., & Schmitz, A. (1996). Improved surrogate data for nonlinearity tests. *Physical
+Review Letters, 77*(4), 635-638.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992). Testing for
+nonlinearity in time series: The method of surrogate data. *Physica D, 58*(1-4), 77-94.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using cross-recurrence
+quantification analysis (CRQA), diagonal-cross-recurrence profiles (DCRP), and multidimensional
+recurrence quantification analysis (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*,
+Article 2232.
+
+Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis of nonlinear dynamical
+systems. In M. A. Riley & G. C. Van Orden (Eds.), *Tutorials in contemporary nonlinear methods for
+the behavioral sciences* (pp. 26-94). National Science Foundation.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

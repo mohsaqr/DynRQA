@@ -1,0 +1,829 @@
+---
+title: "Univariate recurrence analysis of daily step counts"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 130)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+count <- function(value) format(value, big.mark = ",")
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+span <- function(table, column, rows, pick) two(pick(table[[column]][rows]))
+steps <- function(days, pick) count(round(pick(step_data$Steps[days])))
+at <- function(table, column, measure, pick = which.max, digits = 0) {
+  two(table[[column]][pick(table[[measure]])], digits)
+}
+```
+
+Recurrence quantification analysis captures how a time series returns to
+values it has taken before. A recurrence plot marks every pair of time points
+with similar values, and the measures summarize how many pairs recur and
+whether the recurrences form lines, which indicate repeated sequences or
+persistence at one level.
+
+This page analyses one continuous series: the steps one person walked on each
+of 861 consecutive days. It follows the series from the choice of the delay,
+the embedding dimension and the radius to the fit and its plots, then
+describes the lines, the texture of the plot and its network, follows the
+measures over time, and ends with two surrogate tests, a bootstrap interval, a
+sensitivity analysis and a comparison of the calendar years. The analysis of
+coded actions is in the categorical page, and the analysis of several series at
+once in the multivariate page.
+
+## Data
+
+`step_data` is included in the package. It holds the daily step count of one
+person from 18 November 2020 to 28 March 2023, without a missing day.
+
+- **Person:** `ID`, the same on every row.
+- **Order:** `Seq` numbers the days from 1 to 861.
+- **Value:** `Steps`, the number of steps on that day.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+head(step_data)
+```
+
+The counts range from `r count(min(step_data$Steps))` to
+`r count(max(step_data$Steps))` steps, with a mean of
+`r count(round(mean(step_data$Steps)))`.
+
+## Step 1. Dependence in time
+
+The delay is the lag at which a value carries little information about the
+values that follow it. `delay()` takes the first lag at which the average
+mutual information stops decreasing (Fraser & Swinney, 1986).
+
+```{r delay}
+chosen_delay <- delay(step_data, actor = "ID", value = "Steps", order = "Seq")
+chosen_delay
+```
+
+`mutual_information()` returns the curve behind that choice, with one row per
+lag.
+
+```{r mutual-information}
+information <- mutual_information(chosen_delay)
+print(information, n = 6)
+```
+
+```{r plot-delay}
+plot(chosen_delay)
+```
+
+The information falls from `r cell(information, "ami", lag = 0)` at lag 0,
+where the series is compared with itself, to
+`r cell(information, "ami", lag = 1)` at lag 1, and stays between
+`r span(information, "ami", -1, min)` and `r span(information, "ami", -1, max)`
+at every later lag. The first lag at which it stops decreasing is
+`r cell(summary(chosen_delay), "delay", digits = 0)`, so one day already
+removes most of what the count of one day says about another.
+
+With `method = "acf"` the delay is the first lag at which the autocorrelation
+reaches 0 (Kantz & Schreiber, 2004). `autocorrelation()` returns that curve.
+
+```{r acf}
+by_correlation <- delay(step_data, actor = "ID", value = "Steps", order = "Seq",
+                        method = "acf")
+correlations <- autocorrelation(by_correlation)
+print(correlations, n = 6)
+```
+
+```{r plot-acf}
+plot(by_correlation)
+```
+
+The autocorrelation is `r cell(correlations, "acf", lag = 1)` at lag 1 and
+still `r cell(correlations, "acf", lag = 20)` at lag 20. It does not reach 0,
+which the warning reports, so this criterion returns no delay. A small
+correlation that persists over all 20 lags is what a series with a slowly
+changing level produces.
+
+## Step 2. Embedding dimension
+
+A single value may not identify the state of a system. Time-delay embedding
+replaces each value by a vector of `embed` values taken `delay` apart, and
+two functions estimate how many values are needed. `false_neighbors()` counts,
+for every dimension, the nearest neighbours that move apart when one more
+value is added (Kennel et al., 1992). In the right dimension the percentage
+`fnn` is close to 0.
+
+```{r fnn}
+false_near <- false_neighbors(step_data, actor = "ID", value = "Steps", order = "Seq",
+                              delay = 1, dim_max = 8)
+false_near
+```
+
+```{r plot-fnn}
+plot(false_near)
+```
+
+`fnn` falls from `r cell(false_near, "fnn", dimension = 1)` in one dimension
+to its lowest value, `r two(min(false_near$fnn))`, at dimension
+`r at(false_near, "dimension", "fnn", which.min)`, and then rises again. It
+never approaches 0. The two columns before it are the two criteria of the
+method: `distance` counts neighbours that move apart relative to their
+distance, and `size` counts neighbours that end up far apart relative to the
+size of the series. The second criterion was added for noisy series, where
+the neighbours in high dimensions are not close to begin with, and here it
+is the one that rises.
+
+`embedding()` follows Cao (1997). `E1` compares the distance between
+neighbours in one dimension with the next and stops changing once the
+dimension is large enough. `E2` separates a deterministic series from a random
+one: for random data it is close to 1 in every dimension.
+
+```{r embedding}
+chosen_dimension <- embedding(step_data, actor = "ID", value = "Steps", order = "Seq",
+                              delay = 1, dim_max = 12)
+chosen_dimension
+```
+
+```{r cao}
+statistics <- cao_statistics(chosen_dimension)
+statistics
+```
+
+```{r plot-embedding}
+plot(chosen_dimension)
+```
+
+`E1` reaches the threshold of 0.95 only at dimension
+`r cell(summary(chosen_dimension), "dimension", digits = 0)`. `E2` lies between
+`r two(min(statistics$E2, na.rm = TRUE))` and
+`r two(max(statistics$E2, na.rm = TRUE))` over all dimensions, which is the
+pattern Cao describes for a random series. Neither method points to a
+low-dimensional state behind the counts, so the series is analysed without
+embedding (`embed = 1`, the default): each day is compared by its own count.
+Step 12 shows what the choice changes.
+
+## Step 3. Radius
+
+Two days recur when their counts differ by at most the radius. `radius()`
+finds the smallest radius at which the percentage of recurrent pairs reaches
+`target`; a fixed rate keeps the measures comparable across series (Marwan,
+2011). With `normalize = "zscore"` the counts are standardized with their own
+mean and standard deviation, so the radius is in standard deviations.
+
+```{r radius}
+chosen_radius <- radius(step_data, actor = "ID", value = "Steps", order = "Seq",
+                        target = 5, normalize = "zscore")
+chosen_radius
+```
+
+```{r plot-radius}
+plot(chosen_radius)
+```
+
+The radius is `r cell(summary(chosen_radius), "radius")` standard deviations,
+about
+`r count(round(summary(chosen_radius)$radius * sd(step_data$Steps)))` steps.
+`radius_curve()` returns the recurrence rate at every radius the series can
+take. The rows around the target show how finely the rate can be set.
+
+```{r radius-curve}
+curve <- radius_curve(chosen_radius)
+near_target <- subset(curve, rr > 4.98 & rr < 5.03)
+print(near_target, digits = 4)
+```
+
+The curve has `r count(nrow(curve))` rows, one per distinct distance between
+two days. Near the target the rate rises by
+`r two(max(diff(near_target$rr)))` percentage points from one row to the next,
+so a target of 5% is reached almost exactly, at
+`r cell(summary(chosen_radius), "RR")`.
+
+## Step 4. Fit
+
+`rqa()` takes the same arguments, with the target given as `target_rr`, and
+returns the measures of Marwan et al. (2007). `RR` is the percentage of pairs
+that recur. `DET` (determinism) is the percentage of recurrent points on
+diagonal lines of at least two points, which form when a run of counts is
+repeated in the same order. `LAM` (laminarity) is the same percentage for
+vertical lines, which form when the counts stay near one level on consecutive
+days. `L` and `TT` are the mean lengths of the diagonal and the vertical
+lines. `?rqa` defines the other columns.
+
+```{r fit}
+fit <- rqa(step_data, actor = "ID", value = "Steps", order = "Seq",
+           normalize = "zscore", target_rr = 5)
+fit
+```
+
+```{r fit-table, include = FALSE}
+measures <- summary(fit)
+shares <- c(diagonal = measures$DET, vertical = measures$LAM)
+```
+
+`DET` is `r cell(measures, "DET")` and `LAM` is `r cell(measures, "LAM")`:
+most recurrent points lie on no line, and more lie on vertical than on
+diagonal lines. The longest vertical line, `maxV`, covers
+`r cell(measures, "maxV", digits = 0)` days. `maxL` is
+`r cell(measures, "maxL", digits = 0)`, the length of the series, because
+every day recurs with itself and this main diagonal is kept by default
+(`theiler = 0`).
+
+## Step 5. Recurrence plot
+
+Both axes of the recurrence plot are the day, and a filled cell marks two days
+that recur. With `style = "sequence"` the series is drawn along both axes.
+
+```{r plot-sequence, fig.height = 6.8}
+plot(fit, style = "sequence", point_size = 3)
+```
+
+The points are spread over the whole plot, and their density varies in broad
+bands. They are densest around the centre, roughly between days 300 and 500,
+where the series along the axes moves in a narrow band. Two light bands stand
+out. The one near day 250 is a period of high counts, with a mean of
+`r steps(241:260, mean)` steps over days 241 to 260. The one near day 770 is a
+period in which the counts swung widely, with a standard deviation of
+`r steps(761:780, sd)` steps over days 761 to 780, against
+`r steps(300:500, sd)` over days 300 to 500.
+
+With `style = "structure"` each recurrent point takes the colour of the
+structure it belongs to: a diagonal line, a vertical line, both, or neither.
+These are the points that `DET` and `LAM` count, and the key gives the share
+of each. The share on diagonal lines plus the share on both equals `DET`.
+
+```{r plot-structure, fig.width = 8.6, fig.height = 6.6}
+plot(fit, style = "structure", point_size = 3)
+```
+
+Grey, the colour of isolated points, dominates everywhere. The lines are
+scattered among them and do not gather in one block.
+
+The next two views show the differences between days before the radius is
+applied. `style = "distance"` shades every pair by its distance, darkest where
+the counts are closest. The colour steps are placed at shares of all pairs,
+listed in the key.
+
+```{r plot-distance, fig.height = 6.6}
+plot(fit, style = "distance")
+```
+
+The darkest region again lies between about days 300 and 500. The light lines
+that cross the plot are single days with unusual counts, which are far from
+almost every other day.
+
+`style = "difference"` adds the direction: a cell shows the count on the
+horizontal axis minus the count on the vertical axis, blue where it is higher
+and red where it is lower. This view is a display of this package with no
+counterpart in the recurrence literature, so it is read as a picture of the
+data.
+
+```{r plot-difference, fig.height = 6.6}
+plot(fit, style = "difference")
+```
+
+The columns of the first 100 days are mostly red: the person walked less then
+than on most other days. The columns near day 250 are blue, the period of high
+counts, and in the columns after day 700 narrow blue and red stripes alternate.
+
+## Step 6. Line lengths
+
+`line_lengths()` tabulates the lines behind `DET` and `LAM`. The column
+`count` is the number of lines of each `length`, and `counted` marks the
+lengths that reach the minimum of two points.
+
+```{r line-lengths}
+lengths_of_lines <- line_lengths(fit)
+lengths_of_lines
+```
+
+The one diagonal line of `r cell(measures, "maxL", digits = 0)` points is the
+main diagonal. Apart from it, the longest has four points, which is a run of
+four days whose counts recur elsewhere in the same order, and
+`r count(lengths_of_lines$count[2])` of the counted diagonal lines have two.
+The main diagonal would stretch the axis of a plot of these lengths, so the
+fit is repeated with `theiler = 1`, which leaves it out.
+
+```{r off-diagonal}
+off_diagonal <- rqa(step_data, actor = "ID", value = "Steps", order = "Seq",
+                    normalize = "zscore", target_rr = 5, theiler = 1)
+off_diagonal
+```
+
+```{r plot-lines}
+plot(off_diagonal, type = "lines")
+```
+
+Both distributions fall steeply on the logarithmic scale, and the vertical
+lines reach greater lengths than the diagonal lines. Without the main diagonal
+`DET` is `r cell(summary(off_diagonal), "DET")` instead of
+`r cell(measures, "DET")`.
+
+## Step 7. Texture of the plot
+
+Three functions describe the plot as a whole. `recurrence_trend()` fits a
+straight line to the percentage of recurrent points on each diagonal against
+its distance from the main diagonal, and `TREND` is the slope multiplied by
+1000 (Webber & Zbilut, 1994). A negative value indicates that recurrence
+fades with the distance in time. The outermost diagonals hold few cells and
+are left out; `diagonals` is the number used.
+
+```{r trend}
+trend <- recurrence_trend(fit)
+trend
+```
+
+```{r plot-trend}
+plot(trend)
+```
+
+`TREND` is `r cell(trend, "TREND")`: over 100 days of distance the fitted
+recurrence rate falls by `r two(abs(trend$TREND) / 10)` percentage points.
+The points of the plot scatter around the line much more widely than the line
+falls, so days far apart recur nearly as often as days close together.
+
+`white_lines()` summarizes the runs of non-recurrent cells in the columns of
+the plot. The length of a run is the number of days the series stays away from
+a count before it returns to it (Ngamga et al., 2012). `NWLINE` is the number
+of runs, `W` their mean length, `maxW` the longest and `WENTR` the entropy of
+their lengths.
+
+```{r white}
+white <- white_lines(fit)
+white
+```
+
+```{r plot-white}
+plot(white)
+```
+
+On average the series stays away from a count for `r cell(white, "W")` days. The
+number of runs falls with their length, and a few runs last several hundred
+days; the longest lasts `r cell(white, "maxW", digits = 0)`.
+
+`lacunarity()` measures how unevenly the recurrent points fill the plot
+(Braun et al., 2021). The plot is cut into square boxes of `box` days on each
+side and the recurrent points in each box are counted. `lacunarity` is 1 when
+every box holds the same number of points and rises as the counts differ more.
+`normalized` also takes the non-recurrent cells into account and runs from 0
+towards 1.
+
+```{r lacunarity}
+gaps <- lacunarity(fit)
+gaps
+```
+
+```{r plot-lacunarity}
+plot(gaps)
+```
+
+`lacunarity` falls from `r cell(gaps, "lacunarity", box = 2)` with boxes of two
+days to `r cell(gaps, "lacunarity", box = 32)` with boxes of 32, about a month,
+and `r two(tail(gaps$lacunarity, 1))` with the largest boxes. The points are
+spread unevenly from day to day and nearly evenly over months.
+
+## Step 8. Recurrence network
+
+`recurrence_network()` reads the plot as a network: days are nodes, and two
+days are linked when they recur (Marwan et al., 2009; Donner et al., 2010). A
+day is not linked to itself. `density` is the share of possible links that are
+present, `transitivity` the share of connected triples of days that form a
+triangle, `path_length` the mean shortest path between connected days and
+`components` the number of connected parts.
+
+```{r network}
+network <- recurrence_network(fit)
+network
+```
+
+```{r network-table, include = FALSE}
+whole_network <- summary(network)
+```
+
+`r cell(whole_network, "density")` of the possible links are present, which is the
+recurrence rate without the main diagonal. The mean shortest path has
+`r cell(whole_network, "path_length")` links: days with similar counts are linked directly,
+and days with different counts only through a chain of days with counts in between.
+
+`recurrence_nodes()` returns the measures of every day. `degree` is the number
+of other days a day recurs with, and `local_clustering` the share of its
+neighbours that are linked with each other.
+
+```{r nodes}
+nodes <- recurrence_nodes(network)
+print(nodes, n = 6)
+```
+
+```{r plot-network}
+plot(network, measure = "degree")
+```
+
+The mean `degree` is `r span(nodes, "degree", 1:120, mean)` over the first 120
+days, `r span(nodes, "degree", 226:283, mean)` over days 226 to 283 and
+`r span(nodes, "degree", 300:500, mean)` over days 300 to 500. A day with a
+common count recurs with many others, and a day with a rare count with few:
+`r sum(nodes$degree == 0)` days recur with no other day, and each is a
+component of its own.
+
+```{r plot-clustering}
+plot(network, measure = "local_clustering")
+```
+
+`local_clustering` is close to 0.75 for most days. This is a property of a
+series compared one value at a time: two counts that are both within the
+radius of a third are often within the radius of each other. The days that
+reach 1 have few neighbours, all of them similar to one another.
+
+## Step 9. Change over time
+
+`windowed()` recomputes the measures in windows of `window` consecutive days,
+moved forward by `step`, with the settings and the radius of the fit (Webber &
+Zbilut, 2005). Here a window covers 90 days and moves by 30. The columns
+`start` and `end` give the days covered.
+
+```{r windows}
+windows <- windowed(fit, window = 90, step = 30)
+by_window <- summary(windows)
+print(by_window, n = 26)
+```
+
+```{r plot-windows-rr}
+plot(windows, measure = "RR")
+```
+
+The radius is the same in every window, so `RR` shows how closely the counts of
+a window lie together. It is highest, `r two(max(by_window$RR))`, in window
+`r at(by_window, "window", "RR")`, which covers days
+`r at(by_window, "start", "RR")` to `r at(by_window, "end", "RR")`, and lowest,
+`r two(min(by_window$RR))`, in window
+`r at(by_window, "window", "RR", which.min)`, days
+`r at(by_window, "start", "RR", which.min)` to
+`r at(by_window, "end", "RR", which.min)`.
+
+For the measures of line lengths `interval = TRUE` adds the bootstrap interval
+of each window, obtained by resampling its lines (Schinkel et al., 2009). The
+dashed line is the value of the whole series.
+
+```{r plot-windows-lam}
+plot(windows, measure = "LAM", interval = TRUE, seed = 1)
+```
+
+`LAM` is lowest in window `r at(by_window, "window", "LAM", which.min)`, at
+`r two(min(by_window$LAM))`, and highest in window
+`r at(by_window, "window", "LAM")`, at `r two(max(by_window$LAM))`. Neither
+interval includes the value of the other, so the counts stayed near one level
+on consecutive days more often in the later of the two periods. Changes of a
+measure across windows are used to detect transitions in the dynamics of a
+series (Marwan et al., 2007).
+
+## Step 10. Order patterns
+
+The series can also be read by the order of its values instead of their level.
+`order_patterns()` replaces every run of three days by its order pattern, the
+ranks of the counts in time order (Bandt & Pompe, 2002): `"123"` is a rise over
+three days and `"321"` a fall. Two days recur when they start the same pattern
+(Groth, 2005), so no radius is needed, and the result goes to `rqa()` as a
+categorical sequence.
+
+```{r patterns}
+patterns <- order_patterns(step_data, actor = "ID", value = "Steps", order = "Seq")
+patterns
+```
+
+```{r plot-patterns, fig.height = 4}
+plot(patterns)
+```
+
+```{r pattern-fit, include = FALSE}
+pattern_fit <- rqa(patterns, actor = "unit", action = "pattern")
+by_pattern <- state_measures(pattern_fit)
+frequency <- by_pattern$occurrences / sum(by_pattern$occurrences)
+```
+
+The six patterns are close to equally frequent, from
+`r two(100 * min(frequency))`% to `r two(100 * max(frequency))`% of the runs. A
+series in random order would give each of them 16.67%, and the entropy of the
+six shares, `r two(-sum(frequency * log(frequency)))`, is the same to two
+decimals as its largest possible value, `r two(log(6))`.
+
+```{r pattern-rqa}
+pattern_fit <- rqa(patterns, actor = "unit", action = "pattern")
+pattern_fit
+```
+
+```{r pattern-states}
+by_pattern <- state_measures(pattern_fit)
+by_pattern
+```
+
+```{r plot-pattern-states, fig.height = 4.2}
+plot(by_pattern, measure = "LAM")
+```
+
+Consecutive patterns share two of their three days, so a pattern limits what
+can follow it. Only `"123"` and `"321"` have vertical lines: a rise or a fall
+can follow itself, in a run of four rising or falling counts, and the other
+four patterns cannot. The same overlap raises `DET` of the patterns, at
+`r cell(summary(pattern_fit), "DET")`, far above that of the counts, so the two
+values are not comparable.
+
+`recurrence_times()` gives the number of days that pass until a pattern
+returns.
+
+```{r pattern-times}
+returns <- recurrence_times(pattern_fit)
+returns
+```
+
+```{r plot-pattern-times, fig.height = 4.4}
+plot(returns)
+```
+
+The median return time is `r span(returns, "median", TRUE, min)` to
+`r span(returns, "median", TRUE, max)` days for every pattern. With six
+patterns of equal frequency the mean return time is six days (Kac, 1947), and
+the observed means lie between `r span(returns, "mean", TRUE, min)` and
+`r span(returns, "mean", TRUE, max)`.
+
+## Step 11. Surrogate tests
+
+`surrogate()` compares each measure with its values in surrogate series
+(Theiler et al., 1992). With `method = "shuffle"` the order of the days is
+permuted `iter` times: the counts and the recurrence rate stay the same, and
+any dependence on order is removed. The column `observed` is the value of the
+fit, and `surrogate_mean` and `surrogate_sd` describe the shuffled series.
+
+```{r surrogate}
+shuffled <- surrogate(fit, method = "shuffle", iter = 199, seed = 1)
+shuffle_tests <- summary(shuffled, measures = c("DET", "LAM"))
+shuffle_tests
+```
+
+```{r plot-surrogate}
+plot(shuffled, measure = "LAM")
+```
+
+The observed `LAM` of `r cell(shuffle_tests, "observed", measure = "LAM")`
+exceeds the mean of the shuffles,
+`r cell(shuffle_tests, "surrogate_mean", measure = "LAM")`, by
+`r cell(shuffle_tests, "z", measure = "LAM")` standard deviations, with a `p`
+of `r cell(shuffle_tests, "p", measure = "LAM", digits = 3)`, and `DET` by
+`r cell(shuffle_tests, "z", measure = "DET")`. With 199 surrogates the smallest
+possible `p` is 0.005. The order of the days carries information, and the
+difference is
+`r two(with(shuffle_tests, observed - surrogate_mean)[shuffle_tests$measure == "LAM"])`
+percentage points of `LAM` and
+`r two(with(shuffle_tests, observed - surrogate_mean)[shuffle_tests$measure == "DET"])`
+of `DET`.
+
+The autocorrelation found in Step 1 is itself a dependence on order. With
+`method = "iaaft"` the surrogates keep the counts and, closely, the
+autocorrelation of the series, and are random otherwise (Schreiber & Schmitz,
+1996). A measure that differs from them shows more than a linear, stationary
+process with that autocorrelation would produce.
+
+```{r surrogate-iaaft}
+linear <- surrogate(fit, method = "iaaft", iter = 199, seed = 1)
+linear_tests <- summary(linear, measures = c("DET", "LAM"))
+linear_tests
+```
+
+```{r plot-iaaft-measures, fig.height = 5.4}
+plot(linear, type = "measures")
+```
+
+With `type = "measures"` the plot shows every measure at once, as the observed
+value in standard deviations of its surrogates, and a filled point has a `p`
+below .05. `LAM` exceeds the mean of these surrogates by
+`r cell(linear_tests, "z", measure = "LAM")` standard deviations and `DET` by
+`r cell(linear_tests, "z", measure = "DET")`, less than against the shuffles:
+part of the difference to the shuffled series was the autocorrelation. The
+rest does not by itself indicate nonlinear dynamics. The spread of the counts
+changed over the 861 days, and a change of spread also departs from the
+stationary process that this test takes as its null hypothesis (Schreiber &
+Schmitz, 2000).
+
+`surrogate_draws()` returns the values of the surrogate series one by one.
+
+```{r draws}
+draws <- surrogate_draws(linear, measure = "LAM")
+print(draws, n = 5)
+```
+
+`r sum(draws$value >= linear_tests$observed[linear_tests$measure == "LAM"])`
+of the `r nrow(draws)` surrogates have a `LAM` at or above the observed one.
+
+## Step 12. Uncertainty and sensitivity
+
+`bootstrapped()` gives a confidence interval for the line measures of one plot
+by resampling its lines with replacement (Schinkel et al., 2009). The main
+diagonal is one very long line and would dominate the resamples, so the fit
+without it is used. The columns `lower` and `upper` are the bounds of the 95%
+percentile interval.
+
+```{r bootstrap}
+bounds <- bootstrapped(off_diagonal, seed = 1)
+bounds
+```
+
+```{r plot-bootstrap, fig.height = 2.8}
+plot(bounds, measure = "DET")
+```
+
+`DET` is `r cell(bounds, "observed", measure = "DET")`, with an interval from
+`r cell(bounds, "lower", measure = "DET")` to
+`r cell(bounds, "upper", measure = "DET")`. The resampling treats lines as
+independent, which holds only approximately, so the interval is a lower bound
+on the uncertainty.
+
+`varied()` repeats the fit over every combination of the settings named, here
+three target rates and four embedding dimensions. The result has one row per
+combination.
+
+```{r sensitivity}
+alternatives <- varied(fit, target_rr = c(2, 5, 10), embed = c(1, 2, 3, 4))
+print(alternatives, n = 12)
+```
+
+```{r plot-sensitivity}
+plot(alternatives, measure = "DET")
+```
+
+```{r sensitivity-table, include = FALSE}
+settings <- summary(alternatives)
+```
+
+The embedding dimension changes `DET` more than the target rate does. At 5% it
+rises from `r cell(settings, "DET", target_rr = 5, embed = 1)` without
+embedding to `r cell(settings, "DET", target_rr = 5, embed = 2)` in two
+dimensions and `r cell(settings, "DET", target_rr = 5, embed = 4)` in four.
+Embedded vectors of neighbouring days share values, so they form diagonal lines
+even in a random series, and a high `DET` after embedding is not evidence of
+determinism (Marwan, 2011).
+
+## Step 13. Years as groups
+
+With `group =` a variable that divides the series gives one fit per group. Here
+each calendar year is one series, with its own mean, standard deviation and
+radius. The main diagonal is a larger share of a short plot than of a long one,
+so the years are compared without it (`theiler = 1`).
+
+```{r years}
+dated <- transform(step_data, year = substr(date, 1, 4))
+by_year <- rqa(dated, actor = "ID", value = "Steps", order = "Seq", group = "year",
+               normalize = "zscore", target_rr = 5, theiler = 1)
+by_year
+```
+
+```{r year-bounds}
+year_bounds <- bootstrapped(by_year, seed = 1)
+subset(year_bounds, measure == "LAM")
+```
+
+```{r plot-years, fig.height = 3.6}
+plot(year_bounds, measure = "LAM")
+```
+
+`LAM` is `r cell(year_bounds, "observed", measure = "LAM", group = "2021")` in
+2021 and `r cell(year_bounds, "observed", measure = "LAM", group = "2022")` in
+2022, and the two intervals do not overlap: in 2022 the counts stayed near one
+level on consecutive days more often. The interval of 2020 runs from
+`r cell(year_bounds, "lower", measure = "LAM", group = "2020")` to
+`r cell(year_bounds, "upper", measure = "LAM", group = "2020")`, because the data
+cover only `r cell(summary(by_year), "n", group = "2020", digits = 0)` days of
+that year, and it includes the values of the other three years.
+
+## Reference
+
+The calls below list other tables, views and settings available for these
+objects. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(fit)                              # the measures as a data frame
+summary(shuffled)                         # the surrogate test of every measure
+summary(windows)                          # every window
+line_lengths(fit, type = "vertical")      # the lines behind LAM
+
+# Plots
+plot(fit)                                 # the recurrence plot without the series
+plot(windows, measure = "DET")            # another measure across the windows
+plot(linear, measure = "LAM")             # the surrogate values of laminarity
+plot(network, measure = "betweenness")    # another node measure over time
+plot(pattern_fit, style = "states")       # the recurrence plot of the patterns
+
+# Other settings
+delay(step_data, actor = "ID", value = "Steps", order = "Seq",
+      method = "acf", crossing = exp(-1))             # autocorrelation below 1/e
+rqa(step_data, actor = "ID", value = "Steps", order = "Seq",
+    normalize = "zscore", target_rr = 5,
+    embed = 2, delay = 7)                             # a day and the same weekday after it
+windowed(fit, window = 28, step = 7)                  # windows of four weeks
+order_patterns(step_data, actor = "ID", value = "Steps",
+               order = "Seq", embed = 4)              # patterns of four days
+```
+
+## Assumptions
+
+- The series is standardized with one mean and one standard deviation, which
+  suits a series with a stable level. The level and the spread of this series
+  changed over time.
+- The measures depend on the target rate, the minimum line length of two and
+  the absence of embedding (`embed = 1`).
+- Every day recurs with itself, and this main diagonal is part of the measures
+  unless `theiler = 1` is set.
+- The shuffle test responds to any dependence on order. The IAAFT test responds
+  to nonlinear dependence and to a change of level or spread, and does not tell
+  them apart.
+- The bootstrap interval treats lines as independent.
+- The analysis describes one person and does not generalize to others.
+
+## References
+
+Bandt, C., & Pompe, B. (2002). Permutation entropy: A natural complexity
+measure for time series. *Physical Review Letters, 88*(17), 174102.
+
+Braun, T., Unni, V. R., Sujith, R. I., Kurths, J., & Marwan, N. (2021).
+Detection of dynamical regime transitions with lacunarity as a multiscale
+recurrence quantification measure. *Nonlinear Dynamics, 104*(4), 3955-3973.
+
+Cao, L. (1997). Practical method for determining the minimum embedding
+dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
+
+Donner, R. V., Zou, Y., Donges, J. F., Marwan, N., & Kurths, J. (2010).
+Recurrence networks: A novel paradigm for nonlinear time series analysis.
+*New Journal of Physics, 12*(3), 033025.
+
+Fraser, A. M., & Swinney, H. L. (1986). Independent coordinates for strange
+attractors from mutual information. *Physical Review A, 33*(2), 1134-1140.
+
+Groth, A. (2005). Visualization of coupling in time series by order
+recurrence plots. *Physical Review E, 72*(4), 046220.
+
+Kac, M. (1947). On the notion of recurrence in discrete stochastic processes.
+*Bulletin of the American Mathematical Society, 53*(10), 1002-1010.
+
+Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
+ed.). Cambridge University Press.
+
+Kennel, M. B., Brown, R., & Abarbanel, H. D. I. (1992). Determining embedding
+dimension for phase-space reconstruction using a geometrical construction.
+*Physical Review A, 45*(6), 3403-3411.
+
+Marwan, N. (2011). How to avoid potential pitfalls in recurrence plot based
+data analysis. *International Journal of Bifurcation and Chaos, 21*(4),
+1003-1017.
+
+Marwan, N., Donges, J. F., Zou, Y., Donner, R. V., & Kurths, J. (2009).
+Complex network approach for recurrence analysis of time series. *Physics
+Letters A, 373*(46), 4246-4254.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan, N., &
+Kurths, J. (2012). Distinguishing dynamics using recurrence-time statistics.
+*Physical Review E, 85*(2), 026217.
+
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence bounds
+of recurrence-based complexity measures. *Physics Letters A, 373*(26),
+2245-2250.
+
+Schreiber, T., & Schmitz, A. (1996). Improved surrogate data for nonlinearity
+tests. *Physical Review Letters, 77*(4), 635-638.
+
+Schreiber, T., & Schmitz, A. (2000). Surrogate time series. *Physica D:
+Nonlinear Phenomena, 142*(3-4), 346-382.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of physiological
+systems and states using recurrence plot strategies. *Journal of Applied
+Physiology, 76*(2), 965-973.
+
+Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis of
+nonlinear dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.),
+*Tutorials in contemporary nonlinear methods for the behavioral sciences*
+(pp. 26-94). National Science Foundation.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

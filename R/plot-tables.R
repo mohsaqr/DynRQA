@@ -455,9 +455,12 @@ plot.dynrqa_anisotropy <- function(x, measure = "LAM", top = 20L,
   .plot_title(
     sprintf("Anisotropy of %s by pair", measure),
     sprintf(
-      "above 0: more in the horizontal lines   below 0: more in the vertical lines   %d of %d pairs defined%s",
-      sum(ok), nrow(x),
-      if (sum(ok) > n) sprintf(", the %d largest shown", n) else ""
+      "above 0: horizontal lines hold more   below 0: vertical lines   %s",
+      if (sum(ok) > n) {
+        sprintf("the %d largest of %d pairs", n, sum(ok))
+      } else {
+        sprintf("%d pairs", n)
+      }
     )
   )
   graphics::abline(v = 0, lty = 3, col = "grey40")

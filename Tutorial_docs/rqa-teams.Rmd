@@ -1,0 +1,536 @@
+---
+title: "Cross-recurrence analysis of the members of a team"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 160)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+count <- function(value) format(value, big.mark = ",")
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+```
+
+Recurrence quantification analysis of one sequence captures how a person returns to
+the same action. Cross-recurrence analysis compares two sequences: a point marks an
+action of one person and an action of the other that are the same. The points on one
+diagonal lie at one lag, so the plot also shows whether one person does what the
+other did, and how much later.
+
+This page analyses a team of ten students whose regulation actions were coded during
+a collaborative task. It takes the members in pairs, follows one pair through its
+recurrence plot, its actions and its lags, combines the pairs into a network of the
+team, and tests the result against shifted sequences. The last step compares the
+teams of two achievement levels. The analysis of single students is in the
+categorical page.
+
+## Data
+
+`group_regulation_long` is included in the package. It holds the actions of 2,000
+students who worked in 200 teams of ten, with one row per action.
+
+- **Actor:** `Actor`, the student. Each student gives one sequence.
+- **Action:** `Action`, one of nine regulation actions.
+- **Time:** `Time`, the time stamp that puts the actions in order.
+- **Team:** `Group`. The analysis takes team 114.
+- **Achievement:** `Achiever`, `High` or `Low`, the same for all members of a team.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+team <- subset(group_regulation_long, Group == 114)
+head(team)
+```
+
+```{r data-facts, include = FALSE}
+actions_per_student <- function(data) as.vector(table(data$Actor))
+```
+
+The ten members have between `r min(actions_per_student(team))` and
+`r max(actions_per_student(team))` actions each. In every other team the shortest
+sequence is shorter, and the length of the sequences limits what a pair can show.
+
+## Step 1. The pairs of a team
+
+`cross()` compares every action of one student with every action of another (Zbilut et
+al., 1998; Coco et al., 2021). With `team =` it takes all pairs within a team, 45 for
+ten members. `RR` is the percentage of pairs of actions that are the same. `DET`
+(determinism) is the percentage of recurrent points on diagonal lines of at least two
+points, which form when both students go through the same actions in the same order.
+`LAM` (laminarity) is the percentage on vertical lines, which form when one action of
+`x` matches a run of the same action of `y`. `?rqa` defines the other columns.
+
+```{r cross}
+pairs <- cross(team, actor = "Actor", action = "Action", time = "Time", team = "Group")
+pairs
+```
+
+```{r cross-table, include = FALSE}
+measures <- summary(pairs)
+```
+
+```{r plot-metrics}
+plot(pairs, type = "metrics", measure = "RR")
+```
+
+`RR` lies between `r two(min(measures$RR))` and `r two(max(measures$RR))` over the 45
+pairs, with a median of `r two(median(measures$RR))`. Two students who drew their
+actions independently would also share actions, and more often the more unequal the
+frequencies of the actions are, so `RR` alone does not indicate coordination.
+
+The rest of the page follows students 1134 and 1135, who have
+`r cell(measures, "n_x", unit = "114 | 1134 ~ 1135", digits = 0)` actions each, the
+longest sequences of the team.
+
+```{r cross-pair}
+subset(measures, unit == "114 | 1134 ~ 1135")
+```
+
+Their `DET` is `r cell(measures, "DET", unit = "114 | 1134 ~ 1135")` and the longest
+run of actions they share, `maxL`, has
+`r cell(measures, "maxL", unit = "114 | 1134 ~ 1135", digits = 0)` actions.
+
+## Step 2. Cross-recurrence plot
+
+The horizontal axis is the sequence of `x`, student 1134, and the vertical axis that
+of `y`, student 1135. With `style = "sequence"` the actions are drawn along both axes,
+each in its own colour.
+
+```{r plot-sequence, fig.width = 8.2, fig.height = 6.8}
+plot(pairs, unit = "114 | 1134 ~ 1135", style = "sequence")
+```
+
+A filled cell marks two actions that are the same. The plot is not symmetric and has
+no main diagonal of its own, because the two sequences differ. With
+`style = "states"` each point takes the colour of the action that recurs.
+
+```{r plot-states, fig.width = 8.2, fig.height = 6.8}
+plot(pairs, unit = "114 | 1134 ~ 1135", style = "states")
+```
+
+Below, over the first eight actions of student 1135, lie the blue points of `plan` and
+the red points of `consensus`, and `plan` returns in the band of actions 19 to 21. The green points of `discuss` lie in the upper right: both students discussed
+mainly in the second half of their sequence.
+
+With `style = "structure"` the colour shows the line a point belongs to, and the key
+gives the share of each. The share on diagonal lines plus the share on both equals
+`DET`.
+
+```{r plot-structure, fig.width = 8.6, fig.height = 6.6}
+plot(pairs, unit = "114 | 1134 ~ 1135", style = "structure")
+```
+
+The points of `discuss` are almost all isolated, since student 1135 returned to it
+with another action in between each time. The lines lie among `plan`, `consensus` and
+`emotion`.
+
+## Step 3. Actions behind the recurrence
+
+`state_measures()` divides the recurrent points among the actions. `points` is the
+number of points of an action and `share` its percentage of all points, and `DET`,
+`LAM` and `TT` are computed over the points of that action alone. For a pair,
+`occurrences` counts the action in the sequence of `x`.
+
+```{r states}
+by_action <- state_measures(pairs)
+subset(by_action, unit == "114 | 1134 ~ 1135")
+```
+
+```{r states-table, include = FALSE}
+of_pair <- subset(by_action, unit == "114 | 1134 ~ 1135")
+```
+
+```{r plot-states-share, fig.height = 4.2}
+plot(by_action, unit = "114 | 1134 ~ 1135")
+```
+
+`plan` holds `r cell(of_pair, "share", state = "plan")`% of the points, `discuss`
+`r cell(of_pair, "share", state = "discuss")`% and `consensus`
+`r cell(of_pair, "share", state = "consensus")`%. The other actions contribute few,
+and `coregulate` and `synthesis` none, because student 1134 never used them.
+
+```{r plot-states-det, fig.height = 4.2}
+plot(by_action, unit = "114 | 1134 ~ 1135", measure = "DET")
+```
+
+Of the points of `plan`, `r cell(of_pair, "DET", state = "plan")`% lie on diagonal
+lines, and of those of `consensus` `r cell(of_pair, "DET", state = "consensus")`%: these
+two actions recur as parts of the same runs, such as planning several times in a row.
+Of the points of `discuss` only `r cell(of_pair, "DET", state = "discuss")`% do, so the
+students shared discussion without sharing what came before or after it. The value for
+`cohesion` rests on
+`r cell(of_pair, "points", state = "cohesion", digits = 0)` points.
+
+## Step 4. Line lengths
+
+`line_lengths()` counts the lines of each length behind `DET` and `LAM`, and `counted`
+marks the lengths that reach the minimum of two points.
+
+```{r lengths}
+shared_runs <- line_lengths(pairs, unit = "114 | 1134 ~ 1135")
+shared_runs
+```
+
+```{r plot-lengths}
+plot(pairs, unit = "114 | 1134 ~ 1135", type = "lines")
+```
+
+The pair shares `r cell(shared_runs, "count", type = "diagonal", length = 2, digits = 0)`
+runs of two actions and
+`r cell(shared_runs, "count", type = "diagonal", length = 3, digits = 0)` of three. The
+vertical lines of three points come from the two runs of three equal actions of student
+1135, one of `emotion` and one of `plan`.
+
+## Step 5. Horizontal and vertical lines
+
+`anisotropy()` compares the horizontal with the vertical lines of each plot (Cox et
+al., 2016). Each column is a ratio from -1 to 1 for one property of the lines: the
+recurrent points on them (`points_anisotropy`), laminarity, the mean length (`TT`), the
+longest line (`maxV`) and the entropy of the lengths (`VENTR`). A ratio is 0 when the
+two directions are equal, negative when the vertical lines dominate (`y` repeats an
+action that `x` used once) and positive when the horizontal lines do.
+
+```{r anisotropy}
+line_balance <- anisotropy(pairs)
+subset(line_balance, unit == "114 | 1134 ~ 1135")
+```
+
+```{r plot-anisotropy, fig.height = 5.6}
+plot(line_balance)
+```
+
+```{r anisotropy-table, include = FALSE}
+extreme <- subset(line_balance, abs(LAM_anisotropy) == 1)
+```
+
+The pair is close to balance, with a `LAM_anisotropy` of
+`r cell(line_balance, "LAM_anisotropy", unit = "114 | 1134 ~ 1135")`. The plot shows the
+20 pairs furthest from it. `r nrow(extreme)` pairs reach -1 or 1, and all of them include
+student 1138: their plots have lines in one direction only.
+
+`measure =` selects another property and `top =` the number of pairs, here the ten pairs
+furthest from 0 in the longest line.
+
+```{r plot-anisotropy-maxv, fig.height = 4}
+plot(line_balance, measure = "maxV", top = 10)
+```
+
+Five pairs with student 1140 have the same ratio, -0.43. The longest run of one action
+has five actions in the sequence of student 1140 and two in that of the partner, and
+(2 - 5) / (2 + 5) is -0.43.
+
+## Step 6. Lead and lag
+
+Each diagonal of the plot is one lag between the students. `diagonal_profile()`
+measures how often `y` does, `k` actions later, what `x` did, for every `k` up to
+`max_lag` in both directions (Richardson & Dale, 2005; Wallot & Leonardi, 2018).
+`peak_excess` is the largest recurrence above the rate of the whole plot, in percentage
+points, at the lag in `peak_lag`. The test shifts one sequence against the other, which
+keeps both sequences and breaks their alignment.
+
+```{r profile}
+profiles <- diagonal_profile(team, actor = "Actor", action = "Action", time = "Time",
+                             team = "Group", max_lag = 3, iter = 199, seed = 1)
+peaks <- summary(profiles)
+subset(peaks, unit == "114 | 1134 ~ 1135")
+```
+
+```{r plot-profile}
+plot(profiles, unit = "114 | 1134 ~ 1135")
+```
+
+`lags()` returns the values behind the plot. `chance` is the recurrence rate of the whole
+plot and `excess` the difference from it.
+
+```{r lags}
+by_lag <- lags(profiles, unit = "114 | 1134 ~ 1135")
+by_lag
+```
+
+At lag 1 the two students show the same action in
+`r cell(by_lag, "recurrence", lag = 1)`% of the positions, against
+`r cell(by_lag, "chance", lag = 1)`% over the whole plot: an action of student 1134
+reappears one position later in the sequence of student 1135 more often than at any other
+lag. The excess is positive from lag -2 to lag 1 and negative at the other three lags.
+
+`p` is `r cell(peaks, "p", unit = "114 | 1134 ~ 1135", digits = 3)`, and no shift of this
+pair could have given a smaller one. Sequences of 24 actions allow only
+`r cell(peaks, "surrogates", unit = "114 | 1134 ~ 1135", digits = 0)` shifts longer than
+the largest lag, so the smallest possible `p` is 1 / 18. Over the 45 pairs of the team the
+smallest adjusted `p` is `r two(min(peaks$p_adjusted, na.rm = TRUE))`. The sequences are
+too short for this test to support a lead of any student.
+
+## Step 7. Lead and lag over the task
+
+`window_profile()` computes the profile inside windows of `window` consecutive actions,
+moved forward by `step` (Coco & Dale, 2014). It reports the pairs whose sequences are too
+short for the windows.
+
+```{r window-profile}
+moving <- window_profile(team, actor = "Actor", action = "Action", time = "Time",
+                         team = "Group", window = 12, step = 4, max_lag = 3)
+subset(moving, unit == "114 | 1134 ~ 1135" & lag == 1)
+```
+
+```{r plot-window-profile, fig.height = 4.6}
+plot(moving, unit = "114 | 1134 ~ 1135")
+```
+
+```{r window-table, include = FALSE}
+of_moving <- subset(moving, unit == "114 | 1134 ~ 1135")
+```
+
+The recurrence at lag 1 is highest in the first window,
+`r cell(of_moving, "recurrence", window = 1, lag = 1)`% over actions 1 to 12, and falls to
+`r cell(of_moving, "recurrence", window = 3, lag = 1)`% over actions 9 to 20. The peak of
+the whole sequence in Step 6 thus comes mainly from the beginning of the task, where both
+students moved between `plan` and `consensus`. The last window holds only the four
+actions that remain, so its values rest on one to four cells each.
+
+## Step 8. Network of the team
+
+`sync_network()` combines the pairs into a directed network. The `weight` of the edge from
+one student to another is the largest excess recurrence over the lags 1 to `max_lag`: how
+much more often than chance the second student used, within three actions, the action the
+first had used. The edge from a student to themselves is kept and measures how much they
+repeat their own earlier actions.
+
+```{r sync}
+team_sync <- sync_network(team, actor = "Actor", action = "Action", time = "Time",
+                          team = "Group", max_lag = 3, iter = 199, seed = 1)
+edges <- summary(team_sync)
+subset(edges, from == "1134")
+```
+
+```{r plot-heatmap, fig.width = 8.4, fig.height = 7}
+plot(team_sync, type = "heatmap")
+```
+
+```{r sync-table, include = FALSE}
+between <- subset(edges, from != to)
+strongest <- between[which.max(between$weight), ]
+from_rows <- tapply(between$weight, between$from, mean)
+members <- summary(team_sync, table = "nodes")
+```
+
+The rows are the leading students. The largest weight is `r two(strongest$weight)`, from
+student `r strongest$from` to student `r strongest$to` at lag `r strongest$lag`. It rests on
+the `r cell(members, "n", member = strongest$to, digits = 0)` actions of student
+`r strongest$to`, the shortest sequence of the team, and its test has only
+`r strongest$surrogates` shifts to compare with. The mean weight of the edges leaving a student is largest for student
+`r names(which.max(from_rows))`, at `r two(max(from_rows))`. The largest of several lags is
+taken for every edge, so most weights are positive in any network, also without
+coordination. The test takes this into account. The lowest `p` of the 100 edges is
+`r two(min(edges$p, na.rm = TRUE), 3)`, and the lowest after the correction over all edges is
+`r two(min(edges$p_adjusted, na.rm = TRUE), 3)`, so the test supports none of them.
+
+The network view draws the same weights as arrows, blue above chance and red below. It needs
+the cograph package.
+
+```{r plot-network, fig.width = 8.4, fig.height = 7.2}
+plot(team_sync)
+```
+
+All arrows are faded, which marks edges without support from the corrected test. The ring
+around each student is their own recurrence rate, which `summary()` returns with
+`table = "nodes"`.
+
+```{r nodes}
+members <- summary(team_sync, table = "nodes")
+members
+```
+
+Student `r members$member[which.max(members$RR)]` returned most to the same actions, with an
+`RR` of `r two(max(members$RR))`, and student `r members$member[which.min(members$RR)]` least,
+with `r two(min(members$RR))`.
+
+`team_network()` returns one team of the result as a `cograph_network`, the class of the
+cograph package: the matrix of weights, a table of members and a table of edges.
+
+```{r team-network}
+team_network(team_sync, team = "114")
+```
+
+## Step 9. Test of the pairs
+
+`surrogate()` with `method = "shift"` recomputes all measures of a `cross()` result after
+shifting one sequence against the other. Each student keeps the order of their own actions.
+
+```{r surrogate}
+shifted <- surrogate(pairs, method = "shift", iter = 199, seed = 1)
+tests <- summary(shifted, measures = c("DET", "LAM"))
+subset(tests, unit == "114 | 1134 ~ 1135")
+```
+
+```{r plot-surrogate}
+plot(shifted, unit = "114 | 1134 ~ 1135", measure = "DET")
+```
+
+```{r surrogate-table, include = FALSE}
+of_tests <- subset(tests, unit == "114 | 1134 ~ 1135")
+```
+
+The observed `DET` of `r cell(of_tests, "observed", measure = "DET")` lies below the mean of
+the shifted sequences, `r cell(of_tests, "surrogate_mean", measure = "DET")`, and most shifts
+give a higher value. The 23 possible shifts of this pair take only five distinct values.
+
+```{r plot-surrogate-measures, fig.height = 5.4}
+plot(shifted, unit = "114 | 1134 ~ 1135", type = "measures")
+```
+
+With `type = "measures"` the plot shows every measure at once, as the observed value in
+standard deviations of its surrogates. No measure of the pair lies outside the band of 1.96
+standard deviations. A shift moves the lines to other
+lags and keeps most of them, so these measures describe what the two students did and respond
+little to when they did it. Over the 45 pairs the smallest `p` of `DET` is
+`r two(min(subset(tests, measure == "DET")$p), 3)`.
+
+## Step 10. All teams
+
+Without the `subset()` the same call analyses the pairs of all 200 teams. `group =` names the
+achievement level, which is the same for both members of a pair.
+
+```{r all-teams}
+all_pairs <- cross(group_regulation_long, actor = "Actor", action = "Action", time = "Time",
+                   team = "Group", group = "Achiever")
+print(summary(all_pairs), n = 4)
+```
+
+`group_measures()` returns the mean of each measure per group with a bootstrap interval. The
+nine pairs of one student are not independent, and neither are the pairs of one team, so whole
+teams are resampled (`block = "team"`).
+
+```{r group-measures}
+levels_of_teams <- group_measures(all_pairs, measures = c("RR", "DET", "LAM"),
+                                  block = "team", seed = 1)
+levels_of_teams
+```
+
+```{r plot-group-measures, fig.height = 3}
+plot(levels_of_teams, measure = "LAM")
+```
+
+`compared()` tests the difference with permutations of the achievement level over whole teams
+and reports Hedges' `g` (Hedges, 1981) with its bootstrap interval. `p_adjusted` corrects `p`
+over the three measures (Benjamini & Hochberg, 1995).
+
+```{r compared}
+achievement <- compared(all_pairs, measures = c("RR", "DET", "LAM"), block = "team", seed = 1)
+achievement
+```
+
+```{r plot-compared, fig.width = 8.2, fig.height = 3.6}
+plot(achievement)
+```
+
+```{r compared-table, include = FALSE}
+differences <- summary(achievement)
+undefined <- sum(is.na(summary(all_pairs)$LAM))
+```
+
+The `r count(nrow(summary(all_pairs)))` pairs come from 100 teams per group. `r undefined` pairs share
+no action, so their `DET` and `LAM` are not defined and `n` is smaller for these measures. `LAM`
+is `r two(abs(differences$difference[differences$measure == "LAM"]))` percentage points lower in
+the high-achieving teams, with a `g` of `r cell(differences, "g", measure = "LAM")` and an
+adjusted `p` of `r cell(differences, "p_adjusted", measure = "LAM", digits = 3)`. `RR` and `DET`
+do not differ at the usual level. A vertical line needs a student who repeats an action, so the
+difference may lie in how the students of the two groups regulated on their own and does not
+indicate stronger coupling in either.
+
+## Reference
+
+The calls below list other tables, views and settings available for these objects. Each comment
+states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(pairs)                                   # the measures of all 45 pairs
+summary(profiles)                                # the peak and its test for all pairs
+white_lines(pairs)                               # runs without a shared action
+recurrence_trend(pairs)                          # slope on each side of lag 0
+block_entropy(pairs)                             # entropy of the blocks of one action
+
+# Plots
+plot(pairs, unit = "114 | 1132 ~ 1134")          # another pair, in one colour
+plot(by_action, unit = "114 | 1134 ~ 1135", measure = "TT")   # length of the runs per action
+plot(all_pairs, type = "metrics", measure = "LAM")            # every pair by achievement
+plot(shifted, unit = "114 | 1132 ~ 1134", type = "measures")  # the test of another pair
+
+# Other settings
+cross(team, actor = "Actor", action = "Action", time = "Time")      # pairs of any students
+sync_network(group_regulation_long, actor = "Actor", action = "Action",
+             time = "Time", team = "Group", iter = 0)                # all teams, without tests
+surrogate(pairs, method = "markov", iter = 199, seed = 1)            # sequences with the same transitions
+```
+
+## Assumptions
+
+- A position is the number of an action within the sequence of a student. Two actions at the same
+  position did not happen at the same moment, and a lag of one action is not a fixed time.
+- Two actions recur only when their codes are the same. Similar actions with different codes do
+  not count.
+- The measures depend on the minimum line length of two.
+- The shift test needs long sequences. With 24 actions it cannot give a `p` below 0.05, and with
+  fewer actions the smallest possible value is larger.
+- An edge describes timing and does not establish that one student influenced another.
+- `md()` and `joint()`, which analyse a team as one system, need the same number of values from
+  every member. The members of these teams differ in their number of actions.
+- The comparison of the two achievement levels treats teams as independent.
+
+## References
+
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical and
+powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B,
+57*(1), 289-300.
+
+Coco, M. I., & Dale, R. (2014). Cross-recurrence quantification analysis of categorical and
+continuous time series: An R package. *Frontiers in Psychology, 5*, 510.
+
+Coco, M. I., Mønster, D., Leonardi, G., Dale, R., & Wallot, S. (2021). Unidimensional and
+multidimensional methods for recurrence quantification analysis with crqa. *The R Journal, 13*(1),
+145-163.
+
+Cox, R. F. A., van der Steen, S., Guevara, M., de Jonge-Hoekstra, L., & van Dijk, M. (2016).
+Chromatic and anisotropic cross-recurrence quantification analysis of interpersonal behavior. In
+C. L. Webber, C. Ioana, & N. Marwan (Eds.), *Recurrence plots and their quantifications: Expanding
+horizons* (pp. 209-225). Springer.
+
+Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect size and related
+estimators. *Journal of Educational Statistics, 6*(2), 107-128.
+
+Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling between speakers' and
+listeners' eye movements and its relationship to discourse comprehension. *Cognitive Science,
+29*(6), 1045-1060.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using cross-recurrence
+quantification analysis (CRQA), diagonal-cross-recurrence profiles (DCRP), and multidimensional
+recurrence quantification analysis (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article
+2232.
+
+Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting deterministic signals in
+exceptionally noisy environments using cross-recurrence quantification. *Physics Letters A,
+246*(1-2), 122-128.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

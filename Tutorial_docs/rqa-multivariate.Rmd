@@ -1,0 +1,738 @@
+---
+title: "Multivariate recurrence analysis of six self-report scales"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 180)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+span <- function(table, column, rows, pick) two(pick(table[[column]][rows]))
+pair_of <- function(table, column, pick = which.max) {
+  row <- pick(table[[column]])
+  sprintf("`%s` and `%s`", table$x[row], table$y[row])
+}
+```
+
+Recurrence quantification analysis captures how a time series returns to
+values it has taken before. With several series, the same measures describe
+whether two occasions that are alike in one series are also alike in another,
+and whether one series repeats another after a delay.
+
+This page analyses six self-report scales of one learner. The first part treats
+the six scales as one state and follows it over time. The second part takes the
+scales two at a time: whether they recur together, which of the two comes
+first, and the network that the pairs form. The last part compares the learner
+with nine others. One series alone is analysed in the univariate page.
+
+## Data
+
+`regulation_diary` is included in the package. Ten learners, listed under
+pseudonyms, rated six scales on 78 or 79 occasions, each from 0 to 100.
+
+- **Person:** `name`. The analysis takes Kenji, who answered every scale on all
+  78 occasions.
+- **Order:** `occasion` numbers the occasions of a person.
+- **Values:** `Motivation`, `Enjoyment`, `Anxiety`, `Efficacy`, `Effort` and
+  `Regulation`.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+scales <- c("Motivation", "Enjoyment", "Anxiety", "Efficacy", "Effort", "Regulation")
+person <- subset(regulation_diary, name == "Kenji")
+head(person)
+```
+
+```{r data-facts, include = FALSE}
+level <- function(scale, rows) two(mean(person[[scale]][rows]))
+```
+
+Three of the scales fall during the study. The mean of `Efficacy` is
+`r level("Efficacy", 1:34)` over the first 34 occasions and
+`r level("Efficacy", 35:78)` over the last 44, that of `Effort`
+`r level("Effort", 1:34)` and `r level("Effort", 35:78)`, and that of `Enjoyment`
+`r level("Enjoyment", 1:34)` and `r level("Enjoyment", 35:78)`. `Anxiety` was
+rated at its maximum of 100 on `r sum(person$Anxiety == 100)` of the 78
+occasions.
+
+## Step 1. One distance over the scales
+
+`md()` treats the variables named in `value` as one series with several
+dimensions (Wallot et al., 2016). Two occasions recur when the distance between
+their whole sets of ratings is at most the radius. With `normalize = "zscore"`
+each scale is standardized with its own mean and standard deviation, and
+`target_rr` gives the smallest radius at which 10% of the pairs of occasions
+recur. The columns are the measures of `rqa()`: `DET` is the percentage of
+recurrent points on diagonal lines, which form when a run of states is repeated
+in the same order, and `LAM` the percentage on vertical lines, which form when
+the state stays near an earlier state on consecutive occasions (Marwan et al.,
+2007).
+
+```{r md}
+state <- md(person, actor = "name", value = scales, order = "occasion",
+            normalize = "zscore", target_rr = 10)
+state
+```
+
+```{r md-table, include = FALSE}
+whole <- summary(state)
+```
+
+A recurrence is a return of the whole state. `DET` is `r cell(whole, "DET")`
+and `LAM` is `r cell(whole, "LAM")`, so about half of the recurrent points lie
+on vertical lines. The longest of them, `maxV`, covers
+`r cell(whole, "maxV", digits = 0)` occasions.
+
+```{r plot-md, fig.width = 8.6, fig.height = 6.6}
+plot(state, style = "structure")
+```
+
+The recurrences concentrate in one block over the first 34 occasions, and most
+of the lines lie in it. The states of the later occasions recur with each other
+in small scattered groups, and little with those of the block. Occasion 53
+recurs with no other: `Motivation`, `Anxiety` and `Efficacy` were all rated 0
+on it.
+
+The `style = "distance"` view shades every pair of occasions by the distance
+between their states, darkest where they are closest, so it does not depend on
+the radius. The colour steps are placed at shares of all pairs.
+
+```{r plot-md-distance, fig.height = 6.6}
+plot(state, style = "distance")
+```
+
+With `scale = "linear"` the steps are placed at equal distances, or at the
+distances given in `breaks`.
+
+```{r plot-md-linear, fig.height = 6.6}
+plot(state, style = "distance", scale = "linear", breaks = 1:6)
+```
+
+Both views show the block of the first 34 occasions as the darkest region. In
+the second, one shade is one unit of distance, in standard deviations of the
+scales. Occasion 53 lies more than five units from every other occasion.
+
+## Step 2. The state over time
+
+`windowed()` recomputes the measures in windows of `window` consecutive
+occasions, moved forward by `step`, with the radius of the fit (Webber & Zbilut,
+2005).
+
+```{r md-windows}
+state_windows <- windowed(state, window = 30, step = 6)
+state_windows
+```
+
+```{r md-window-table, include = FALSE}
+by_window <- summary(state_windows)
+```
+
+```{r plot-md-windows}
+plot(state_windows, measure = "RR")
+```
+
+The radius is the same in every window, so `RR` shows how closely the states of
+a window lie together. It falls from `r cell(by_window, "RR", window = 1)` in the
+first window to `r cell(by_window, "RR", window = 5)` in the fifth, which covers
+occasions 25 to 54, and to `r cell(by_window, "RR", window = 9)` in the last.
+
+For the measures of line lengths `interval = TRUE` adds the bootstrap interval
+of each window, obtained by resampling its lines (Schinkel et al., 2009). The
+dashed line is the value of the whole series.
+
+```{r plot-md-windows-lam}
+plot(state_windows, measure = "LAM", interval = TRUE, seed = 1)
+```
+
+`LAM` is `r cell(by_window, "LAM", window = 1)` in the first window and still
+`r cell(by_window, "LAM", window = 4)` in the fourth, then falls to
+`r cell(by_window, "LAM", window = 9)` in the last. The intervals of the first and
+the last window do not overlap: towards the end of the study the state seldom
+stayed near one earlier state on consecutive occasions.
+
+`recurrence_trend()` summarizes the change in one number: the slope of the
+recurrence on each diagonal against its distance from the main diagonal,
+multiplied by 1000 (Webber & Zbilut, 1994).
+
+```{r md-trend}
+state_trend <- recurrence_trend(state)
+state_trend
+```
+
+```{r plot-md-trend}
+plot(state_trend)
+```
+
+`TREND` is `r cell(state_trend, "TREND")`. States up to about 20 occasions apart
+recur in 7 to 22% of the pairs and states more than 55 occasions apart in none, as
+in a state that drifts away from where it began.
+
+## Step 3. Network of occasions
+
+`recurrence_network()` reads the plot as a network: occasions are nodes, and two
+occasions are linked when their states recur (Marwan et al., 2009; Donner et
+al., 2010). `recurrence_nodes()` returns the measures of every occasion:
+`degree` is the number of its links, `betweenness` the number of shortest paths
+between other occasions that pass through it, and `closeness` the inverse of its
+mean distance to the occasions it is connected with.
+
+```{r md-network}
+state_network <- recurrence_network(state)
+state_network
+```
+
+```{r md-nodes}
+occasions <- recurrence_nodes(state_network)
+subset(occasions, betweenness > 220)
+```
+
+```{r plot-md-betweenness}
+plot(state_network, measure = "betweenness")
+```
+
+The network has `r cell(summary(state_network), "links", digits = 0)` links and
+`r cell(summary(state_network), "components", digits = 0)` connected parts, of
+which `r sum(occasions$degree == 0)` are single occasions. The highest
+`betweenness` belongs to occasion
+`r occasions$node[which.max(occasions$betweenness)]`, with
+`r two(max(occasions$betweenness))`. Its state recurs both with states of the
+early block and with later ones, so the shortest paths between the two parts run
+through it.
+
+```{r plot-md-closeness}
+plot(state_network, measure = "closeness")
+```
+
+`closeness` is computed within the connected part of an occasion. The values of
+1 belong to small separate groups, whose members are all one step apart, and the
+gaps to occasions without links. In the large part the values lie between about
+0.2 and 0.45.
+
+## Step 4. Surrogate test of the state
+
+`surrogate()` compares each measure with its values in surrogate series (Theiler
+et al., 1992). With `method = "shuffle"` the occasions are put in random order
+and the six ratings of an occasion stay together. The test therefore concerns
+the order of the states in time and not the association between the scales.
+
+```{r md-surrogate}
+state_null <- surrogate(state, method = "shuffle", iter = 199, seed = 1)
+state_tests <- summary(state_null, measures = c("DET", "LAM", "TT"))
+state_tests
+```
+
+```{r plot-md-surrogate, fig.height = 5.4}
+plot(state_null, type = "measures")
+```
+
+`DET` of `r cell(state_tests, "observed", measure = "DET")` compares with a mean
+of `r cell(state_tests, "surrogate_mean", measure = "DET")` over the shuffles, and
+`LAM` of `r cell(state_tests, "observed", measure = "LAM")` with
+`r cell(state_tests, "surrogate_mean", measure = "LAM")`. Both have the smallest
+`p` that 199 surrogates allow, 0.005. The shuffle test responds to a change of
+level as well as to repeated sequences, and this series has a change of level.
+
+## Step 5. Joint recurrence
+
+`joint()` gives each variable its own radius, the smallest at which that variable
+reaches the target rate (Romano et al., 2004). A pair of occasions recurs jointly
+when it recurs in every variable. The functions for several series of one team
+take one row per rating, so the six columns are first stacked into one, with the
+scale as the actor and the person as the team.
+
+```{r long}
+ratings <- reshape(person, direction = "long", varying = scales, v.names = "score",
+                   timevar = "scale", times = scales, idvar = "occasion")
+head(ratings, 3)
+```
+
+The three scales that fall during the study are analysed together, at a target of
+20% for each scale.
+
+```{r joint}
+falling <- subset(ratings, scale %in% c("Enjoyment", "Efficacy", "Effort"))
+together <- joint(falling, actor = "scale", value = "score", order = "occasion",
+                  team = "name", normalize = "zscore", target_rr = 20)
+together
+```
+
+`joint_radii()` lists the radius of each variable.
+
+```{r joint-radii}
+own_radii <- joint_radii(together)
+own_radii
+```
+
+```{r joint-table, include = FALSE}
+joint_measures <- summary(together)
+```
+
+```{r plot-joint, fig.height = 6.6}
+plot(together)
+```
+
+Each scale recurs in at least 20% of the pairs of occasions, and
+`r cell(joint_measures, "RR")`% of the pairs recur in all three. The main
+diagonal, on which every occasion is compared with itself, accounts for
+`r two(100 / 78)` of these. The remaining points are scattered, with some more
+in the early block; the main diagonal is the only diagonal line
+(`NRLINE` is `r cell(joint_measures, "NRLINE", digits = 0)`).
+
+Joint recurrence asks for more than `md()`: every scale has to return on its own,
+while under one distance a close return of some scales can make up for others.
+
+## Step 6. Pairs of scales
+
+`cross()` compares every occasion of one series with every occasion of another
+(Zbilut et al., 1998). With six scales it analyses 15 pairs. Each scale is
+standardized on its own, so a recurrence marks an occasion of `x` and an occasion
+of `y` at which the two scales are at a similar level in relation to their own
+ratings. The vertical measures (`LAM`, `TT`, `maxV`) describe runs of consecutive
+occasions of `y` that recur with one occasion of `x`.
+
+```{r cross}
+pairs <- cross(ratings, actor = "scale", value = "score", order = "occasion",
+               team = "name", normalize = "zscore", target_rr = 10)
+print(summary(pairs), n = 15)
+```
+
+```{r cross-table, include = FALSE}
+pair_measures <- summary(pairs)
+```
+
+```{r plot-cross-metrics}
+plot(pairs, type = "metrics", measure = "LAM")
+```
+
+`LAM` ranges from `r two(min(pair_measures$LAM))` to
+`r two(max(pair_measures$LAM))` over the 15 pairs. The three points at the top are
+`Motivation`, `Enjoyment` and `Regulation`, each paired with `Anxiety`.
+
+```{r plot-cross-structure, fig.width = 8.6, fig.height = 6.6}
+plot(pairs, unit = "Kenji | Enjoyment ~ Anxiety", style = "structure")
+```
+
+The plot of `Enjoyment` against `Anxiety` shows where the vertical lines come
+from. `Anxiety` stayed at 100 for long runs of occasions, so whenever
+`Enjoyment` was at the matching level, it recurs with the whole run. The longest
+line covers
+`r cell(pair_measures, "maxV", x = "Enjoyment", y = "Anxiety", digits = 0)`
+occasions. A high `LAM` here describes the ceiling of one scale and not a
+relation between the two.
+
+`style = "difference"` shows the value on the horizontal axis minus the value on
+the vertical axis, blue where `x` is higher and red where it is lower.
+
+```{r plot-cross-difference, fig.height = 6.6}
+plot(pairs, unit = "Kenji | Efficacy ~ Effort", style = "difference")
+```
+
+The plot of `Efficacy` against `Effort` falls into four parts. In the upper left
+early `Efficacy` is compared with late `Effort` and is mostly higher, and in the
+lower right late `Efficacy` is compared with early `Effort` and is mostly lower. The
+horizontal border lies at occasion 35, where `Effort` fell. The vertical border lies
+a few occasions later, near occasion 43, so `Efficacy` reached its low level after
+`Effort` did.
+
+## Step 7. Horizontal and vertical lines
+
+`anisotropy()` compares the horizontal and the vertical lines of each
+cross-recurrence plot (Cox et al., 2016). Each column is a ratio from -1 to 1 for
+one property of the lines: the recurrent points on them (`points_anisotropy`),
+laminarity, the mean length (`TT`), the longest line (`maxV`) and the entropy of
+the lengths (`VENTR`). A ratio is 0 when the two directions are equal, negative
+when the vertical lines dominate (`y` stays while `x` passes) and positive when
+the horizontal lines do.
+
+```{r anisotropy}
+line_balance <- anisotropy(pairs)
+print(line_balance, n = 15)
+```
+
+```{r plot-anisotropy, fig.width = 8.6}
+plot(line_balance)
+```
+
+```{r anisotropy-table, include = FALSE}
+involves <- line_balance$x == "Anxiety" | line_balance$y == "Anxiety"
+with_anxiety <- abs(line_balance$TT_anisotropy)[involves]
+without_anxiety <- abs(line_balance$TT_anisotropy)[!involves]
+```
+
+`LAM_anisotropy` is most negative for
+`r pair_of(line_balance, "LAM_anisotropy", which.min)`, at
+`r two(min(line_balance$LAM_anisotropy))`, and most positive for
+`r pair_of(line_balance, "LAM_anisotropy")`, at
+`r two(max(line_balance$LAM_anisotropy))`. In every pair with `Anxiety` the longer
+runs are those of `Anxiety`: the ratio is negative where it is `y` and positive
+where it is `x`. The mean length of the lines (`TT`) separates these
+five pairs from the others more sharply. Their ratios are at least
+`r two(min(with_anxiety))` in absolute value, and that of no other pair exceeds
+`r two(max(without_anxiety))`.
+
+```{r plot-anisotropy-tt, fig.width = 8.6, fig.height = 4}
+plot(line_balance, measure = "TT", top = 8)
+```
+
+## Step 8. Lead and lag
+
+Each diagonal of a cross-recurrence plot is one lag between the two series.
+`diagonal_profile()` measures how often the second scale of a pair is, `k`
+occasions later, at the level the first was at, for every `k` up to `max_lag` in
+both directions (Richardson & Dale, 2005; Wallot & Leonardi, 2018). The column
+`peak_excess` is the largest recurrence above the rate of the whole plot, in
+percentage points, at the lag in `peak_lag`. The test shifts one series against
+the other, which keeps both series and breaks their alignment, and `p_adjusted`
+corrects `p` over the 15 pairs with the Benjamini-Hochberg method.
+
+```{r profile}
+profiles <- diagonal_profile(ratings, actor = "scale", value = "score",
+                             order = "occasion", team = "name", normalize = "zscore",
+                             target_rr = 10, max_lag = 7, iter = 199, seed = 1)
+print(summary(profiles), n = 15)
+```
+
+```{r profile-table, include = FALSE}
+peaks <- summary(profiles)
+supported <- subset(peaks, p_adjusted < 0.05)
+```
+
+Every pair has a peak, since one of the 15 lags is always the highest.
+`r nrow(supported)` of the 15 pairs have an adjusted `p` below 0.05. A series of
+78 occasions allows only `r max(peaks$surrogates)` shifts longer than the largest
+lag, so the smallest possible `p` is `r two(1 / (max(peaks$surrogates) + 1), 4)`,
+and all `r nrow(supported)` pairs have it. The `peak_excess` of `Enjoyment` and
+`Effort`, `r cell(peaks, "peak_excess", x = "Enjoyment", y = "Effort")` at lag
+`r cell(peaks, "peak_lag", x = "Enjoyment", y = "Effort", digits = 0)`, is one of
+them.
+
+```{r plot-profile}
+plot(profiles, unit = "Kenji | Enjoyment ~ Effort")
+```
+
+`lags()` returns the whole profile behind a peak, with one row per lag. The column
+`recurrence` is the percentage of cells on that diagonal that recur, `chance` is
+the recurrence rate of the whole plot and `excess` is their difference. A positive
+lag means that `y` comes later than `x`.
+
+```{r lags}
+by_lag <- lags(profiles, unit = "Kenji | Enjoyment ~ Effort")
+print(by_lag, n = 15)
+```
+
+The profile has no single clear peak. It is
+`r cell(by_lag, "excess", lag = 1)` points above chance at lag 1,
+`r cell(by_lag, "excess", lag = 5)` at lag 5 and
+`r cell(by_lag, "excess", lag = 0)` at lag 0, and `excess` is positive at
+`r sum(by_lag$excess > 0)` of the 15 lags. Recurrence above chance over a wide
+range of lags is what two series produce when their level changes at the same
+time, and both scales fall during the study. The profile therefore supports a
+shared course over the study and does not establish that `Enjoyment` leads
+`Effort` by one occasion.
+
+## Step 9. Lead and lag over time
+
+`window_profile()` computes the same profile inside windows of `window`
+consecutive occasions, moved forward by `step` (Coco & Dale, 2014). The radius is
+found once for the whole pair and used in every window. The result has one row per
+pair, window and lag.
+
+```{r window-profile}
+moving <- window_profile(ratings, actor = "scale", value = "score",
+                         order = "occasion", team = "name", normalize = "zscore",
+                         target_rr = 10, window = 26, step = 13, max_lag = 3)
+subset(moving, unit == "Kenji | Enjoyment ~ Effort" & lag == 1)
+```
+
+`plot()` draws the recurrence of one pair in every window and at every lag, with
+the lag of the highest recurrence of each window outlined.
+
+```{r plot-window-profile, fig.width = 8, fig.height = 4.6}
+plot(moving, unit = "Kenji | Enjoyment ~ Effort")
+```
+
+The highest recurrence lies at lag -2 in the first two windows, in the first of them
+tied with lag 2, at lag 1 in the next two and at lag 0 in the last, so the order of the two scales is not stable
+over the study. The last window holds only the 13 occasions that remain after the
+last full one, and a cell in it rests on few pairs of occasions.
+
+## Step 10. Network of scales
+
+`sync_network()` builds a directed network from the profiles. The `weight` of the
+edge from one scale to another is the largest excess recurrence over the lags 1 to
+`max_lag`: how much more often than chance the second is, within five occasions,
+at the level the first was at. The edge from a scale to itself is kept; it is the
+same quantity for the scale and its own earlier levels. Each edge is tested with
+shifted series, and `p_adjusted` corrects `p` over the 36 edges. An edge describes
+timing and does not establish that one scale influences the other.
+
+```{r sync}
+scale_network <- sync_network(ratings, actor = "scale", value = "score",
+                              order = "occasion", team = "name",
+                              normalize = "zscore", target_rr = 10, max_lag = 5,
+                              iter = 199, seed = 1)
+scale_network
+```
+
+```{r sync-table, include = FALSE}
+edges <- summary(scale_network)
+between <- subset(edges, from != to)
+strongest <- between[which.max(between$weight), ]
+reach <- function(name, pick) two(pick(between$weight[between$from == name | between$to == name]))
+```
+
+The largest weight between two scales is `r two(strongest$weight)`, from
+``r strongest$from`` to ``r strongest$to`` at lag `r strongest$lag`.
+`r sum(edges$p < 0.05)` of the 36 edges have a `p` below 0.05 before the
+correction and `r sum(edges$p_adjusted < 0.05)` after it; the smallest adjusted
+value is `r two(min(edges$p_adjusted), 4)`. The network has no supported edge at
+the usual level, and the weights below are descriptive.
+
+```{r plot-heatmap, fig.width = 7.6, fig.height = 6.4}
+plot(scale_network, type = "heatmap")
+```
+
+The rows are the leading scales. The weights between `Motivation` and another scale
+are the smallest, from `r reach("Motivation", min)` to `r reach("Motivation", max)`.
+Those between `Efficacy` and one of the other four scales lie between
+`r reach("Efficacy", \(w) min(w[w > 0]))` and `r reach("Efficacy", max)`.
+
+The network view draws the same weights as arrows. It needs the cograph package.
+
+```{r plot-sync, fig.width = 8.4, fig.height = 7.2}
+plot(scale_network)
+```
+
+All arrows are faded because no edge passes the corrected test. The ring around
+each scale is its own recurrence rate, which `summary()` returns with
+`table = "nodes"`.
+
+```{r sync-nodes}
+members <- summary(scale_network, table = "nodes")
+members
+```
+
+`Anxiety` recurs in `r cell(members, "RR", member = "Anxiety")`% of the pairs of
+occasions, far above the target of 10%, because the equal ratings of 100 recur at
+any radius.
+
+`team_network()` returns the network as a `cograph_network`: the matrix of weights,
+a table of members and a table of edges with the lag and the test.
+
+```{r team-network}
+team_network(scale_network)
+```
+
+## Step 11. Test of the pairs
+
+For a `cross()` result, `surrogate()` with `method = "shift"` shifts one series
+against the other. Each series keeps its own order, and the alignment between the
+two is broken.
+
+```{r cross-surrogate}
+pair_null <- surrogate(pairs, method = "shift", iter = 199, seed = 1)
+pair_tests <- summary(pair_null, measures = "DET")
+print(pair_tests, n = 15)
+```
+
+```{r plot-cross-surrogate}
+plot(pair_null, unit = "Kenji | Efficacy ~ Effort", measure = "DET")
+```
+
+The observed `DET` of every pair lies close to the mean of its shifted series, and
+the smallest `p` is `r two(min(pair_tests$p), 3)`. `DET` of a cross-recurrence plot
+counts diagonal lines at every lag, and a shift moves the lines to other lags, so
+`DET` changes little. The profile of Step 8 is the test that concerns the lag.
+
+## Step 12. Among the ten learners
+
+The call of Step 1 fits every learner of the data when it is given all of them, each
+with their own radius.
+
+```{r everyone}
+everyone <- md(regulation_diary, actor = "name", value = scales, order = "occasion",
+               normalize = "zscore", target_rr = 10)
+everyone
+```
+
+```{r plot-everyone, fig.height = 4.6}
+plot(windowed(everyone, window = 30, step = 6), measure = "RR",
+     unit = c("Kenji", "Tariq", "Nayeli", "Amara"))
+```
+
+```{r everyone-table, include = FALSE}
+persons <- summary(everyone)
+all_windows <- summary(windowed(everyone, window = 30, step = 6))
+in_window <- function(name, window) cell(all_windows, "RR", unit = name, window = window)
+```
+
+`DET` ranges from `r two(min(persons$DET))` to `r two(max(persons$DET))` over the ten
+learners, and Kenji has the `r rank(-persons$DET)[persons$unit == "Kenji"]`th highest
+value. The plot shows four learners whose states followed different courses. `RR` of
+Kenji falls from `r in_window("Kenji", 1)` in the first window to
+`r in_window("Kenji", 9)` in the last. That of Tariq rises from
+`r in_window("Tariq", 1)` to `r in_window("Tariq", 9)` and that of Nayeli from
+`r in_window("Nayeli", 1)` to `r in_window("Nayeli", 9)`, and that of Amara stays between
+`r two(min(subset(all_windows, unit == "Amara")$RR))` and
+`r two(max(subset(all_windows, unit == "Amara")$RR))`.
+
+`cross()` with several columns in `value` compares the states of two persons
+(Wallot, 2019). Here no team is named, so all 45 pairs of learners are analysed.
+
+```{r persons}
+person_pairs <- cross(regulation_diary, actor = "name", value = scales,
+                      order = "occasion", normalize = "zscore", target_rr = 10)
+```
+
+```{r persons-table, include = FALSE}
+couples <- summary(person_pairs)
+kenjis <- subset(couples, x == "Kenji" | y == "Kenji")
+closest <- kenjis[which.max(kenjis$DET), ]
+```
+
+```{r persons-kenji}
+subset(get_results(person_pairs, "measures"), x == "Kenji" | y == "Kenji",
+       select = c(unit, radius, RR, DET, maxL, LAM, TT, maxV))
+```
+
+```{r plot-persons, fig.width = 8.6, fig.height = 6.6}
+plot(person_pairs, unit = "Kenji ~ Priya", style = "structure")
+```
+
+Among the pairs with Kenji, `DET` is highest with `r closest$y`, at
+`r two(closest$DET)`, and the longest run of states the two went through in the same
+order has `r closest$maxL` occasions. More than half of the recurrences join the first 34
+occasions of Kenji with the occasions of Priya after about 45: the state that Kenji
+left is similar, in relation to the ratings of each, to the one Priya arrived at. The
+occasions are numbered within each person
+and carry no date, so a recurrence states that the two were in a similar state in
+relation to their own ratings, and not that they were so at the same time.
+
+## Reference
+
+The calls below list other tables, views and settings available for these objects.
+Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(profiles)                                # the peak and its test for all 15 pairs
+summary(scale_network)                           # all 36 edges
+white_lines(state)                               # times between recurrences of the state
+lacunarity(state)                                # unevenness of the plot of the state
+bootstrapped(state, seed = 1)                    # intervals of LAM and TT; warns that the main diagonal dominates DET and L
+
+# Plots
+plot(state)                                      # the recurrence plot of the state
+plot(pairs, unit = "Kenji | Efficacy ~ Effort")  # another pair
+plot(profiles, unit = "Kenji | Efficacy ~ Effort")   # its profile
+plot(line_balance, measure = "maxV")             # anisotropy of the longest line
+plot(pair_null, type = "measures", unit = "Kenji | Efficacy ~ Effort")   # every measure of one pair
+
+# Other settings
+md(person, actor = "name", value = c("Enjoyment", "Effort"), order = "occasion",
+   normalize = "zscore", target_rr = 10)                    # two scales as one state
+joint(ratings, actor = "scale", value = "score", order = "occasion",
+      team = "name", normalize = "zscore", target_rr = 25)  # all six, at a higher rate
+varied(state, target_rr = c(5, 10, 15))                     # other target rates
+```
+
+## Assumptions
+
+- Each scale is standardized with one mean and one standard deviation, which suits a
+  series with a stable level. The level of three scales changed during the study.
+- The measures depend on the target rate and the minimum line length of two.
+- `Anxiety` stayed at its maximum on most occasions, so its recurrences describe a
+  ceiling of the scale.
+- Time is counted in occasions, and the interval between two occasions is not known.
+- The shuffle surrogates keep the ratings of an occasion together and concern order in
+  time. The shift surrogates concern the alignment of two scales. Neither tells a
+  change of level from another form of dependence.
+- An edge of the network describes timing, not influence, and the analysis describes
+  one person.
+
+## References
+
+Coco, M. I., & Dale, R. (2014). Cross-recurrence quantification analysis of
+categorical and continuous time series: An R package. *Frontiers in Psychology, 5*,
+510.
+
+Cox, R. F. A., van der Steen, S., Guevara, M., de Jonge-Hoekstra, L., & van Dijk, M.
+(2016). Chromatic and anisotropic cross-recurrence quantification analysis of
+interpersonal behavior. In C. L. Webber, C. Ioana, & N. Marwan (Eds.), *Recurrence
+plots and their quantifications: Expanding horizons* (pp. 209-225). Springer.
+
+Donner, R. V., Zou, Y., Donges, J. F., Marwan, N., & Kurths, J. (2010). Recurrence
+networks: A novel paradigm for nonlinear time series analysis. *New Journal of
+Physics, 12*(3), 033025.
+
+Marwan, N., Donges, J. F., Zou, Y., Donner, R. V., & Kurths, J. (2009). Complex network
+approach for recurrence analysis of time series. *Physics Letters A, 373*(46),
+4246-4254.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots for the
+analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Richardson, D. C., & Dale, R. (2005). Looking to understand: The coupling between
+speakers' and listeners' eye movements and its relationship to discourse comprehension.
+*Cognitive Science, 29*(6), 1045-1060.
+
+Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). Multivariate recurrence
+plots. *Physics Letters A, 330*(3-4), 214-223.
+
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence bounds of
+recurrence-based complexity measures. *Physics Letters A, 373*(26), 2245-2250.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992). Testing
+for nonlinearity in time series: The method of surrogate data. *Physica D, 58*(1-4),
+77-94.
+
+Wallot, S. (2019). Multidimensional cross-recurrence quantification analysis (MdCRQA):
+a method for quantifying correlation between multivariate time-series. *Multivariate
+Behavioral Research, 54*(2), 173-191.
+
+Wallot, S., & Leonardi, G. (2018). Analyzing multivariate dynamics using cross-recurrence
+quantification analysis (CRQA), diagonal-cross-recurrence profiles (DCRP), and
+multidimensional recurrence quantification analysis (MdRQA): A tutorial in R. *Frontiers
+in Psychology, 9*, Article 2232.
+
+Wallot, S., Roepstorff, A., & Mønster, D. (2016). Multidimensional recurrence
+quantification analysis (MdRQA) for the analysis of multidimensional time-series: A
+software implementation in MATLAB and its application to group-level data in joint
+action. *Frontiers in Psychology, 7*, 1835.
+
+Webber, C. L., & Zbilut, J. P. (1994). Dynamical assessment of physiological systems and
+states using recurrence plot strategies. *Journal of Applied Physiology, 76*(2), 965-973.
+
+Webber, C. L., & Zbilut, J. P. (2005). Recurrence quantification analysis of nonlinear
+dynamical systems. In M. A. Riley & G. C. Van Orden (Eds.), *Tutorials in contemporary
+nonlinear methods for the behavioral sciences* (pp. 26-94). National Science Foundation.
+
+Zbilut, J. P., Giuliani, A., & Webber, C. L. (1998). Detecting deterministic signals in
+exceptionally noisy environments using cross-recurrence quantification. *Physics Letters
+A, 246*(1-2), 122-128.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```
