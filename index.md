@@ -2,16 +2,21 @@
 
 Recurrence quantification analysis (RQA) of categorical and continuous
 sequences, dyads and teams, for the Dynalytics packages (Nestimate,
-lagdynamics, tna, cograph). Base R only. Results are tidy data frames
-from [`summary()`](https://rdrr.io/r/base/summary.html) or from verbs
-named after what they return.
+lagdynamics, tna, cograph). Base R only. Every analysis returns a result
+object. [`summary()`](https://rdrr.io/r/base/summary.html) and
+[`get_results()`](https://pak.dynasite.org/DynRQA/reference/get_results.md)
+give its tables as plain data frames, and the other tables come from
+verbs named after what they return.
+
+Help pages and tutorials: <https://pak.dynasite.org/DynRQA/>
 
 ## Installation
 
-Not yet published. From a local clone:
+DynRQA is not on CRAN. Install it from GitHub:
 
 \
-`devtools``::`[`install`](https://devtools.r-lib.org/reference/install.html)`(``)`
+`# install.packages("remotes")`\
+`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"mohsaqr/DynRQA"``)`
 
 ## Analyses
 
@@ -20,15 +25,20 @@ Not yet published. From a local clone:
 | How repetitive is each sequence? | [`rqa()`](https://pak.dynasite.org/DynRQA/reference/rqa.md) |
 | How alike are two sequences, position by position? | [`cross()`](https://pak.dynasite.org/DynRQA/reference/cross.md) |
 | Do several variables or team members recur together? | [`md()`](https://pak.dynasite.org/DynRQA/reference/md.md) (one joint distance), [`joint()`](https://pak.dynasite.org/DynRQA/reference/joint.md) (each variable its own radius) |
-| Who repeats whom, and how many steps later? | [`diagonal_profile()`](https://pak.dynasite.org/DynRQA/reference/diagonal_profile.md) |
+| Who repeats whom, and how many steps later? | [`diagonal_profile()`](https://pak.dynasite.org/DynRQA/reference/diagonal_profile.md), [`lags()`](https://pak.dynasite.org/DynRQA/reference/lags.md) |
 | What is the lead-lag network of a team? | [`sync_network()`](https://pak.dynasite.org/DynRQA/reference/sync_network.md), [`team_network()`](https://pak.dynasite.org/DynRQA/reference/team_network.md) |
 | How do the measures change along a sequence? | [`windowed()`](https://pak.dynasite.org/DynRQA/reference/windowed.md) |
-| Is a measure beyond chance (shuffle, Markov, shift, Fourier, AAFT, IAAFT)? | [`surrogate()`](https://pak.dynasite.org/DynRQA/reference/surrogate.md) |
+| Is a measure beyond chance (shuffle, Markov, shift, Fourier, AAFT, IAAFT)? | [`surrogate()`](https://pak.dynasite.org/DynRQA/reference/surrogate.md), [`surrogate_draws()`](https://pak.dynasite.org/DynRQA/reference/surrogate_draws.md) |
 | What does each group look like? Do groups differ? | [`group_measures()`](https://pak.dynasite.org/DynRQA/reference/group_measures.md), [`compared()`](https://pak.dynasite.org/DynRQA/reference/compared.md) |
+| Are the measures related to an outcome of the units? | [`outcome_correlations()`](https://pak.dynasite.org/DynRQA/reference/outcome_correlations.md) |
 | Does a result depend on the settings? | [`varied()`](https://pak.dynasite.org/DynRQA/reference/varied.md) |
 | Which states carry the recurrence? | [`state_measures()`](https://pak.dynasite.org/DynRQA/reference/state_measures.md), [`recurrence_times()`](https://pak.dynasite.org/DynRQA/reference/recurrence_times.md) |
+| Which lines make up the plot? | [`line_lengths()`](https://pak.dynasite.org/DynRQA/reference/line_lengths.md) |
 | How long does a series stay away before it returns? | [`white_lines()`](https://pak.dynasite.org/DynRQA/reference/white_lines.md) |
 | Which delay, dimension and radius? | [`delay()`](https://pak.dynasite.org/DynRQA/reference/delay.md) (mutual information or autocorrelation), [`embedding()`](https://pak.dynasite.org/DynRQA/reference/embedding.md), [`false_neighbors()`](https://pak.dynasite.org/DynRQA/reference/false_neighbors.md), [`radius()`](https://pak.dynasite.org/DynRQA/reference/radius.md) or `target_rr =` |
+| What are the curves behind those choices? | [`mutual_information()`](https://pak.dynasite.org/DynRQA/reference/mutual_information.md), [`autocorrelation()`](https://pak.dynasite.org/DynRQA/reference/autocorrelation.md), [`cao_statistics()`](https://pak.dynasite.org/DynRQA/reference/cao_statistics.md), [`radius_curve()`](https://pak.dynasite.org/DynRQA/reference/radius_curve.md) |
+| Which delay and dimension for several series at once? | [`shared_embedding()`](https://pak.dynasite.org/DynRQA/reference/shared_embedding.md) |
+| Which radius does each variable of a joint analysis get? | [`joint_radii()`](https://pak.dynasite.org/DynRQA/reference/joint_radii.md) |
 | What is the geometry of the state space? | [`recurrence_network()`](https://pak.dynasite.org/DynRQA/reference/recurrence_network.md), [`recurrence_nodes()`](https://pak.dynasite.org/DynRQA/reference/recurrence_nodes.md) |
 | Does the plot pale away from the main diagonal (drift)? | [`recurrence_trend()`](https://pak.dynasite.org/DynRQA/reference/recurrence_trend.md) |
 | How does lead and lag change over time? | [`window_profile()`](https://pak.dynasite.org/DynRQA/reference/window_profile.md) |
@@ -38,6 +48,9 @@ Not yet published. From a local clone:
 | How does a sequence return to each state? | [`heterogeneous()`](https://pak.dynasite.org/DynRQA/reference/heterogeneous.md) |
 | How unevenly do recurrences fill the plot? | [`lacunarity()`](https://pak.dynasite.org/DynRQA/reference/lacunarity.md) |
 | How uncertain are the measures of one plot? | [`bootstrapped()`](https://pak.dynasite.org/DynRQA/reference/bootstrapped.md) |
+| How does a log of timed events, such as speech turns, become a series? | [`event_series()`](https://pak.dynasite.org/DynRQA/reference/event_series.md) |
+| Which states, such as silence, should never count as recurring? | `non_recurrent =` |
+| Which tables does a result hold? | [`summary()`](https://rdrr.io/r/base/summary.html), [`get_results()`](https://pak.dynasite.org/DynRQA/reference/get_results.md) |
 
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`DynRQA`](https://pak.dynasite.org/DynRQA/)`)`\
@@ -51,7 +64,39 @@ Not yet published. From a local clone:
 `teams`` ``<-`` `[`subset`](https://rdrr.io/r/base/subset.html)`(``group_regulation_long``, ``Group`` ``<=`` ``2``)`\
 `sync`` ``<-`` `[`sync_network`](https://pak.dynasite.org/DynRQA/reference/sync_network.md)`(``teams``, actor ``=`` ``"Actor"``, action ``=`` ``"Action"``, time ``=`` ``"Time"``,`\
 `                     team ``=`` ``"Group"``, max_lag ``=`` ``3``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sync``, team ``=`` ``"1"``)`
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sync``, team ``=`` ``"1"``)``   ``# needs the cograph package`\
+\
+`kickoff`` ``<-`` `[`subset`](https://rdrr.io/r/base/subset.html)`(``meeting_turns``, ``meeting`` ``==`` ``"ES2002a"``)`\
+`series`` ``<-`` `[`event_series`](https://pak.dynasite.org/DynRQA/reference/event_series.md)`(``kickoff``, actor ``=`` ``"speaker"``, start ``=`` ``"start"``, end ``=`` ``"end"``)`\
+[`rqa`](https://pak.dynasite.org/DynRQA/reference/rqa.md)`(``series``, action ``=`` ``"state"``, order ``=`` ``"time"``, non_recurrent ``=`` ``"silent"``)`
+
+## Data
+
+Four datasets are included.
+
+| Dataset | Content |
+|----|----|
+| `group_regulation_long` | Coded regulation actions of 2,000 students in 200 teams of ten |
+| `step_data` | Daily step counts of one person |
+| `regulation_diary` | Repeated self-reports of ten learners |
+| `meeting_turns` | 2,109 timed speech turns of a team of four over four meetings, from the AMI Meeting Corpus (Carletta 2007; CC BY 4.0) |
+
+## Tutorials
+
+The tutorials are on the
+[site](https://pak.dynasite.org/DynRQA/articles/). Their sources are in
+`Tutorial_docs/`.
+
+| Tutorial | Data |
+|----|----|
+| [A recurrence analysis, step by step](https://pak.dynasite.org/DynRQA/articles/brief-analysis.html) | `regulation_diary` |
+| [Choosing a recurrence analysis](https://pak.dynasite.org/DynRQA/articles/article-choosing.html) | `regulation_diary`, `step_data`, `group_regulation_long` |
+| [Categorical RQA of regulation sequences in teams](https://pak.dynasite.org/DynRQA/articles/rqa-categorical.html) | `group_regulation_long` |
+| [Cross-RQA of regulation sequences within teams](https://pak.dynasite.org/DynRQA/articles/rqa-teams.html) | `group_regulation_long` |
+| [RQA of timed speech turns in team meetings](https://pak.dynasite.org/DynRQA/articles/rqa-timed-events.html) | `meeting_turns` |
+| [Univariate RQA of a daily step-count series](https://pak.dynasite.org/DynRQA/articles/rqa-univariate.html) | `step_data` |
+| [Multivariate RQA of experience sampling data](https://pak.dynasite.org/DynRQA/articles/rqa-multivariate.html) | `regulation_diary` |
+| [Result objects and tables](https://pak.dynasite.org/DynRQA/articles/rqa-results.html) | `regulation_diary` |
 
 ## Validation
 
@@ -168,12 +213,16 @@ therefore uses general resampling methods and is checked against `boot`,
 
 ## Reproducing the RQA chapter
 
-`Tutorial_docs/ch14-rqa-reproduction.Rmd` reruns chapter 14 of *Learning
-Analytics Methods and Tutorials* (Dever) with DynRQA. The auto-RQA and
-cross-RQA values match the chapter. It then adds: - a shift surrogate
-for the cross determinism; - the narrator-leads-by-25-samples lag
-profile; - a Markov surrogate for each gaze sequence; - the expected
-recurrence rate of the chapter’s random MdRQA example.
+[Reproducing the
+chapter](https://pak.dynasite.org/DynRQA/articles/reproducing-the-chapter.html)
+and the [line by line
+version](https://pak.dynasite.org/DynRQA/articles/ch14-rqa-reproduction.html)
+rerun chapter 14 of *Learning Analytics Methods and Tutorials* (Dever)
+with DynRQA. The auto-RQA and cross-RQA values match the chapter. It
+then adds: - a shift surrogate for the cross determinism; - the
+narrator-leads-by-25-samples lag profile; - a Markov surrogate for each
+gaze sequence; - the expected recurrence rate of the chapter’s random
+MdRQA example.
 
 ## Rules
 
