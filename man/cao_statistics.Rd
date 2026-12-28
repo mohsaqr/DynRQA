@@ -31,10 +31,10 @@ Cao's (1997) method determines the embedding dimension from four
 statistics computed at every dimension: \eqn{E}, \eqn{E^*}{E*},
 \eqn{E1} and \eqn{E2}. Their course over the dimensions indicates how
 clearly \eqn{E1} saturates and whether \eqn{E2} departs from 1. The
-statistics are defined on the page of \code{\link[=estimate_embedding]{estimate_embedding()}}.
+statistics are defined on the page of \code{\link[=embedding]{embedding()}}.
 
 \code{cao_statistics()} returns them for the sequences of an
-\code{\link[=estimate_embedding]{estimate_embedding()}} result, with one row per sequence and dimension.
+\code{\link[=embedding]{embedding()}} result, with one row per sequence and dimension.
 }
 \section{Conditions}{
 
@@ -44,7 +44,7 @@ statistics are defined on the page of \code{\link[=estimate_embedding]{estimate_
 }
 
 \examples{
-dims <- estimate_embedding(sunspot.year, delay = 3)
+dims <- embedding(sunspot.year, delay = 3)
 cao_statistics(dims)
 }
 \references{
@@ -53,6 +53,6 @@ dimension of a scalar time series. \emph{Physica D, 110}(1-2), 43-50.
 \doi{10.1016/S0167-2789(97)00118-8}
 }
 \seealso{
-\code{\link[=estimate_embedding]{estimate_embedding()}} for the definitions and the chosen
+\code{\link[=embedding]{embedding()}} for the definitions and the chosen
 dimension.
 }

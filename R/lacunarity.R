@@ -9,10 +9,12 @@
 #' characterizes the heterogeneity of the recurrences at each time scale,
 #' and it requires no minimum line length (Braun et al. 2021).
 #'
-#' `recurrence_lacunarity()` computes the lacunarity of each recurrence
+#' `lacunarity()` computes the lacunarity of each recurrence
 #' plot of a result for one or more box sizes. The result provides the
 #' lacunarity and the normalized lacunarity at each box size, together
 #' with the number of boxes on which they are based.
+#'
+#' `recurrence_lacunarity()` is the same function under its full name.
 #'
 #' @details
 #' The plot is divided into square boxes with sides of `box` points, which
@@ -39,8 +41,9 @@
 #' two sequences of unequal length is covered by boxes along each side
 #' separately.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()].
+#'   For `plot()`: the table that `lacunarity()` returned.
 #' @param box Optional. Box sizes: positive integers, each given once. By
 #'   default the powers of two from 2 up to one fifth of the shorter side
 #'   of the plot of each unit, so that every size has at least 25 boxes. A
@@ -79,13 +82,13 @@
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, target_rr = 5, normalize = "zscore")
-#' recurrence_lacunarity(sun)
-#' recurrence_lacunarity(sun, box = c(5, 10, 20))
+#' lacunarity(sun)
+#' lacunarity(sun, box = c(5, 10, 20))
 #' @export
-recurrence_lacunarity <- function(x, box = NULL, digits = 2L) {
+lacunarity <- function(x, box = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or joint()."
   )
   .check(
     is.null(box) || (is.numeric(box) && length(box) > 0L &&
@@ -104,8 +107,12 @@ recurrence_lacunarity <- function(x, box = NULL, digits = 2L) {
       row.names = NULL
     )
   })
-  .tidy_table(do.call(rbind, rows), digits)
+  .tag_table(.tidy_table(do.call(rbind, rows), digits), "dynrqa_lacunarity")
 }
+
+#' @rdname lacunarity
+#' @export
+recurrence_lacunarity <- lacunarity
 
 # Powers of two from 2 up to a fifth of the plot side (at least 2).
 .default_boxes <- function(side) {

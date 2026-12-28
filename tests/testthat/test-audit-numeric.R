@@ -9,7 +9,7 @@ test_that("a tiny difference is not squared away (radius 0)", {
 
 test_that("a huge difference stays finite and gives a finite radius", {
   # distances 0, 1e200, 1e200, 0: RR 100% needs the radius 1e200
-  r <- summary(choose_radius(c(0, 1e200), target = 100), digits = 15)
+  r <- summary(radius(c(0, 1e200), target = 100), digits = 15)
   expect_true(is.finite(r$radius))
   expect_equal(r$radius, 1e200)
   expect_equal(r$RR, 100)

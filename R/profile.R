@@ -136,21 +136,6 @@
 # (units without a test, count 0, are left out): "7 surrogates" or
 # "5 to 1000 surrogates". When fewer than `iter` were admissible the
 # requested budget is named as well.
-.surrogate_count_text <- function(used, iter) {
-  used <- used[used > 0L]
-  if (length(used) == 0L) {
-    return(sprintf("none admissible, iter = %d", iter))
-  }
-  lo <- min(used)
-  hi <- max(used)
-  sprintf(
-    "%s surrogate%s%s",
-    if (lo == hi) sprintf("%d", hi) else sprintf("%d to %d", lo, hi),
-    if (hi == 1L) "" else "s",
-    if (hi < iter) sprintf(" (all admissible; iter = %d)", iter) else ""
-  )
-}
-
 .check_iter <- function(iter) {
   .check(.is_count(iter, min = 0), "`iter` must be a single integer >= 0.")
   as.integer(iter)
@@ -171,7 +156,7 @@
 #' of each profile and the sequence that leads at the peak, together with
 #' a surrogate test of the peak when `iter` is above 0.
 #'
-#' Pairs are formed as in [cross_rqa()]. Use [window_profile()] for the
+#' Pairs are formed as in [cross()]. Use [window_profile()] for the
 #' profile within sliding windows.
 #'
 #' @details
@@ -202,7 +187,7 @@
 #' 2010). A pair too short to be shifted beyond `max_lag` has no
 #' surrogate, and its p-value is `NA`.
 #'
-#' @inheritParams cross_rqa
+#' @inheritParams cross
 #' @param target_rr For continuous data, an alternative to `radius`: a
 #'   recurrence rate in percent. Each pair receives the smallest radius
 #'   that reaches it in its own plot. The radius is not reported.
@@ -235,17 +220,18 @@
 #'       This is `x` for a positive lag and `y` for a negative one. It is
 #'       `"none"` when the peak is at lag 0, has no excess or is
 #'       undefined.}
-#'     \item{`surrogates`}{integer: the number of surrogates used. This
-#'       column and the next two are present only when the test is run.}
+#'     \item{`surrogates`}{integer: the number of surrogates used, below
+#'       `iter` when fewer are admissible. This column and the next two
+#'       are present only when the test is run.}
 #'     \item{`p`}{numeric: the p-value of the peak.}
 #'     \item{`p_adjusted`}{numeric: `p` adjusted over the pairs by the
 #'       method of Benjamini and Hochberg (1995).}
 #'   }
 #'
-#'   [lag_recurrence()] returns the full profile. `print()` reports the
-#'   number of surrogates actually used, which is below `iter` when fewer
-#'   are admissible, and returns `x` invisibly. `plot()` draws the profile of one pair with its chance
-#'   level and peak. It returns `NULL` invisibly.
+#'   [lags()] returns the full profile. `print()` shows the
+#'   table of peaks and returns `x` invisibly. `plot()`
+#'   draws the profile of one pair with its chance level and peak. It
+#'   returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -253,7 +239,7 @@
 #'   \item{`dynrqa_short_for_surrogates`}{This warning reports how many
 #'     pairs are too short for the test.}
 #' }
-#' The other conditions are those of [cross_rqa()].
+#' The other conditions are those of [cross()].
 #'
 #' @references
 #' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
@@ -277,7 +263,7 @@
 #' (MdRQA): A tutorial in R. *Frontiers in Psychology, 9*, Article 2232.
 #' \doi{10.3389/fpsyg.2018.02232}
 #'
-#' @seealso [lag_recurrence()] for the profile at every lag.
+#' @seealso [lags()] for the profile at every lag.
 #'   [window_profile()] for profiles in sliding windows. [sync_network()]
 #'   for team networks built from lagged recurrence. [anisotropy()] for
 #'   another description of a pair.
@@ -403,22 +389,7 @@ diagonal_profile <- function(data, y = NULL, actor = NULL, action = NULL,
 #' @rdname diagonal_profile
 #' @export
 print.dynrqa_profile <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  n <- nrow(x$peaks)
-  cat(sprintf(
-    "Diagonal recurrence profiles, %s: %d pair%s, lags -%d to %d\n",
-    x$settings$type, n, if (n == 1L) "" else "s", x$max_lag, x$max_lag
-  ))
-  cat(if (x$iter > 0L) {
-    sprintf(
-      "Circular-shift surrogate test, %s, BH-adjusted over pairs\n",
-      .surrogate_count_text(x$peaks$surrogates, x$iter)
-    )
-  } else {
-    "No surrogate test (iter = 0)\n"
-  })
-  .print_preview(.tidy_table(x$peaks, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
 #' @rdname diagonal_profile
@@ -452,8 +423,10 @@ plot.dynrqa_profile <- function(x, unit = NULL, digits = 2L, ...) {
 #' whether the coupling between two sequences is concentrated at one lag
 #' or spread over several.
 #'
-#' `lag_recurrence()` returns the full profile behind a
+#' `lags()` returns the full profile behind a
 #' [diagonal_profile()] result, with one row per pair and lag.
+#'
+#' `lag_recurrence()` is the same function under its full name.
 #'
 #' @param x A `dynrqa_profile` result.
 #' @param unit Optional. Pair labels from the `unit` column of `summary()`,
@@ -497,9 +470,9 @@ plot.dynrqa_profile <- function(x, unit = NULL, digits = 2L, ...) {
 #'   y = c("c", "a", "b", "c", "a", "b", "c", "a"),
 #'   max_lag = 2, iter = 0
 #' )
-#' lag_recurrence(prof)
+#' lags(prof)
 #' @export
-lag_recurrence <- function(x, unit = NULL, digits = 2L) {
+lags <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_profile"),
     "`x` must be a result of diagonal_profile()."
@@ -511,3 +484,7 @@ lag_recurrence <- function(x, unit = NULL, digits = 2L) {
   }
   .tidy_table(profile, digits)
 }
+
+#' @rdname lags
+#' @export
+lag_recurrence <- lags

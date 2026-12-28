@@ -32,7 +32,7 @@ steps later. It reflects linear and nonlinear dependence, and its first
 minimum is a common choice for the embedding delay (Fraser & Swinney
 1986).
 
-\code{mutual_information()} returns the curves behind an \code{\link[=estimate_delay]{estimate_delay()}}
+\code{mutual_information()} returns the curves behind an \code{\link[=delay]{delay()}}
 result computed with the default method, with one row per sequence and
 lag. The curve shows how sharply the minimum is defined.
 }
@@ -45,7 +45,7 @@ lag. The curve shows how sharply the minimum is defined.
 }
 
 \examples{
-lag <- estimate_delay(sunspot.year, lag_max = 10)
+lag <- delay(sunspot.year, lag_max = 10)
 mutual_information(lag)
 }
 \references{
@@ -54,6 +54,6 @@ strange attractors from mutual information. \emph{Physical Review A, 33}(2),
 1134-1140. \doi{10.1103/PhysRevA.33.1134}
 }
 \seealso{
-\code{\link[=estimate_delay]{estimate_delay()}} for the delay chosen from the curve.
+\code{\link[=delay]{delay()}} for the delay chosen from the curve.
 \code{\link[=autocorrelation]{autocorrelation()}} for the linear counterpart.
 }

@@ -7,14 +7,16 @@
 #' and a conclusion is better supported when it holds across a range of
 #' plausible values (Marwan et al. 2007; Wallot 2017).
 #'
-#' `sensitivity_rqa()` repeats the analysis of a result over a grid of
+#' `varied()` repeats the analysis of a result over a grid of
 #' alternative settings. The grid contains every combination of the values
 #' given for the radius or the target recurrence rate, the embedding, the
 #' minimum line lengths and the Theiler window. The result provides the
 #' measures of every unit under each combination.
 #'
 #' The data and the remaining settings are those of the fit. For change
-#' along a sequence under fixed settings, use [window_rqa()].
+#' along a sequence under fixed settings, use [windowed()].
+#'
+#' `sensitivity_rqa()` is the same function under its full name.
 #'
 #' @details
 #' The type of the data, the normalization, the rescaling and the metric
@@ -27,8 +29,8 @@
 #' target the radius of each variable is determined again whenever the
 #' Theiler window changes. Each row equals a fresh fit with its settings.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()]. For the methods: a `dynrqa_sensitivity` result.
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()]. For the methods: a `dynrqa_sensitivity` result.
 #' @param radius,target_rr Optional. Vectors of the values to try, for
 #'   continuous data. One of the two can be varied. Default `NULL`, the
 #'   value used in `x`.
@@ -82,25 +84,25 @@
 #' products of discourse: A tutorial in R. *Discourse Processes, 54*(5-6),
 #' 382-405. \doi{10.1080/0163853X.2017.1297921}
 #'
-#' @seealso [rqa()] for the settings. [choose_radius()] and
-#'   [estimate_delay()] to choose them. [window_rqa()] for change along
+#' @seealso [rqa()] for the settings. [radius()] and
+#'   [delay()] to choose them. [windowed()] for change along
 #'   the sequence.
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
-#' grid <- sensitivity_rqa(sun,
+#' grid <- varied(sun,
 #'   radius = c(0.2, 0.3, 0.4, 0.5),
 #'   min_diag = c(2, 3)
 #' )
 #' grid
 #' plot(grid, measure = "DET")
 #' @export
-sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
+varied <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
                             delay = NULL, min_diag = NULL, min_vert = NULL,
                             theiler = NULL) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross() or md()."
   )
   .check(
     is.null(radius) || is.null(target_rr),
@@ -187,6 +189,10 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
   )
 }
 
+#' @rdname varied
+#' @export
+sensitivity_rqa <- varied
+
 # Every value of every supplied grid vector is checked before expand.grid()
 # and as.integer() see it: 1.9 is not an embedding dimension.
 .check_grid <- function(varied) {
@@ -215,26 +221,19 @@ sensitivity_rqa <- function(x, radius = NULL, target_rr = NULL, embed = NULL,
   invisible(TRUE)
 }
 
-#' @rdname sensitivity_rqa
+#' @rdname varied
 #' @export
 print.dynrqa_sensitivity <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Sensitivity of %s (%s) to %s: %d settings\n", .kind_label(x$kind),
-    x$type, paste(x$varied, collapse = ", "),
-    length(unique(x$settings_table$setting))
-  ))
-  .print_preview(.tidy_table(x$settings_table, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname sensitivity_rqa
+#' @rdname varied
 #' @export
 summary.dynrqa_sensitivity <- function(object, digits = 2L, ...) {
   .tidy_table(object$settings_table, digits)
 }
 
-#' @rdname sensitivity_rqa
+#' @rdname varied
 #' @export
 plot.dynrqa_sensitivity <- function(x, measure = "DET", ...) {
   .check_measure(measure)
@@ -260,9 +259,23 @@ plot.dynrqa_sensitivity <- function(x, measure = "DET", ...) {
     data.frame(at = means$at, value = means$x),
     factor(means$line, levels = unique(key))
   )
+  # a point is a mean only when several rows share its place on the plot:
+  # several units, or settings varied beyond the two that are drawn
+  averaged <- c(
+    if (length(unique(tab$unit)) > 1L && !identical(line_var, "group")) {
+      sprintf("%d units", length(unique(tab$unit)))
+    } else if (identical(line_var, "group")) {
+      "the units of each group"
+    },
+    if (length(x$varied) > 2L) paste(x$varied[-(1:2)], collapse = ", ")
+  )
   .plot_trajectories(series,
-    measure = paste("mean", measure), xlab = axis_var,
+    measure = if (length(averaged)) paste("mean", measure) else measure,
+    xlab = axis_var,
     main = sprintf("Sensitivity of %s to %s", measure, axis_var),
+    subtitle = if (length(averaged)) {
+      paste("mean over", paste(averaged, collapse = " and over "))
+    },
     points = TRUE
   )
   invisible(NULL)

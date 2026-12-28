@@ -14,7 +14,7 @@
 #' points on diagonal \eqn{k} of the cross-recurrence plot of the window,
 #' and positive lags represent `y` later than `x`.
 #'
-#' Pairs are formed as in [cross_rqa()]. For the profile of the whole
+#' Pairs are formed as in [cross()]. For the profile of the whole
 #' pair and a test of its peak, use [diagonal_profile()].
 #'
 #' @details
@@ -87,7 +87,7 @@
 #'     whose distances are all zero or missing. Such a window cannot be
 #'     rescaled, and its `recurrence` is `NA`.}
 #' }
-#' The other conditions are those of [cross_rqa()].
+#' The other conditions are those of [cross()].
 #'
 #' @references
 #' Coco, M. I., & Dale, R. (2014). Cross-recurrence quantification analysis
@@ -100,7 +100,7 @@
 #' \doi{10.32614/RJ-2021-062}
 #'
 #' @seealso [diagonal_profile()] for the profile of the whole pair and its
-#'   test. [window_rqa()] for the RQA measures in sliding windows.
+#'   test. [windowed()] for the RQA measures in sliding windows.
 #'
 #' @encoding UTF-8
 #'
@@ -195,7 +195,7 @@ window_profile <- function(data, y = NULL, actor = NULL, action = NULL,
       "dynrqa_constant_series"
     )
   }
-  .tidy_table(table, digits)
+  .tag_table(.tidy_table(table, digits), "dynrqa_window_profile")
 }
 
 # First and last original position of every window of a pair of `n`
@@ -250,7 +250,7 @@ window_profile <- function(data, y = NULL, actor = NULL, action = NULL,
     reach <- min(max_lag, p[[1L]]$n - 1L)
     lags <- seq.int(-reach, reach)
     # a window whose distances are all zero or missing cannot be rescaled:
-    # its profile is NA, as in window_rqa()
+    # its profile is NA, as in windowed()
     recurrence <- tryCatch(
       {
         s$scale <- .distance_scale(

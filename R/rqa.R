@@ -20,8 +20,8 @@
 #' Categorical sequences recur where two states match. Continuous
 #' sequences recur where two points lie within `radius` of each other,
 #' after an optional time-delay embedding. For pairs of sequences, use
-#' [cross_rqa()]. For several variables observed together, use [md_rqa()]
-#' or [joint_rqa()].
+#' [cross()]. For several variables observed together, use [md()]
+#' or [joint()].
 #'
 #' @details
 #' The measures follow Marwan et al. (2007) and the crqa package (Coco et
@@ -36,7 +36,7 @@
 #' The measures depend on the radius, the embedding, the minimum line
 #' lengths and the length of the sequence. They describe a sequence under
 #' the chosen settings, and comparisons between sequences are clearest
-#' when the settings and the lengths are similar. [sensitivity_rqa()]
+#' when the settings and the lengths are similar. [varied()]
 #' examines how a result changes with the settings.
 #'
 #' Each analysed sequence is called a unit in the results. In the other
@@ -58,7 +58,7 @@
 #' sequence consists of `embed` values spaced `delay` steps apart. For
 #' categorical data such a point is the run of `embed` states. With
 #' `target_rr`, each sequence receives the smallest radius that reaches
-#' the requested recurrence rate, as in [choose_radius()].
+#' the requested recurrence rate, as in [radius()].
 #'
 #' A distance that exceeds the radius by rounding error alone is treated
 #' as within it, so that the result does not depend on the unit of the
@@ -115,7 +115,18 @@
 #' labelled with the first three letters of their state for sequences of
 #' up to 40 positions. The `"states"` style additionally colours each
 #' recurrent point by the state that recurs there, and applies to
-#' categorical data.
+#' categorical data. Both styles name the states in a key. A state has the
+#' same colour in every unit of a fit and in the plots of its tables: the
+#' colours follow the frequency of the states over the whole fit, the most
+#' frequent state first, and repeat after nine states.
+#'
+#' The `"structure"` style colours each recurrent point by the structure
+#' it belongs to: a diagonal line of at least `min_diag` points, a vertical
+#' line of at least `min_vert` points, both, or neither (an isolated
+#' point). These are the points that `DET` and `LAM` count, and the key
+#' gives the share of the recurrent points of each kind. Because a point
+#' on both kinds of line is shown once, the share of diagonal lines plus
+#' the share of both equals `DET`.
 #'
 #' Two further styles apply to continuous data and colour every point of
 #' the plot, so that the display does not depend on the radius. The
@@ -186,17 +197,19 @@
 #' @param x,object A `dynrqa` result. For the `print()` method of a
 #'   `dynrqa_table`: a table returned by `summary()` or by a verb.
 #' @param digits Number of decimals shown. Default 2. Exact zeros print as
-#'   `0`, and p-values are shown unrounded.
+#'   `0`, counts print without decimals, and p-values are shown unrounded.
+#'   A printed table is never broken into blocks of columns.
 #' @param n For the `print()` method of a `dynrqa_table`: the number of
-#'   rows printed. Default 10. `n = Inf` prints every row.
+#'   rows printed. Default `NULL`: every row of a table of up to 20 rows,
+#'   and the first 10 of a longer one. `n = Inf` prints every row.
 #' @param unit For `plot()`: the unit to draw, as a label from the
 #'   `unit` column of `summary()` or as its row number. Default: the first
 #'   unit. The view `"lines"` shows all units together by default.
 #' @param measure For the view `"metrics"`: the measure to show. Default
 #'   `"DET"`.
 #' @param style The style of the recurrence plot: `"clean"` (default),
-#'   `"sequence"`, `"states"`, `"distance"` or `"difference"`. See
-#'   *Recurrence plot styles*.
+#'   `"sequence"`, `"states"`, `"structure"`, `"distance"` or
+#'   `"difference"`. See *Recurrence plot styles*.
 #' @param scale For the styles `"distance"` and `"difference"`: `"rank"`
 #'   (default) or `"linear"`, the placing of the colour steps.
 #' @param breaks For the styles `"distance"` and `"difference"`: the
@@ -217,8 +230,9 @@
 #'
 #' @return An object of class `dynrqa`. It holds the measures of every
 #'   unit, the line-length distribution, the prepared sequences and the
-#'   settings. [cross_rqa()], [md_rqa()] and [joint_rqa()] return the same
-#'   class, and the methods below apply to all four.
+#'   settings. [cross()], [md()] and [joint()] return the same
+#'   class, and the methods below apply to all four. [get_results()]
+#'   returns any table of the object by name.
 #'
 #'   `summary()` returns a data frame of class `dynrqa_table`, one row per
 #'   unit, with the columns
@@ -253,10 +267,11 @@
 #'       vertical line lengths.}
 #'   }
 #'
-#'   `print()` shows the first ten rows of that table and returns `x`
-#'   invisibly. `plot()` draws one view per call and returns `NULL`
-#'   invisibly. The `print()` method of a `dynrqa_table` prints the first
-#'   `n` rows, says how many are left, and returns the table invisibly.
+#'   Printing the result or its table starts with the column names.
+#'   By default, `print()` shows every row up to 20 rows. For longer
+#'   tables it shows the first 10 rows followed by the number left.
+#'   An empty table shows only the column names. `print()` returns `x`
+#'   invisibly. `plot()` draws one view per call and returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' Conditions are classed. Every error also inherits from `dynrqa_error`.
@@ -302,11 +317,11 @@
 #' *Journal of Applied Physiology, 76*(2), 965-973.
 #' \doi{10.1152/jappl.1994.76.2.965}
 #'
-#' @seealso [cross_rqa()] for pairs. [md_rqa()] and [joint_rqa()] for
-#'   several variables. [choose_radius()] and [estimate_delay()] to choose
+#' @seealso [cross()] for pairs. [md()] and [joint()] for
+#'   several variables. [radius()] and [delay()] to choose
 #'   the settings. [line_lengths()] and [white_lines()] for the lines of
-#'   the plot. [group_measures()] and [compare_rqa()] for groups.
-#'   [surrogate_rqa()] and [bootstrap_rqa()] for tests and intervals.
+#'   the plot. [group_measures()] and [compared()] for groups.
+#'   [surrogate()] and [bootstrapped()] for tests and intervals.
 #'
 #' @encoding UTF-8
 #'
@@ -366,7 +381,7 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
 #' represent stretches that the two sequences have in common, at the same
 #' time or at a lag (Zbilut et al. 1998; Coco et al. 2021).
 #'
-#' `cross_rqa()` computes the measures of [rqa()] for the cross-recurrence
+#' `cross()` computes the measures of [rqa()] for the cross-recurrence
 #' plot of every pair of sequences. The pair may be given as two sequences,
 #' `data` and `y`. In a long log with `actor`, every pair of sequences is
 #' analysed, within each team when `team` is given.
@@ -374,6 +389,8 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
 #' The analysis treats position `i` of each sequence as the same step. For
 #' the lag at which two sequences repeat each other, use
 #' [diagonal_profile()].
+#'
+#' `cross_rqa()` is the same function under its full name.
 #'
 #' @details
 #' The plot has the second sequence, `y`, in its rows and the first, `x`,
@@ -452,14 +469,14 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
 #'
 #' @seealso [rqa()] for the measures and the methods. [diagonal_profile()]
 #'   for lead and lag within pairs. [anisotropy()] to compare the two
-#'   directions of a pair. [joint_rqa()] for joint recurrence.
+#'   directions of a pair. [joint()] for joint recurrence.
 #'
 #' @encoding UTF-8
 #'
 #' @examples
 #' # Every pair of students within two teams.
 #' teams <- subset(group_regulation_long, Group <= 2)
-#' pairs <- cross_rqa(teams,
+#' pairs <- cross(teams,
 #'   actor = "Actor", action = "Action",
 #'   time = "Time", team = "Group"
 #' )
@@ -467,11 +484,11 @@ rqa <- function(data, actor = NULL, action = NULL, value = NULL,
 #' plot(pairs, unit = "1 | 1 ~ 2")
 #'
 #' # Two sequences given directly.
-#' cross_rqa(c("a", "b", "a", "c", "a", "b"),
+#' cross(c("a", "b", "a", "c", "a", "b"),
 #'   y = c("b", "a", "b", "a", "c", "a")
 #' )
 #' @export
-cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
+cross <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
                       time = NULL,
                       session = NULL, order = NULL, group = NULL, team = NULL,
                       time_threshold = 900,
@@ -508,6 +525,10 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
   )
 }
 
+#' @rdname cross
+#' @export
+cross_rqa <- cross
+
 #' Multidimensional recurrence quantification analysis
 #'
 #' @description
@@ -517,14 +538,16 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #' recurs when the whole vector of values recurs. The measures then
 #' characterize the group of variables as one system (Wallot et al. 2016).
 #'
-#' `md_rqa()` computes the measures of [rqa()] for such sequences. With
+#' `md()` computes the measures of [rqa()] for such sequences. With
 #' categorical data, a point recurs when every variable repeats its state.
 #' With continuous data, it recurs when the distance between the two
 #' vectors is at most `radius`.
 #'
 #' One radius applies to the distance across all variables, so that
 #' variables on different scales are best normalized. For a separate radius
-#' for each variable, use [joint_rqa()].
+#' for each variable, use [joint()].
+#'
+#' `md_rqa()` is the same function under its full name.
 #'
 #' @details
 #' The variables are taken from one of three sources. With `team`, the
@@ -535,7 +558,7 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #' `action` is read as one multivariate sequence, with variables in
 #' columns and time in rows.
 #'
-#' @inheritParams cross_rqa
+#' @inheritParams cross
 #' @param data Variables observed at the same time points: a matrix or data
 #'   frame with variables in columns and time in rows, or a long log read
 #'   with several `action` columns or with `team`.
@@ -576,18 +599,18 @@ cross_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #' its application to group-level data in joint action. *Frontiers in
 #' Psychology, 7*, 1835. \doi{10.3389/fpsyg.2016.01835}
 #'
-#' @seealso [rqa()] for the measures and the methods. [joint_rqa()] for a
-#'   radius per variable. [cross_rqa()] for pairs.
+#' @seealso [rqa()] for the measures and the methods. [joint()] for a
+#'   radius per variable. [cross()] for pairs.
 #'
 #' @encoding UTF-8
 #'
 #' @examples
 #' # Four European stock indices as one 4-dimensional series.
-#' stocks <- md_rqa(EuStockMarkets, radius = 0.1, normalize = "zscore")
+#' stocks <- md(EuStockMarkets, radius = 0.1, normalize = "zscore")
 #' summary(stocks)
 #' plot(stocks)
 #' @export
-md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
+md <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
                    session = NULL, order = NULL, group = NULL, team = NULL,
                    time_threshold = 900,
                    type = c("auto", "categorical", "continuous"),
@@ -604,7 +627,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
   multi_action <- length(action) >= 2L
   .check(!is.null(team) || multi_action || is.null(action),
     paste0(
-      "md_rqa() needs several variables: `team =`, two or more ",
+      "md() needs several variables: `team =`, two or more ",
       "`action` columns, or a matrix with variables in columns."
     ),
     class = "dynrqa_not_multivariate"
@@ -633,7 +656,11 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
   .new_dynrqa(raw, set$units, settings, kind = "md", call = match.call())
 }
 
-# ---- unit sets for cross_rqa() / md_rqa() ------------------------------------
+#' @rdname md
+#' @export
+md_rqa <- md
+
+# ---- unit sets for cross() / md() ------------------------------------
 
 # Two sequences given directly, or every pair (within team) of a log.
 .pair_set <- function(data, y, actor, action, time, session, order, group,
@@ -782,7 +809,7 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
     )
   }
   .check(all(vapply(input$seqs, \(s) NCOL(s) >= 2L, logical(1))),
-    "md_rqa() needs at least two variables.",
+    "md() needs at least two variables.",
     class = "dynrqa_not_multivariate"
   )
   units <- input$units
@@ -846,61 +873,10 @@ md_rqa <- function(data, actor = NULL, action = NULL, value = NULL, time = NULL,
   )
 }
 
-.settings_line <- function(s) {
-  rad <- if (s$type == "categorical") {
-    "exact match"
-  } else if (isTRUE(s$joint)) {
-    sprintf(
-      "%s (%s%s%s)",
-      if (!is.null(s$joint_target)) {
-        sprintf("radius per variable for RR %s%%", format(s$joint_target))
-      } else {
-        paste(
-          "radius per variable",
-          paste(format(s$joint_radius), collapse = ", ")
-        )
-      },
-      s$metric,
-      if (s$normalize != "none") paste(", normalize", s$normalize) else "",
-      if (s$rescale != "none") paste(", rescale", s$rescale) else ""
-    )
-  } else {
-    sprintf(
-      "%s (%s%s%s)",
-      if (!is.null(s$target_rr)) {
-        sprintf("radius per unit for RR %s%%", format(s$target_rr))
-      } else {
-        paste("radius", format(s$radius))
-      },
-      s$metric,
-      if (s$normalize != "none") paste(", normalize", s$normalize) else "",
-      if (s$rescale != "none") paste(", rescale", s$rescale) else ""
-    )
-  }
-  sprintf(
-    "%s | embed %d, delay %d | min lines %d diagonal, %d vertical | theiler %d",
-    rad, s$embed, s$delay, s$min_diag, s$min_vert, s$theiler
-  )
-}
-
 #' @rdname rqa
 #' @export
 print.dynrqa <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  n <- nrow(x$metrics)
-  what <- switch(x$kind,
-    cross = "pair",
-    md = "unit",
-    joint = "unit",
-    "sequence"
-  )
-  cat(sprintf(
-    "%s, %s: %d %s%s\n", .kind_label(x$kind), x$settings$type, n,
-    what, if (n == 1L) "" else "s"
-  ))
-  cat(.settings_line(x$settings), "\n", sep = "")
-  .print_preview(.tidy_table(x$metrics, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
 #' @rdname rqa
@@ -934,8 +910,8 @@ summary.dynrqa <- function(object, digits = 2L, ...) {
 plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
                         unit = NULL, measure = "DET",
                         style = c(
-                          "clean", "sequence", "states", "distance",
-                          "difference"
+                          "clean", "sequence", "states", "structure",
+                          "distance", "difference"
                         ),
                         digits = 2L, point_size = 1,
                         scale = c("rank", "linear"), breaks = NULL,
@@ -1010,6 +986,21 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
         )
         return(invisible(NULL))
       }
+      if (style == "structure") {
+        .plot_structure(.rp_matrix(pp$px, pp$py, s),
+          s$min_diag, s$min_vert,
+          main = sprintf(
+            "Recurrence plot (%s): %s", .kind_label(x$kind), row$unit
+          ),
+          subtitle = sprintf(
+            "DET %s%%   LAM %s%%   lines of at least %d (diagonal) and %d (vertical)",
+            .fmt_num(row$DET, digits), .fmt_num(row$LAM, digits),
+            s$min_diag, s$min_vert
+          ),
+          xlab = labels[1L], ylab = labels[2L], point_size = point_size
+        )
+        return(invisible(NULL))
+      }
       .check(style != "states" || pp$px$kind == "categorical",
         "style = \"states\" colours cells by state: it needs categorical data.",
         class = "dynrqa_bad_input"
@@ -1034,7 +1025,10 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
           .fmt_num(row$DET, digits),
           .fmt_num(row$LAM, digits)
         ),
-        xlab = labels[1L], ylab = labels[2L], point_size = point_size
+        xlab = labels[1L], ylab = labels[2L], point_size = point_size,
+        state_cols = if (pp$px$kind == "categorical") {
+          .state_palette(.fit_states(x))
+        }
       )
     },
     lines = {
@@ -1094,8 +1088,8 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
 #' included and flagged, so that the table gives the full distribution
 #' behind `DET`, `L`, `ENTR`, `LAM` and `TT`.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()].
 #' @param unit Optional. Unit labels from the `unit` column of `summary()`,
 #'   or row numbers. Default `NULL`, every unit.
 #' @param type `"all"` (default), `"diagonal"` or `"vertical"`.
@@ -1123,7 +1117,7 @@ plot.dynrqa <- function(x, type = c("recurrence", "lines", "metrics"),
 #' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
 #' @seealso [rqa()] for the measures. [white_lines()] for the white
-#'   vertical lines. [bootstrap_rqa()], which resamples these lists.
+#'   vertical lines. [bootstrapped()], which resamples these lists.
 #'
 #' @examples
 #' fit <- rqa(c("a", "b", "a", "b", "a", "c", "a", "b"))
@@ -1134,7 +1128,7 @@ line_lengths <- function(x, unit = NULL,
                          type = c("all", "diagonal", "vertical")) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross() or md()."
   )
   type <- match.arg(type)
   lines <- x$lines
@@ -1150,18 +1144,18 @@ line_lengths <- function(x, unit = NULL,
 #' @rdname rqa
 #' @export
 print.dynrqa_table <- function(x, digits = attr(x, "digits") %||% 2L,
-                               n = 10L, ...) {
+                               n = NULL, ...) {
   digits <- .check_digits(digits)
   .check(
-    is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1,
-    "`n` must be a single positive number (Inf prints every row)."
+    is.null(n) || (is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1),
+    "`n` must be NULL or a single positive number (Inf prints every row)."
   )
-  shown <- utils::head(x, min(n, nrow(x)))
-  print(.fmt_table(shown, digits), row.names = FALSE, right = TRUE)
-  if (nrow(x) > n) {
+  rows <- if (is.null(n)) .preview_rows(nrow(x)) else min(n, nrow(x))
+  .print_block(.fmt_table(utils::head(x, rows), digits))
+  if (nrow(x) > rows) {
     cat(sprintf(
       "# ... %d more rows: print(x, n = Inf) shows them all.\n",
-      nrow(x) - nrow(shown)
+      nrow(x) - rows
     ))
   }
   invisible(x)

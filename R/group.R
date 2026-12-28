@@ -12,7 +12,7 @@
 #' mean and standard deviation, together with a bootstrap confidence
 #' interval of the mean.
 #'
-#' To test the difference between two groups, use [compare_rqa()].
+#' To test the difference between two groups, use [compared()].
 #'
 #' @details
 #' Units in which a measure is undefined do not enter the row of that
@@ -35,7 +35,7 @@
 #' @section Sequences of unequal length:
 #' Recurrence measures depend on the size of the plot, so that sequences
 #' of unequal length are not directly comparable (Thaikkandi & Sharika
-#' 2023). A [window_rqa()] result allows a comparison on windows of equal
+#' 2023). A [windowed()] result allows a comparison on windows of equal
 #' size. Each unit is then first summarized by the mean of its windows,
 #' over the windows in which the measure is defined, and the units are
 #' averaged as described above. This approach rests on one preprint and
@@ -43,7 +43,8 @@
 #' descriptive.
 #'
 #' @param x A `dynrqa` result of any of the four analyses, or a
-#'   [window_rqa()] result.
+#'   [windowed()] result.
+#'   For `plot()`: the table that `group_measures()` returned.
 #' @param group Name of the unit column to summarize by. Default
 #'   `"group"`. The columns `actor`, `session` and `team` can also be used
 #'   when the units have them. It cannot be `unit` or a measure.
@@ -60,7 +61,7 @@
 #'   random number state of the caller is restored afterwards.
 #' @param digits Number of decimals in the returned table. Default 2.
 #' @param interval `"percentile"` (default) or `"bca"`, the bias-corrected
-#'   and accelerated interval of Efron (1987), as in [compare_rqa()].
+#'   and accelerated interval of Efron (1987), as in [compared()].
 #'
 #' @return A data frame of class `dynrqa_table`, one row per group and
 #'   measure, with the columns
@@ -104,8 +105,8 @@
 #' (MdRQA): Validation and implementation using Python. *arXiv*,
 #' 2307.11675. \doi{10.48550/arXiv.2307.11675}
 #'
-#' @seealso [compare_rqa()] to test differences between the groups.
-#'   [window_rqa()] for equal-sized windows. [rqa()] for the `group`
+#' @seealso [compared()] to test differences between the groups.
+#'   [windowed()] for equal-sized windows. [rqa()] for the `group`
 #'   argument.
 #'
 #' @examples
@@ -124,7 +125,7 @@ group_measures <- function(x, group = "group",
                            digits = 2L, interval = c("percentile", "bca")) {
   .check(
     inherits(x, c("dynrqa", "dynrqa_window")),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or window_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or windowed()."
   )
   interval <- match.arg(interval)
   iter <- .check_iter(iter)
@@ -175,7 +176,7 @@ group_measures <- function(x, group = "group",
       "dynrqa_no_interval"
     )
   }
-  .tidy_table(table, digits)
+  .tag_table(.tidy_table(table, digits), "dynrqa_groups")
 }
 
 # One row per unit with its unit columns and `measures`. A windowed result

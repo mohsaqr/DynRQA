@@ -1,4 +1,4 @@
-# heterogeneous_recurrence(): hand-computed values on tiny sequences.
+# heterogeneous(): hand-computed values on tiny sequences.
 #
 # With two states the addresses lie on a line: state 1 moves by
 # (cos(pi), sin(pi)) = (-1, 0), state 2 by (cos(2 pi), sin(2 pi)) = (1, 0),
@@ -7,7 +7,7 @@
 a <- 0.49995
 
 hetero <- function(s, ...) {
-  heterogeneous_recurrence(rqa(s, type = "categorical"), ..., digits = 12)
+  heterogeneous(rqa(s, type = "categorical"), ..., digits = 12)
 }
 
 test_that("two occurrences give one distance: a b a", {
@@ -85,16 +85,16 @@ test_that("state sequences of length 2: a b a b a b", {
 test_that("rotating or reversing the state order changes nothing", {
   s <- c("a", "b", "c", "a", "c", "b", "b", "a", "d", "c", "a", "b", "d", "a")
   fit <- rqa(s, type = "categorical")
-  base <- heterogeneous_recurrence(fit, digits = 12)
+  base <- heterogeneous(fit, digits = 12)
   by_state <- function(tab) {
     tab <- tab[order(tab$state), setdiff(names(tab), "unit")]
     rownames(tab) <- NULL
     as.data.frame(unclass(tab))
   }
-  rotated <- heterogeneous_recurrence(fit,
+  rotated <- heterogeneous(fit,
     states = c("c", "d", "a", "b"), digits = 12
   )
-  reversed <- heterogeneous_recurrence(fit,
+  reversed <- heterogeneous(fit,
     states = c("d", "c", "b", "a"), digits = 12
   )
   expect_identical(base$state, c("a", "b", "c", "d"))
@@ -102,7 +102,7 @@ test_that("rotating or reversing the state order changes nothing", {
   expect_equal(by_state(rotated), by_state(base), tolerance = 1e-9)
   expect_equal(by_state(reversed), by_state(base), tolerance = 1e-9)
   # another order is another geometry: the distances change
-  swapped <- heterogeneous_recurrence(fit,
+  swapped <- heterogeneous(fit,
     states = c("a", "c", "b", "d"), digits = 12
   )
   expect_false(isTRUE(all.equal(by_state(swapped)$mean, by_state(base)$mean)))
@@ -134,7 +134,7 @@ test_that("units share one coding", {
     who = rep(c("u1", "u2"), c(5, 4)),
     act = c("b", "a", "b", "c", "a", "c", "c", "a", "c")
   )
-  out <- heterogeneous_recurrence(rqa(d, actor = "who", action = "act"))
+  out <- heterogeneous(rqa(d, actor = "who", action = "act"))
   # coded b, a, c (first appearance across the units); u2 has no b
   expect_identical(out$state, c("b", "a", "c", "a", "c"))
   expect_identical(out$unit, rep(c("u1", "u2"), c(3, 2)))
@@ -159,31 +159,31 @@ test_that("undefined cases are NA or absent", {
 
 test_that("bad input is refused by class", {
   fit <- rqa(c("a", "b", "a"), type = "categorical")
-  expect_error(heterogeneous_recurrence(1), class = "dynrqa_bad_input")
+  expect_error(heterogeneous(1), class = "dynrqa_bad_input")
   expect_error(
-    heterogeneous_recurrence(rqa(c(1, 2, 4, 2, 1), radius = 1)),
+    heterogeneous(rqa(c(1, 2, 4, 2, 1), radius = 1)),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    heterogeneous_recurrence(
-      cross_rqa(c("a", "b", "a"), c("b", "b", "a"), type = "categorical")
+    heterogeneous(
+      cross(c("a", "b", "a"), c("b", "b", "a"), type = "categorical")
     ),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    heterogeneous_recurrence(fit, order = 0),
+    heterogeneous(fit, order = 0),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    heterogeneous_recurrence(fit, bins = 1.5),
+    heterogeneous(fit, bins = 1.5),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    heterogeneous_recurrence(fit, states = "a"),
+    heterogeneous(fit, states = "a"),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    heterogeneous_recurrence(fit, states = c("a", "b", "a")),
+    heterogeneous(fit, states = c("a", "b", "a")),
     class = "dynrqa_bad_input"
   )
 })

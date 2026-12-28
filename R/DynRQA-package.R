@@ -30,38 +30,38 @@
 #' its measures are defined without self-loops.
 #'
 #' @section Recurrence analyses:
-#' Use [rqa()] for single sequences and [cross_rqa()] for pairs of
-#' sequences. [md_rqa()] analyses several variables or team members as
-#' one multidimensional sequence, and [joint_rqa()] analyses them with a
+#' Use [rqa()] for single sequences and [cross()] for pairs of
+#' sequences. [md()] analyses several variables or team members as
+#' one multidimensional sequence, and [joint()] analyses them with a
 #' separate radius for each variable. [diagonal_profile()] describes lead
 #' and lag within pairs, and [window_profile()] follows the profile in
 #' sliding windows. [sync_network()] represents a team as a directed
 #' network of lagged recurrence.
 #'
 #' @section Choosing the settings:
-#' [estimate_delay()] and [estimate_embedding()] guide the time-delay
+#' [delay()] and [embedding()] guide the time-delay
 #' embedding of continuous data, and [false_neighbors()] provides an
-#' alternative test for the dimension. [choose_radius()] determines the
+#' alternative test for the dimension. [radius()] determines the
 #' radius for a target recurrence rate. [order_patterns()] converts a
 #' continuous series into order patterns, which require no radius.
 #'
 #' @section Describing the plot:
 #' [line_lengths()] and [white_lines()] describe the lines of a
 #' recurrence plot. [recurrence_trend()] describes its drift, and
-#' [recurrence_lacunarity()] describes its gaps. [recurrence_network()]
+#' [lacunarity()] describes its gaps. [recurrence_network()]
 #' represents the plot as a network, and [anisotropy()] compares the two
-#' directions of a cross-recurrence plot. [window_rqa()] follows the
+#' directions of a cross-recurrence plot. [windowed()] follows the
 #' measures along a sequence.
 #'
-#' For categorical data, [state_recurrence()] and [recurrence_times()]
-#' describe recurrence state by state. [heterogeneous_recurrence()] and
+#' For categorical data, [state_measures()] and [recurrence_times()]
+#' describe recurrence state by state. [heterogeneous()] and
 #' [block_entropy()] provide further measures for such data.
 #'
 #' @section Uncertainty, tests and comparison:
-#' [bootstrap_rqa()] provides confidence intervals for the line measures
-#' of one plot, and [surrogate_rqa()] tests measures against surrogate
+#' [bootstrapped()] provides confidence intervals for the line measures
+#' of one plot, and [surrogate()] tests measures against surrogate
 #' sequences. [group_measures()] summarizes groups of units, and
-#' [compare_rqa()] compares them. [sensitivity_rqa()] repeats an analysis
+#' [compared()] compares them. [varied()] repeats an analysis
 #' over alternative settings.
 #'
 #' @section Interpretation and assumptions:
@@ -75,12 +75,12 @@
 #' sequences.
 #'
 #' @section Getting started:
-#' Each analysis returns an object. `summary()` gives its table with one
-#' row per unit, where a unit is an analysed sequence, pair or team, and
-#' `plot()` draws one view per call. Further tables are returned by verbs
-#' named after their content, such as [line_lengths()] and
-#' [lag_recurrence()]. The examples use three bundled datasets:
-#' [group_regulation_long], [saqrsteps] and [regulation_diary].
+#' Printing a result shows its primary table, starting with the column
+#' names. `summary()` returns the full primary table as a tidy data frame.
+#' [get_results()] returns any table by name, including those available
+#' through [line_lengths()] and [lags()]. `plot()` draws one
+#' view per call. The examples use three bundled datasets,
+#' [group_regulation_long], [step_data] and [regulation_diary].
 #'
 #' @references
 #' Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence
@@ -190,24 +190,56 @@
   )
 }
 
+# Measures that are counts: whole numbers of them print without decimals in
+# a table that names its measure in each row.
+.count_measures <- c("NRLINE", "maxL", "maxV", "NWLINE", "maxW")
+
 .fmt_table <- function(tab, digits = 2L) {
   shown <- as.data.frame(unclass(tab), stringsAsFactors = FALSE)
   attr(shown, "digits") <- NULL
   num <- vapply(shown, is.double, logical(1))
   is_p <- .is_p_col(names(shown))
-  shown[num & !is_p] <- lapply(shown[num & !is_p], .fmt_num, digits = digits)
+  counts <- if ("measure" %in% names(shown)) {
+    shown$measure %in% .count_measures
+  } else {
+    rep(FALSE, nrow(shown))
+  }
+  shown[num & !is_p] <- lapply(shown[num & !is_p], \(v) {
+    out <- .fmt_num(v, digits)
+    whole <- counts & !is.na(v) & abs(v - round(v)) < 1e-10
+    out[whole] <- sprintf("%.0f", v[whole])
+    out
+  })
   shown[num & is_p] <- lapply(shown[num & is_p], format)
   shown
 }
 
-# Short preview used by print methods: first `n` rows plus a pointer.
-.print_preview <- function(tab, digits, verb, n = 10L) {
-  shown <- utils::head(tab, n)
-  print(.fmt_table(shown, digits), row.names = FALSE, right = TRUE)
-  if (nrow(tab) > n) {
+# A formatted table in one block: its columns are never broken into blocks,
+# whatever the width of the console.
+.print_block <- function(shown) {
+  if (nrow(shown) == 0L) {
+    return(cat(paste(names(shown), collapse = " "), "\n", sep = ""))
+  }
+  old <- options(width = 10000L)
+  on.exit(options(old))
+  print(shown, row.names = FALSE, right = TRUE)
+}
+
+# Rows a print shows by default: all of a table of up to 2 * n rows, else
+# the first n.
+.preview_rows <- function(total, n = 10L) {
+  if (total <= 2L * n) total else as.integer(n)
+}
+
+# print() of an object: its table and nothing above it. A table longer than
+# 20 rows shows its first 10 and says where the rest is.
+.print_table <- function(tab, digits = 2L, verb = "summary()") {
+  tab <- .tidy_table(tab, digits)
+  rows <- .preview_rows(nrow(tab))
+  .print_block(.fmt_table(utils::head(tab, rows), digits))
+  if (nrow(tab) > rows) {
     cat(sprintf(
-      "# ... %d more rows: %s returns them all.\n",
-      nrow(tab) - n, verb
+      "# ... %d more rows: %s returns them all.\n", nrow(tab) - rows, verb
     ))
   }
 }

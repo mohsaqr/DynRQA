@@ -41,7 +41,7 @@ rqa(regulation_diary,
 )
 }
 \seealso{
-\code{\link[=rqa]{rqa()}} for one series per person. \code{\link[=md_rqa]{md_rqa()}} and
-\code{\link[=joint_rqa]{joint_rqa()}} for several scales at once.
+\code{\link[=rqa]{rqa()}} for one series per person. \code{\link[=md]{md()}} and
+\code{\link[=joint]{joint()}} for several scales at once.
 }
 \keyword{datasets}

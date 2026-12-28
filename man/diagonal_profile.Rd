@@ -133,17 +133,18 @@ percentage points.}
 This is \code{x} for a positive lag and \code{y} for a negative one. It is
 \code{"none"} when the peak is at lag 0, has no excess or is
 undefined.}
-\item{\code{surrogates}}{integer: the number of surrogates used. This
-column and the next two are present only when the test is run.}
+\item{\code{surrogates}}{integer: the number of surrogates used, below
+\code{iter} when fewer are admissible. This column and the next two
+are present only when the test is run.}
 \item{\code{p}}{numeric: the p-value of the peak.}
 \item{\code{p_adjusted}}{numeric: \code{p} adjusted over the pairs by the
 method of Benjamini and Hochberg (1995).}
 }
 
-\code{\link[=lag_recurrence]{lag_recurrence()}} returns the full profile. \code{print()} reports the
-number of surrogates actually used, which is below \code{iter} when fewer
-are admissible, and returns \code{x} invisibly. \code{plot()} draws the profile of one pair with its chance
-level and peak. It returns \code{NULL} invisibly.
+\code{\link[=lags]{lags()}} returns the full profile. \code{print()} shows the
+table of peaks and returns \code{x} invisibly. \code{plot()}
+draws the profile of one pair with its chance level and peak. It
+returns \code{NULL} invisibly.
 }
 \description{
 The diagonal recurrence profile describes the timing of the coupling
@@ -158,7 +159,7 @@ for the lags from \code{-max_lag} to \code{max_lag}. The result provides the pea
 of each profile and the sequence that leads at the peak, together with
 a surrogate test of the peak when \code{iter} is above 0.
 
-Pairs are formed as in \code{\link[=cross_rqa]{cross_rqa()}}. Use \code{\link[=window_profile]{window_profile()}} for the
+Pairs are formed as in \code{\link[=cross]{cross()}}. Use \code{\link[=window_profile]{window_profile()}} for the
 profile within sliding windows.
 }
 \details{
@@ -198,7 +199,7 @@ surrogate, and its p-value is \code{NA}.
 \item{\code{dynrqa_short_for_surrogates}}{This warning reports how many
 pairs are too short for the test.}
 }
-The other conditions are those of \code{\link[=cross_rqa]{cross_rqa()}}.
+The other conditions are those of \code{\link[=cross]{cross()}}.
 }
 
 \examples{
@@ -234,7 +235,7 @@ profiles (DCRP), and multidimensional recurrence quantification analysis
 \doi{10.3389/fpsyg.2018.02232}
 }
 \seealso{
-\code{\link[=lag_recurrence]{lag_recurrence()}} for the profile at every lag.
+\code{\link[=lags]{lags()}} for the profile at every lag.
 \code{\link[=window_profile]{window_profile()}} for profiles in sliding windows. \code{\link[=sync_network]{sync_network()}}
 for team networks built from lagged recurrence. \code{\link[=anisotropy]{anisotropy()}} for
 another description of a pair.

@@ -7,7 +7,7 @@
 surrogate_draws(x, unit = NULL, measure = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A result of \code{\link[=surrogate_rqa]{surrogate_rqa()}}.}
+\item{x}{A result of \code{\link[=surrogate]{surrogate()}}.}
 
 \item{unit}{Optional. Unit labels from the \code{unit} column of \code{summary()},
 or row numbers. Default \code{NULL}, every unit.}
@@ -35,7 +35,7 @@ does not enter the null distribution of the measure.}
 \description{
 A surrogate test compares an observed measure with its distribution
 over surrogate sequences (Theiler et al. 1992; Schreiber & Schmitz
-2000). \code{summary()} of a \code{\link[=surrogate_rqa]{surrogate_rqa()}} result condenses that
+2000). \code{summary()} of a \code{\link[=surrogate]{surrogate()}} result condenses that
 distribution into a mean, a standard deviation and a p-value.
 \code{surrogate_draws()} returns the distribution itself: the value of each
 measure in each surrogate, with full precision, next to the observed
@@ -45,7 +45,7 @@ value.
 
 \describe{
 \item{\code{dynrqa_not_surrogate}}{\code{x} is not a result of
-\code{\link[=surrogate_rqa]{surrogate_rqa()}}.}
+\code{\link[=surrogate]{surrogate()}}.}
 \item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
 \item{\code{dynrqa_unknown_measure}}{A measure is not one of the measures
 of the result.}
@@ -55,7 +55,7 @@ of the result.}
 \examples{
 students <- subset(group_regulation_long, Group <= 2)
 fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
-null <- surrogate_rqa(fit, method = "markov", iter = 19, seed = 1)
+null <- surrogate(fit, method = "markov", iter = 19, seed = 1)
 surrogate_draws(null, measure = "DET")
 surrogate_draws(null, unit = "3", measure = c("DET", "LAM"), digits = 3)
 }
@@ -69,5 +69,5 @@ Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D.
 data. \emph{Physica D, 58}(1-4), 77-94. \doi{10.1016/0167-2789(92)90102-S}
 }
 \seealso{
-\code{\link[=surrogate_rqa]{surrogate_rqa()}} for the test.
+\code{\link[=surrogate]{surrogate()}} for the test.
 }

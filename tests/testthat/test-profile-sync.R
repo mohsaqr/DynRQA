@@ -3,7 +3,7 @@ y <- c("c", x[-12]) # y repeats x one step later
 
 test_that("the diagonal profile finds a one-step echo", {
   prof <- diagonal_profile(x, y = y, max_lag = 2, iter = 0)
-  lr <- lag_recurrence(prof, digits = 10)
+  lr <- lags(prof, digits = 10)
   expect_equal(lr$recurrence[lr$lag == 1], 100)
   expect_equal(unique(lr$chance), 100 / 3)
   s <- summary(prof)

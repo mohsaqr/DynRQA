@@ -17,7 +17,7 @@
 # Returns list(seqs = <list of vectors or matrices>, units = <data.frame>).
 # `wide_as`: in wide input, are rows sequences ("sequences") or is the
 # whole table one multivariate sequence with variables in columns
-# ("variables", used by md_rqa())?
+# ("variables", used by md())?
 .resolve_sequences <- function(data, actor = NULL, action = NULL, time = NULL,
                                session = NULL, order = NULL, group = NULL,
                                team = NULL, time_threshold = 900,

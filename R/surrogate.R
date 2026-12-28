@@ -9,7 +9,7 @@
 #' under the null hypothesis (Theiler et al. 1992; Schreiber & Schmitz
 #' 2000; Marwan et al. 2007).
 #'
-#' `surrogate_rqa()` applies such a test to every measure of every unit of
+#' `surrogate()` applies such a test to every measure of every unit of
 #' a result. The surrogates of each unit are analysed with the settings of
 #' the fit, and the observed measure is compared with the measures of up
 #' to `iter` surrogates. The result provides the surrogate mean and
@@ -17,11 +17,13 @@
 #' adjustment for the number of units.
 #'
 #' The null hypothesis is determined by `method`. For confidence intervals
-#' of the measures of a single plot, use [bootstrap_rqa()].
+#' of the measures of a single plot, use [bootstrapped()].
+#'
+#' `surrogate_rqa()` is the same function under its full name.
 #'
 #' @details
 #' One sequence of each unit is replaced by its surrogates. For a result
-#' of [cross_rqa()] this is the second sequence, `y`, with every method,
+#' of [cross()] this is the second sequence, `y`, with every method,
 #' and `x` remains as observed. The rows of a multidimensional or joint
 #' unit are moved together, which preserves the relations between its
 #' variables at each time point.
@@ -55,7 +57,7 @@
 #'     indicates structure beyond first-order dependence. A missing
 #'     position ends a run. Runs are shuffled separately, and missing
 #'     positions stay in place.}
-#'   \item{`"shift"`}{For results of [cross_rqa()]. `y` is circularly
+#'   \item{`"shift"`}{For results of [cross()]. `y` is circularly
 #'     shifted against `x`. This preserves both sequences and breaks their
 #'     alignment.}
 #'   \item{`"fourier"`}{The phases of the Fourier transform are rotated by
@@ -91,8 +93,8 @@
 #' the two amplitude-adjusted methods, which preserve the values. The
 #' line measures, such as `DET` and `LAM`, carry the test in this case.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()]. For the methods: a `dynrqa_surrogate` result.
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()]. For the methods: a `dynrqa_surrogate` result.
 #' @param method The surrogate: `"shuffle"` (default), `"markov"`,
 #'   `"shift"`, `"fourier"`, `"aaft"` or `"iaaft"`. See *Methods*.
 #' @param iter Maximum number of surrogates; a positive integer. Default
@@ -106,6 +108,11 @@
 #' @param measures For `summary()`: the measures to keep. Default `NULL`,
 #'   all thirteen.
 #' @param measure For `plot()`: the measure to draw. Default `"DET"`.
+#' @param type For `plot()`: the view. `"null"` (default) draws the
+#'   surrogate values of one measure with the observed value marked.
+#'   `"measures"` draws all thirteen measures of one unit, each as its
+#'   observed value in standard deviations of its surrogates (`z`), with
+#'   the p-value beside it.
 #' @param unit For `plot()`: the unit to draw, given as a label from the
 #'   `unit` column or as its row number. Default: the first.
 #' @param digits Number of decimals shown. Default 2. p-values are shown
@@ -134,8 +141,14 @@
 #'   }
 #'
 #'   `print()` returns `x` invisibly. `plot()` draws the null distribution
-#'   of one measure for one unit and marks the observed value. It returns
-#'   `NULL` invisibly.
+#'   of one measure for one unit and marks the observed value, or with
+#'   `type = "measures"` every measure of one unit against its surrogates.
+#'   In that view the shaded band covers 1.96 standard deviations on each
+#'   side of the surrogate mean and a filled point has a p-value below
+#'   .05; the p-values are those adjusted over the units when the result
+#'   has more than one. The band is a reading aid: the p-value is counted
+#'   from the surrogates and does not assume a normal null. `plot()`
+#'   returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -195,19 +208,19 @@
 #' Theory of Computing* (pp. 296-303). \doi{10.1145/237814.237880}
 #'
 #' @seealso [surrogate_draws()] for the measures of every surrogate.
-#'   [bootstrap_rqa()] for confidence intervals of the measures of
-#'   one plot. [compare_rqa()] for differences between groups.
+#'   [bootstrapped()] for confidence intervals of the measures of
+#'   one plot. [compared()] for differences between groups.
 #'   [diagonal_profile()] and [sync_network()], which test lagged
 #'   recurrence against shifted surrogates.
 #'
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 2)
 #' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
-#' null <- surrogate_rqa(fit, method = "markov", iter = 99, seed = 1)
+#' null <- surrogate(fit, method = "markov", iter = 99, seed = 1)
 #' null
 #' plot(null, measure = "DET", unit = "3")
 #' @export
-surrogate_rqa <- function(x,
+surrogate <- function(x,
                           method = c(
                             "shuffle", "markov", "shift", "fourier", "aaft",
                             "iaaft"
@@ -217,14 +230,14 @@ surrogate_rqa <- function(x,
                           seed = NULL) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross() or md()."
   )
   method <- match.arg(method)
   alternative <- match.arg(alternative)
   iter <- .check_iter(iter)
   .check(iter >= 1L, "`iter` must be at least 1.")
   .check(method != "shift" || x$kind == "cross",
-    "method = \"shift\" needs a cross_rqa() result: it shifts y against x.",
+    "method = \"shift\" needs a cross() result: it shifts y against x.",
     class = "dynrqa_bad_surrogate"
   )
   .check(method != "markov" || x$settings$type == "categorical",
@@ -277,6 +290,10 @@ surrogate_rqa <- function(x,
     class = "dynrqa_surrogate"
   )
 }
+
+#' @rdname surrogate
+#' @export
+surrogate_rqa <- surrogate
 
 # Surrogate versions of one sequence (vector or matrix with time in rows).
 .surrogate_sequences <- function(v, method, iter) {
@@ -479,21 +496,13 @@ surrogate_rqa <- function(x,
   )
 }
 
-#' @rdname surrogate_rqa
+#' @rdname surrogate
 #' @export
 print.dynrqa_surrogate <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Surrogate tests (%s, up to %d surrogates, %s) of %s, %s\n",
-    x$method, x$iter, x$alternative, .kind_label(x$kind), x$settings$type
-  ))
-  cat("p adjusted with Benjamini-Hochberg over units within each measure\n")
-  .print_preview(.tidy_table(x$tests, digits), digits, "summary()")
-  cat("# The measure of every surrogate: surrogate_draws().\n")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname surrogate_rqa
+#' @rdname surrogate
 #' @export
 summary.dynrqa_surrogate <- function(object, measures = NULL, digits = 2L,
                                      ...) {
@@ -505,14 +514,24 @@ summary.dynrqa_surrogate <- function(object, measures = NULL, digits = 2L,
   .tidy_table(tests, digits)
 }
 
-#' @rdname surrogate_rqa
+#' @rdname surrogate
 #' @export
 plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
+                                  type = c("null", "measures"),
                                   digits = 2L, ...) {
-  .check_measure(measure)
+  type <- match.arg(type)
   digits <- .check_digits(digits)
   u <- .match_unit(names(x$nulls), unit)
   label <- names(x$nulls)[u]
+  if (type == "measures") {
+    .plot_null_measures(
+      x$tests[x$tests$unit == label, , drop = FALSE], x$nulls[[u]],
+      main = sprintf("%s against %s surrogates", label, x$method),
+      adjusted = length(x$nulls) > 1L
+    )
+    return(invisible(NULL))
+  }
+  .check_measure(measure)
   row <- x$tests[x$tests$unit == label & x$tests$measure == measure, ,
     drop = FALSE
   ]
@@ -528,13 +547,13 @@ plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
 #' @description
 #' A surrogate test compares an observed measure with its distribution
 #' over surrogate sequences (Theiler et al. 1992; Schreiber & Schmitz
-#' 2000). `summary()` of a [surrogate_rqa()] result condenses that
+#' 2000). `summary()` of a [surrogate()] result condenses that
 #' distribution into a mean, a standard deviation and a p-value.
 #' `surrogate_draws()` returns the distribution itself: the value of each
 #' measure in each surrogate, with full precision, next to the observed
 #' value.
 #'
-#' @param x A result of [surrogate_rqa()].
+#' @param x A result of [surrogate()].
 #' @param unit Optional. Unit labels from the `unit` column of `summary()`,
 #'   or row numbers. Default `NULL`, every unit.
 #' @param measure Optional. Names of measures of [rqa()], such as `"DET"`.
@@ -558,7 +577,7 @@ plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_not_surrogate`}{`x` is not a result of
-#'     [surrogate_rqa()].}
+#'     [surrogate()].}
 #'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
 #'   \item{`dynrqa_unknown_measure`}{A measure is not one of the measures
 #'     of the result.}
@@ -573,19 +592,19 @@ plot.dynrqa_surrogate <- function(x, measure = "DET", unit = NULL,
 #' (1992). Testing for nonlinearity in time series: The method of surrogate
 #' data. *Physica D, 58*(1-4), 77-94. \doi{10.1016/0167-2789(92)90102-S}
 #'
-#' @seealso [surrogate_rqa()] for the test.
+#' @seealso [surrogate()] for the test.
 #'
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 2)
 #' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
-#' null <- surrogate_rqa(fit, method = "markov", iter = 19, seed = 1)
+#' null <- surrogate(fit, method = "markov", iter = 19, seed = 1)
 #' surrogate_draws(null, measure = "DET")
 #' surrogate_draws(null, unit = "3", measure = c("DET", "LAM"), digits = 3)
 #' @export
 surrogate_draws <- function(x, unit = NULL, measure = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_surrogate"),
-    "`x` must be a result of surrogate_rqa().",
+    "`x` must be a result of surrogate().",
     class = "dynrqa_not_surrogate"
   )
   digits <- .check_digits(digits)
@@ -620,7 +639,11 @@ surrogate_draws <- function(x, unit = NULL, measure = NULL, digits = 2L) {
       stringsAsFactors = FALSE
     )
   })
-  tab <- do.call(rbind, rows)
+  empty <- data.frame(
+    unit = character(0), measure = character(0), draw = integer(0),
+    value = numeric(0), observed = numeric(0), stringsAsFactors = FALSE
+  )
+  tab <- if (length(rows) > 0L) do.call(rbind, rows) else empty
   rownames(tab) <- NULL
   attr(tab, "digits") <- digits
   class(tab) <- c("dynrqa_table", "data.frame")

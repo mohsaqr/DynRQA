@@ -8,8 +8,8 @@
 block_entropy(x, digits = 2L)
 }
 \arguments{
-\item{x}{A categorical result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
-\code{\link[=joint_rqa]{joint_rqa()}}.}
+\item{x}{A categorical result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross]{cross()}}, \code{\link[=md]{md()}} or
+\code{\link[=joint]{joint()}}.}
 
 \item{digits}{Number of decimals in the returned table. Default 2.}
 }
@@ -88,5 +88,5 @@ A: Statistical Mechanics and its Applications, 512}, 824-836.
 }
 \seealso{
 \code{\link[=rqa]{rqa()}}, whose \code{ENTR} is the entropy of the line lengths.
-\code{\link[=state_recurrence]{state_recurrence()}} for recurrence by state.
+\code{\link[=state_measures]{state_measures()}} for recurrence by state.
 }

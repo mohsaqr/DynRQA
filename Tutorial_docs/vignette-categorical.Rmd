@@ -120,7 +120,7 @@ action occurs once and fills one cell on the main diagonal.
 
 ## Recurrence by state
 
-The `state_recurrence()` function splits the recurrence of each student by
+The `state_measures()` function splits the recurrence of each student by
 state. `occurrences` is the number of positions with the state, `points` the
 number of recurrent points it contributes, and `share` its percentage of the
 student's recurrent points. `DET` and `LAM` are the percentages of the
@@ -128,7 +128,7 @@ state's points on diagonal and on vertical lines, and `TT` is the mean length
 of its vertical lines.
 
 ```{r states}
-states <- state_recurrence(fit)
+states <- state_measures(fit)
 states
 ```
 
@@ -160,14 +160,14 @@ return.
 
 ## Heterogeneous recurrence
 
-The `heterogeneous_recurrence()` function describes how a sequence returns to
+The `heterogeneous()` function describes how a sequence returns to
 each state (Yang & Chen, 2014). Each position receives an address that
 encodes the states before it, the most recent ones counting most. For each
 state, the function summarizes the distances between the addresses of all
 pairs of its occurrences. Small distances indicate that the state was reached
 through similar histories. `HRR` is the percentage of the recurrence plot
 filled by the state, and the columns from `mean` to `iqr` describe the
-distances; `?heterogeneous_recurrence` defines each of them.
+distances; `?heterogeneous` defines each of them.
 
 The addresses depend on the order in which the states are coded, by default
 their order of first appearance across the students. The nine actions have no
@@ -175,7 +175,7 @@ natural order, so the values hold for this coding. The `states` argument sets
 another.
 
 ```{r returns}
-returns <- heterogeneous_recurrence(fit)
+returns <- heterogeneous(fit)
 returns
 ```
 
@@ -214,7 +214,7 @@ where the occurrences of `plan` meet.
 
 ## Surrogate test
 
-The `surrogate_rqa()` function compares each measure with its values in
+The `surrogate()` function compares each measure with its values in
 surrogate sequences (Theiler et al., 1992). With `method = "markov"`, each
 surrogate is a random sequence with the same transition counts, first state
 and last state as the sequence of the student (Altschul & Erickson, 1985).
@@ -227,7 +227,7 @@ is the value of the fit, `surrogate_mean` and `surrogate_sd` describe the
 tests with the Benjamini-Hochberg method.
 
 ```{r surrogate}
-null <- surrogate_rqa(fit, method = "markov", iter = 199, seed = 1)
+null <- surrogate(fit, method = "markov", iter = 199, seed = 1)
 det_test <- summary(null, measures = "DET")
 det_test
 ```
@@ -262,7 +262,7 @@ groups overlap on every measure.
 
 ## Group comparison
 
-The `compare_rqa()` function compares each measure between the groups.
+The `compared()` function compares each measure between the groups.
 `mean_a` and `mean_b` are the group means, and `difference` is the first
 minus the second, with a bootstrap interval in `ci_lower` and `ci_upper`. `g`
 is Hedges' g (Hedges, 1981), the standardized difference, with its interval
@@ -272,7 +272,7 @@ Benjamini-Hochberg correction over the rows. `effect_size` is the difference
 divided by the standard deviation of the permuted differences.
 
 ```{r comparison}
-comparison <- compare_rqa(fit, measures = c("RR", "DET", "L", "LAM", "TT"), iter = 1000, seed = 1)
+comparison <- compared(fit, measures = c("RR", "DET", "L", "LAM", "TT"), iter = 1000, seed = 1)
 comparison
 ```
 
@@ -343,7 +343,7 @@ summary(comparison)                  # the comparison as a data frame
 print(states, n = 20)                # more rows of any table
 line_lengths(fit, unit = "6")        # diagonal and vertical lines of one student
 white_lines(fit)                     # gaps between recurrences
-state_recurrence(pattern_fit)        # recurrence of each order pattern
+state_measures(pattern_fit)        # recurrence of each order pattern
 block_entropy(pattern_fit)           # block entropy of the pattern plots
 
 # Plots
@@ -354,10 +354,10 @@ plot(null, measure = "DET", unit = "3")               # surrogate values of one 
 plot(pattern_fit, unit = "Tariq", style = "states")   # pattern plot of one learner
 
 # Other settings
-heterogeneous_recurrence(fit, order = 2)                            # returns to pairs of consecutive states
-surrogate_rqa(fit, method = "shuffle", iter = 199, seed = 1)        # surrogates that keep only the state frequencies
+heterogeneous(fit, order = 2)                            # returns to pairs of consecutive states
+surrogate(fit, method = "shuffle", iter = 199, seed = 1)        # surrogates that keep only the state frequencies
 group_measures(fit, measures = "DET", interval = "bca", seed = 1)   # bias-corrected and accelerated interval
-compare_rqa(fit, measures = "DET", interval = "bca", seed = 1)      # the same interval for the comparison
+compared(fit, measures = "DET", interval = "bca", seed = 1)      # the same interval for the comparison
 ```
 
 ## Assumptions

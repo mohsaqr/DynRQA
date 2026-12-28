@@ -1,6 +1,6 @@
 skip_on_cran()
 
-test_that("print shows the settings and a short table", {
+test_that("print shows the table", {
   fit <- rqa(list(s1 = c("a", "b", "a", "b", "a"), s2 = c("a", "a", "b")))
   expect_snapshot(print(fit))
   expect_snapshot(print(summary(fit)))
@@ -82,7 +82,7 @@ test_that("recurrence plot styles draw, and states need categorical data", {
   expect_no_error(plot(fit))
   expect_no_error(plot(fit, style = "sequence"))
   expect_no_error(plot(fit, style = "states"))
-  pair <- cross_rqa(c("a", "b", "a", "c"), y = c("b", "a", "c", "a"))
+  pair <- cross(c("a", "b", "a", "c"), y = c("b", "a", "c", "a"))
   expect_no_error(plot(pair, style = "states"))
   sun <- rqa(as.numeric(sunspot.year), radius = 0.3, normalize = "zscore")
   expect_no_error(plot(sun, style = "sequence"))

@@ -7,8 +7,8 @@
 line_lengths(x, unit = NULL, type = c("all", "diagonal", "vertical"))
 }
 \arguments{
-\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or
-\code{\link[=joint_rqa]{joint_rqa()}}.}
+\item{x}{A result of \code{\link[=rqa]{rqa()}}, \code{\link[=cross]{cross()}}, \code{\link[=md]{md()}} or
+\code{\link[=joint]{joint()}}.}
 
 \item{unit}{Optional. Unit labels from the \code{unit} column of \code{summary()},
 or row numbers. Default \code{NULL}, every unit.}
@@ -59,5 +59,5 @@ plots for the analysis of complex systems. \emph{Physics Reports, 438}(5-6),
 }
 \seealso{
 \code{\link[=rqa]{rqa()}} for the measures. \code{\link[=white_lines]{white_lines()}} for the white
-vertical lines. \code{\link[=bootstrap_rqa]{bootstrap_rqa()}}, which resamples these lists.
+vertical lines. \code{\link[=bootstrapped]{bootstrapped()}}, which resamples these lists.
 }

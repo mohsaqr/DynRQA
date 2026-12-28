@@ -1,6 +1,39 @@
+# DynRQA 0.1.14
+
+* `plot()` draws the tables of twelve more verbs: `state_measures()` (one bar per state), `recurrence_times()` (the range of the recurrence times of each state, with the median), `heterogeneous()` (the address of every position), `recurrence_trend()` (recurrence by distance from the main diagonal, with the fitted line), `white_lines()` (the number of white lines of each length), `lacunarity()` (lacunarity by box size), `anisotropy()` (one bar per pair), `bootstrapped()` and `group_measures()` (estimates with intervals), `false_neighbors()`, `order_patterns()` (the share of each pattern) and `window_profile()` (a grid of windows and lags). The tables stay plain data frames; `unit` picks the unit to draw.
+* Recurrence plots with `style = "sequence"` or `"states"` name the states in a key and draw the sequences in line with the cells. A state now has the same colour in every unit of a fit, and nine states have nine colours; before, each unit numbered its states by first appearance and the ninth state repeated the colour of the first.
+* Shorter names, each with its full name kept as an alias of the same function on the same help page, so existing code runs unchanged:
+
+  | New name | Full name (alias) |
+  |---|---|
+  | `cross()` | `cross_rqa()` |
+  | `md()` | `md_rqa()` |
+  | `joint()` | `joint_rqa()` |
+  | `windowed()` | `window_rqa()` |
+  | `surrogate()` | `surrogate_rqa()` |
+  | `compared()` | `compare_rqa()` |
+  | `varied()` | `sensitivity_rqa()` |
+  | `bootstrapped()` | `bootstrap_rqa()` |
+  | `delay()` | `estimate_delay()` |
+  | `embedding()` | `estimate_embedding()` |
+  | `radius()` | `choose_radius()` |
+  | `lacunarity()` | `recurrence_lacunarity()` |
+  | `lags()` | `lag_recurrence()` |
+  | `state_measures()` | `state_recurrence()` |
+  | `heterogeneous()` | `heterogeneous_recurrence()` |
+
+  No name ends in `_rqa` or begins with a verb, and "recurrence" is only ever a prefix (`recurrence_network()`, `recurrence_nodes()`, `recurrence_times()`, `recurrence_trend()`). The new names avoid functions of other packages: `window()` of stats, `bootstrap()` and `compare()` of tna, `sensitivity()` of latents, `trend()` of tsn, `states()` of VaSSTra and `heterogeneity()` of idiographic. Entries below use the names of their time.
+* The dataset `saqrsteps` is now `step_data`. The earlier name remains, as the same dataset on the same help page.
+* `get_results()` is a generic, so it works beside the `get_results()` of latents: with both packages attached, either function returns the tables of a result of either package, whichever was attached last.
+* Results keep their classes and store their tables separately. The new `get_results(fit)` returns the same tidy data frame as `summary(fit)`. Use `get_results(fit, what = "lines")` for line lengths or `what = "all"` for a named list of tables.
+* Printing a result starts with the column names of its primary table. A team network shows its edges. Data frames from `summary()`, `get_results()` and table verbs print the same way, with all columns together. Empty tables show only the column names.
+* By default, tables of up to 20 rows print in full. Longer tables show the first 10 rows and the number left. Use `print(summary(fit), n = Inf)` to show the full primary table.
+* In tables with one measure per row, integer counts (`NRLINE`, `maxL`, `maxV`, `NWLINE`, `maxW`) print without decimals.
+* `surrogate_draws()`, `radius_curve()` and `joint_radii()` return a table without rows for an empty `unit`; they failed with an unclassed error.
+
 # DynRQA 0.1.13
 
-* New verbs `surrogate_draws()` (every surrogate's value per unit and measure; undefined draws kept) and `radius_curve()` (recurrence rate at every distinct radius, with the fit's mask and tie margin). The print methods of `surrogate_rqa()` and `choose_radius()` point to them.
+* New verbs `surrogate_draws()` (every surrogate's value per unit and measure, including undefined draws) and `radius_curve()` (recurrence rate at every distinct radius, with the fit's mask and tie margin). In 0.1.13, printing a `surrogate_rqa()` or `choose_radius()` result included a pointer to the corresponding verb.
 * A surrogate plot whose observed value is undefined draws the null distribution without a mark.
 * `state_recurrence()` no longer fails when embedding leaves no complete state (0.1.12 regression); its empty table has typed columns.
 * `rescale = "max"` with no defined distance raises `dynrqa_constant_series` again (0.1.12 reported it as an infinite distance).
@@ -11,7 +44,7 @@ Fixes from a code review. Results change in the cases listed; results on ordinar
 
 * `estimate_delay()` (AMI) now uses the standard empirical mutual information with separate marginals for the two ends of each lag (Fraser & Swinney 1986). It used one marginal for both, which could give log(2) where the value is 0. AMI values change, and so do some chosen delays (one of ten units in `regulation_diary`). tseriesChaos and nonlinearTseries keep the one-marginal form.
 * Euclidean and Manhattan distances are computed with scaling for very large or very small differences: `rqa(c(0, 1e-200), radius = 0)` gave RR 100 and now gives 50. A target recurrence rate selects only finite distances, and cell counts are doubles.
-* `sync_network()` node recurrence uses the calibrated radius (it used radius 0 under `target_rr`). A pair with no overlapping lag has an undefined peak (lag `NA`) and no test; such edges are not drawn. Printed surrogate counts are the counts used.
+* `sync_network()` node recurrence uses the calibrated radius (it used radius 0 under `target_rr`). A pair with no overlapping lag has an undefined peak (lag `NA`) and no test. Such edges are not drawn. The `surrogates` column reports the number used.
 * `compare_rqa()` withholds p-values and intervals, with a `dynrqa_dependent_units` warning, when cross-recurrence pairs share a participant and no independent block is given. `block` now accepts a unit column such as `"team"`. Tables gain `n_blocks_a` and `n_blocks_b`; intervals and tests need two independent blocks per group.
 * Long data: a missing or infinite timestamp, or a missing team, stops the call with a classed error; events were dropped silently. Actor and session values that pasted to the same text are kept apart.
 * `joint_rqa()`: a radius vector must have one value or one per variable (it was recycled). Two matrices given as `data` and `y` are read like `cross_rqa()` reads them.
@@ -84,7 +117,7 @@ Fixes from a code review. Results change in the cases listed; results on ordinar
 * Networks: betweenness and closeness per node in `recurrence_nodes()`.
 * Plots: `style = "distance"` (the unthresholded recurrence plot) and `style = "difference"`, drawn in colour steps set by `scale`, `breaks` and `colors`; `point_size` for long series.
 * Data: `saqrsteps`, 861 days of step counts.
-* Tables print their first 10 rows; `print(summary(fit), n = Inf)` prints all of them.
+* This release introduced a default preview of 10 rows and `print(summary(fit), n = Inf)` to show all rows.
 * `joint_rqa(y = )` refuses `action`, `value` and `team`, as `cross_rqa(y = )` does.
 * Categorical rows are keyed by codes, so no character inside a value can make two different rows recur.
 * New checks against crqa 2.1.0, nonlinearTseries, PyRQA, pyunicorn, nolitsa, RecurrenceAnalysis.jl, DelayEmbeddings.jl, igraph and boot.

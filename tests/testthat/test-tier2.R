@@ -2,7 +2,7 @@ seq_ab <- c("a", "b", "a", "b", "a", "a", "b", "b", "a", "b", "a", "b")
 
 test_that("a single full-length window reproduces the whole analysis", {
   fit <- rqa(seq_ab)
-  w <- summary(window_rqa(fit, window = 12, step = 1), digits = 10)
+  w <- summary(windowed(fit, window = 12, step = 1), digits = 10)
   expect_equal(nrow(w), 1L)
   expect_equal(
     unlist(w[c("RR", "DET", "LAM")]),
@@ -11,21 +11,21 @@ test_that("a single full-length window reproduces the whole analysis", {
 })
 
 test_that("windows start every `step` positions", {
-  w <- summary(window_rqa(rqa(seq_ab), window = 5, step = 2))
+  w <- summary(windowed(rqa(seq_ab), window = 5, step = 2))
   expect_equal(w$start, c(1L, 3L, 5L, 7L))
   expect_equal(w$end, w$start + 4L)
 })
 
 test_that("units shorter than the window warn and are left out", {
   fit <- rqa(list(long = seq_ab, short = c("a", "b", "a")))
-  expect_warning(w <- window_rqa(fit, window = 6),
+  expect_warning(w <- windowed(fit, window = 6),
     class = "dynrqa_window_too_long"
   )
   expect_equal(unique(summary(w)$unit), "long")
 })
 
 test_that("shuffles keep categorical RR and are enumerated when few", {
-  sur <- surrogate_rqa(rqa(c("a", "b", "a", "c")),
+  sur <- surrogate(rqa(c("a", "b", "a", "c")),
     method = "shuffle", iter = 199, seed = 1
   )
   s <- summary(sur, digits = 10)
@@ -53,11 +53,11 @@ test_that("surrogate p is (b + 1) / (m + 1)", {
 })
 
 test_that("surrogate methods are checked against the result", {
-  expect_error(surrogate_rqa(rqa(seq_ab), method = "shift"),
+  expect_error(surrogate(rqa(seq_ab), method = "shift"),
     class = "dynrqa_bad_surrogate"
   )
   expect_error(
-    surrogate_rqa(rqa(c(0.1, 0.5, 0.2, 0.9), radius = 0.2),
+    surrogate(rqa(c(0.1, 0.5, 0.2, 0.9), radius = 0.2),
       method = "markov"
     ),
     class = "dynrqa_bad_surrogate"
@@ -74,10 +74,10 @@ grouped <- data.frame(
   stringsAsFactors = FALSE
 )
 
-test_that("compare_rqa reports hand-checkable means, g and an exact test", {
+test_that("compare reports hand-checkable means, g and an exact test", {
   fit <- rqa(grouped, actor = "actor", action = "act", group = "cond")
   per_unit <- summary(fit, digits = 10)
-  cmp <- summary(compare_rqa(fit, measures = "DET", iter = 1000, seed = 1),
+  cmp <- summary(compared(fit, measures = "DET", iter = 1000, seed = 1),
     digits = 10
   )
   a <- per_unit$DET[per_unit$group == "A"]
@@ -92,21 +92,21 @@ test_that("compare_rqa reports hand-checkable means, g and an exact test", {
   expect_gte(cmp$p, 1 / 20)
 })
 
-test_that("compare_rqa needs a group and blocks sessions of an actor", {
-  expect_error(compare_rqa(rqa(seq_ab)), class = "dynrqa_missing_column")
+test_that("compare needs a group and blocks sessions of an actor", {
+  expect_error(compared(rqa(seq_ab)), class = "dynrqa_missing_column")
   two_sessions <- transform(grouped, sess = rep(1:2, each = 3, times = 6))
   fit <- rqa(two_sessions,
     actor = "actor", action = "act", session = "sess",
     group = "cond"
   )
-  cmp <- compare_rqa(fit, measures = "RR", iter = 200, seed = 1)
+  cmp <- compared(fit, measures = "RR", iter = 200, seed = 1)
   expect_true(cmp$blocked)
   expect_equal(summary(cmp)$permutations, 19L) # 6 actors, not 12 units
 })
 
-test_that("sensitivity_rqa reruns every combination", {
+test_that("sensitivity reruns every combination", {
   sun <- rqa(c(0.1, 0.5, 0.2, 0.9, 0.4, 0.45, 0.8, 0.3), radius = 0.2)
-  sg <- summary(sensitivity_rqa(sun, radius = c(0.1, 0.2), theiler = c(0, 1)),
+  sg <- summary(varied(sun, radius = c(0.1, 0.2), theiler = c(0, 1)),
     digits = 10
   )
   expect_equal(nrow(sg), 4L)
@@ -116,12 +116,12 @@ test_that("sensitivity_rqa reruns every combination", {
 
 test_that("state recurrence adds up to the whole plot", {
   fit <- rqa(seq_ab)
-  st <- summary_states <- state_recurrence(fit, digits = 10)
+  st <- summary_states <- state_measures(fit, digits = 10)
   whole <- summary(fit, digits = 10)
   expect_equal(sum(st$points), whole$RR * 12^2 / 100)
   expect_equal(sum(st$points * st$DET) / sum(st$points), whole$DET)
   expect_equal(sum(st$points * st$LAM) / sum(st$points), whole$LAM)
-  dwell <- state_recurrence(rqa(c("a", "a", "b", "b", "b")), digits = 10)
+  dwell <- state_measures(rqa(c("a", "a", "b", "b", "b")), digits = 10)
   expect_equal(dwell$TT, c(2, 3))
 })
 
@@ -129,7 +129,7 @@ test_that("recurrence times are the gaps between occurrences", {
   rt <- recurrence_times(rqa(c("a", "b", "a", "a", "b", "a")), digits = 10)
   expect_equal(rt$mean[rt$state == "a"], 5 / 3)
   expect_equal(rt$max[rt$state == "b"], 3L)
-  expect_error(recurrence_times(cross_rqa(c("a", "b"), y = c("b", "a"))),
+  expect_error(recurrence_times(cross(c("a", "b"), y = c("b", "a"))),
     class = "dynrqa_bad_input"
   )
 })

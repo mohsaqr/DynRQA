@@ -29,10 +29,10 @@ test_that("aaft and iaaft keep exactly the values of the series", {
   expect_true(attr(i, "converged"))
 })
 
-test_that("surrogate_rqa runs the Fourier methods reproducibly", {
+test_that("surrogate runs the Fourier methods reproducibly", {
   fit <- rqa(wave, radius = 3)
-  one <- summary(surrogate_rqa(fit, method = "iaaft", iter = 19, seed = 4))
-  two <- summary(surrogate_rqa(fit, method = "iaaft", iter = 19, seed = 4))
+  one <- summary(surrogate(fit, method = "iaaft", iter = 19, seed = 4))
+  two <- summary(surrogate(fit, method = "iaaft", iter = 19, seed = 4))
   expect_identical(one, two)
   expect_identical(unique(one$surrogates), 19L)
 })
@@ -43,7 +43,7 @@ test_that("the three Fourier methods give surrogates that differ", {
   fit <- rqa(wave, radius = 3)
   spread <- vapply(c("fourier", "aaft", "iaaft"), \(m) {
     null <- summary(
-      surrogate_rqa(fit, method = m, iter = 19, seed = 4), measures = "DET"
+      surrogate(fit, method = m, iter = 19, seed = 4), measures = "DET"
     )
     null$surrogate_sd
   }, numeric(1))
@@ -52,11 +52,11 @@ test_that("the three Fourier methods give surrogates that differ", {
 
 test_that("the Fourier methods refuse categorical data and missing values", {
   expect_error(
-    surrogate_rqa(rqa(c("a", "b", "a", "b", "a")), method = "fourier"),
+    surrogate(rqa(c("a", "b", "a", "b", "a")), method = "fourier"),
     class = "dynrqa_bad_surrogate"
   )
   expect_error(
-    surrogate_rqa(rqa(c(1, 2, NA, 4, 5, 6), radius = 1), method = "aaft"),
+    surrogate(rqa(c(1, 2, NA, 4, 5, 6), radius = 1), method = "aaft"),
     class = "dynrqa_bad_surrogate"
   )
 })

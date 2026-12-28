@@ -8,7 +8,7 @@
 #' this resampling of line structures as one way to obtain confidence
 #' intervals and advises against deriving them by shuffling the data.
 #'
-#' `bootstrap_rqa()` applies the method to each unit of a result. The plot
+#' `bootstrapped()` applies the method to each unit of a result. The plot
 #' is reduced to two lists, the lengths of its diagonal lines and the
 #' lengths of its vertical lines, in which single recurrent points count
 #' as lines of length 1. Each list is drawn again with replacement, with
@@ -16,7 +16,9 @@
 #' each measure, together with the percentile interval of `iter`
 #' resamples.
 #'
-#' For a test against a null hypothesis, use [surrogate_rqa()].
+#' For a test against a null hypothesis, use [surrogate()].
+#'
+#' `bootstrap_rqa()` is the same function under its full name.
 #'
 #' @details
 #' The intervals describe the stability of a measure given the lines of
@@ -47,7 +49,7 @@
 #' `L`. Their intervals then largely reflect how often that one line was
 #' drawn. The reference program requires a Theiler window, and a fit with
 #' a window of 1 or more is recommended before bootstrapping.
-#' `bootstrap_rqa()` uses the fit as it is and gives a warning.
+#' `bootstrapped()` uses the fit as it is and gives a warning.
 #' Cross-recurrence plots have no line of identity and are unaffected.
 #'
 #' @section Agreement with the reference program:
@@ -67,8 +69,9 @@
 #' undefined is omitted here, and `resamples` reports the number that
 #' remain, whereas rqaci keeps it and returns no upper bound.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()].
+#'   For `plot()`: the table that `bootstrapped()` returned.
 #' @param measures Names of the measures to bootstrap, each given once,
 #'   from `"DET"`, `"L"`, `"ENTR"`, `"LAM"`, `"TT"` and `"VENTR"`. Default
 #'   `DET`, `L`, `LAM` and `TT`, the four of Schinkel et al. (2009).
@@ -127,22 +130,22 @@
 #' 373*(26), 2245-2250.\cr \doi{10.1016/j.physleta.2009.04.045}
 #'
 #' @seealso [line_lengths()] for the lists that are resampled.
-#'   [surrogate_rqa()] for a test against surrogate data. [compare_rqa()]
+#'   [surrogate()] for a test against surrogate data. [compared()]
 #'   for groups of units.
 #'
 #' @examples
 #' sun <- rqa(sunspot.year,
 #'   target_rr = 5, normalize = "zscore", theiler = 1
 #' )
-#' bootstrap_rqa(sun, iter = 200, seed = 1)
-#' bootstrap_rqa(sun, measures = c("ENTR", "VENTR"), iter = 200, seed = 1)
+#' bootstrapped(sun, iter = 200, seed = 1)
+#' bootstrapped(sun, measures = c("ENTR", "VENTR"), iter = 200, seed = 1)
 #' @export
-bootstrap_rqa <- function(x, measures = c("DET", "L", "LAM", "TT"),
+bootstrapped <- function(x, measures = c("DET", "L", "LAM", "TT"),
                           iter = 1000L, ci = 0.95, seed = NULL,
                           digits = 2L) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or joint()."
   )
   .check(
     is.character(measures) && length(measures) >= 1L &&
@@ -199,8 +202,15 @@ bootstrap_rqa <- function(x, measures = c("DET", "L", "LAM", "TT"),
   shown <- units[rep(seq_len(nrow(units)), each = length(measures)), ,
     drop = FALSE
   ]
-  .tidy_table(cbind(shown, do.call(rbind, rows)), digits)
+  .tag_table(
+    .tidy_table(cbind(shown, do.call(rbind, rows)), digits),
+    "dynrqa_bootstrap"
+  )
 }
+
+#' @rdname bootstrapped
+#' @export
+bootstrap_rqa <- bootstrapped
 
 # Measures that are a function of one line-length list, and the column of
 # .boot_unit_stats() that holds each.

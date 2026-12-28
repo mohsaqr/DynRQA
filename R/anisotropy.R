@@ -10,7 +10,7 @@
 #' structures differ, and the plot is anisotropic (Cox et al. 2016).
 #'
 #' `anisotropy()` compares the two line structures of every pair of a
-#' [cross_rqa()] result. The result provides five ratios, each contrasting
+#' [cross()] result. The result provides five ratios, each contrasting
 #' a measure of the horizontal lines with the same measure of the vertical
 #' lines.
 #'
@@ -20,7 +20,7 @@
 #' where \eqn{V} is a measure of the vertical lines of the plot of `x`
 #' against `y`, and \eqn{H} is the same measure of the horizontal lines.
 #' The vertical measures are the `LAM`, `TT`, `maxV` and `VENTR` of
-#' [cross_rqa()], together with the number of recurrent points on vertical
+#' [cross()], together with the number of recurrent points on vertical
 #' lines. The horizontal lines are the vertical lines of the plot with `x`
 #' and `y` exchanged. Lines are counted from the `min_vert` of the
 #' analysis on both sides.
@@ -51,7 +51,8 @@
 #' for `rp(y1 = y, y2 = x)`. They have the opposite sign of those for
 #' `rp(y1 = x, y2 = y)`.
 #'
-#' @param x A result of [cross_rqa()].
+#' @param x A result of [cross()].
+#'   For `plot()`: the table that `anisotropy()` returned.
 #' @param digits Number of decimals in the returned table. Default 2.
 #'
 #' @return A data frame of class `dynrqa_table`, one row per pair, with
@@ -72,7 +73,7 @@
 #'
 #' @section Conditions:
 #' \describe{
-#'   \item{`dynrqa_bad_input`}{`x` is not a result of [cross_rqa()].}
+#'   \item{`dynrqa_bad_input`}{`x` is not a result of [cross()].}
 #' }
 #'
 #' @references
@@ -84,19 +85,19 @@
 #' \doi{10.1007/978-3-319-29922-8_11}
 #'
 #' @seealso [diagonal_profile()] for lead and lag within a pair.
-#'   [cross_rqa()] for the vertical measures of each pair.
+#'   [cross()] for the vertical measures of each pair.
 #'
 #' @examples
 #' x <- c("a", "a", "a", "b", "c", "a", "a", "b", "b", "c")
 #' y <- c("a", "b", "c", "c", "c", "a", "b", "c", "c", "a")
-#' pair <- cross_rqa(x, y = y)
+#' pair <- cross(x, y = y)
 #' anisotropy(pair)
 #' @export
 anisotropy <- function(x, digits = 2L) {
   .check(
     inherits(x, "dynrqa") && identical(x$kind, "cross"),
     paste(
-      "`x` must be a result of cross_rqa(): the plot of one sequence",
+      "`x` must be a result of cross(): the plot of one sequence",
       "against itself is symmetric, so its anisotropy is 0."
     )
   )
@@ -110,7 +111,10 @@ anisotropy <- function(x, digits = 2L) {
     h <- .vertical_structure(py, px, s)
     as.data.frame(as.list(.anisotropy_ratio(h, v)))
   })
-  .tidy_table(cbind(x$units, do.call(rbind, rows)), digits)
+  .tag_table(
+    .tidy_table(cbind(x$units, do.call(rbind, rows)), digits),
+    "dynrqa_anisotropy"
+  )
 }
 
 # Vertical line measures of one plot, with "no line" as 0 (casnet): the

@@ -25,8 +25,9 @@
 #' do. A Theiler window set in the analysis makes the excluded points
 #' white, as it does for the vertical lines of [rqa()].
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()].
+#'   For `plot()`: the table that `white_lines()` returned.
 #' @param border `"drop"` (default) omits the white lines that touch the
 #'   edge of the plot, and `"keep"` counts them.
 #' @param min_white Shortest white line that is counted; a positive
@@ -53,7 +54,7 @@
 #' statistics. *Physical Review E, 85*, Article 026217.
 #' \doi{10.1103/PhysRevE.85.026217}
 #'
-#' @seealso [recurrence_lacunarity()] for the gaps of the plot at several
+#' @seealso [lacunarity()] for the gaps of the plot at several
 #'   scales. [recurrence_times()] for the recurrence times of each state.
 #'   [line_lengths()] for the recurrent lines.
 #'
@@ -65,20 +66,23 @@ white_lines <- function(x, border = c("drop", "keep"), min_white = 1L,
                         digits = 2L) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or joint()."
   )
   border <- match.arg(border)
   .check(.is_count(min_white), "`min_white` must be a single integer >= 1.")
-  rows <- lapply(seq_along(x$pairs), \(u) {
+  runs <- lapply(seq_along(x$pairs), \(u) {
     s <- x$settings
     s$scale <- s$scales[u]
     s$radius <- s$radii[u]
-    .white_summary(
-      .white_runs(x$pairs[[u]]$px, x$pairs[[u]]$py, s, border == "keep"),
-      as.integer(min_white)
-    )
+    .white_runs(x$pairs[[u]]$px, x$pairs[[u]]$py, s, border == "keep")
   })
-  .tidy_table(cbind(x$units, do.call(rbind, rows)), digits)
+  rows <- lapply(runs, .white_summary, min_white = as.integer(min_white))
+  .tag_table(
+    .tidy_table(cbind(x$units, do.call(rbind, rows)), digits), "dynrqa_white",
+    runs = stats::setNames(
+      lapply(runs, \(w) w[w >= min_white]), x$units$unit
+    )
+  )
 }
 
 # Lengths of the white (non-recurrent) runs in every column of one plot.

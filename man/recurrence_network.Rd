@@ -21,7 +21,7 @@ recurrence_network(x)
 )
 }
 \arguments{
-\item{x}{A continuous result of \code{\link[=rqa]{rqa()}}, \code{\link[=md_rqa]{md_rqa()}} or \code{\link[=joint_rqa]{joint_rqa()}}.
+\item{x}{A continuous result of \code{\link[=rqa]{rqa()}}, \code{\link[=md]{md()}} or \code{\link[=joint]{joint()}}.
 For the methods: a \code{dynrqa_network} result.}
 
 \item{digits}{Number of decimals shown. Default 2.}
@@ -129,5 +129,5 @@ Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of
 }
 \seealso{
 \code{\link[=recurrence_nodes]{recurrence_nodes()}} for the measures of every time point.
-\code{\link[=rqa]{rqa()}} and \code{\link[=choose_radius]{choose_radius()}} for the plot the network is read from.
+\code{\link[=rqa]{rqa()}} and \code{\link[=radius]{radius()}} for the plot the network is read from.
 }

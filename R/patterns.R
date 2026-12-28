@@ -90,8 +90,8 @@
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 #' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' @seealso [rqa()] and [cross_rqa()] to analyse the patterns.
-#'   [state_recurrence()] for the recurrence of each pattern.
+#' @seealso [rqa()] and [cross()] to analyse the patterns.
+#'   [state_measures()] for the recurrence of each pattern.
 #'
 #' @examples
 #' # One series: a vector of patterns, analysed as categorical data.
@@ -152,7 +152,7 @@ order_patterns <- function(data, actor = NULL, action = NULL, value = NULL,
     pattern = unlist(patterns, use.names = FALSE),
     stringsAsFactors = FALSE
   )
-  .tidy_table(table)
+  .tag_table(.tidy_table(table), "dynrqa_patterns")
 }
 
 # Order-pattern labels of one numeric series: the ranks of every delay

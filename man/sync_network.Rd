@@ -138,9 +138,9 @@ recurrence rate of the member's own sequence, in percent). \code{RR} is
 the \code{chance} of the member's self-loop, so with \code{target_rr} it uses
 the same calibrated radius.
 
-\code{\link[=team_network]{team_network()}} returns the network of one team. \code{print()} reports
-the number of surrogates actually used, which is below \code{iter} when
-fewer are admissible, and returns \code{x} invisibly. \code{plot()} draws one team and returns \code{NULL} invisibly.
+\code{\link[=team_network]{team_network()}} returns the network of one team. \code{print()} shows
+the table of edges and returns \code{x} invisibly. \code{plot()} draws one team
+and returns \code{NULL} invisibly.
 }
 \description{
 A synchrony network describes who follows whom in a team. Lagged
@@ -227,5 +227,5 @@ profiles (DCRP), and multidimensional recurrence quantification analysis
 \seealso{
 \code{\link[=team_network]{team_network()}} for the network of one team.
 \code{\link[=diagonal_profile]{diagonal_profile()}} for the profile of each pair over negative and
-positive lags. \code{\link[=cross_rqa]{cross_rqa()}} for the measures of each pair.
+positive lags. \code{\link[=cross]{cross()}} for the measures of each pair.
 }

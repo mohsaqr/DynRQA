@@ -4,7 +4,7 @@
 
 test_that("radius_curve() of c(0, 1, 3) matches the distances by hand", {
   # distances: 0 on the diagonal (3 cells), 1, 2 and 3 off it (2 cells each)
-  r <- choose_radius(c(0, 1, 3), target = 50)
+  r <- radius(c(0, 1, 3), target = 50)
   curve <- radius_curve(r)
   expect_s3_class(curve, "dynrqa_table")
   expect_identical(
@@ -19,7 +19,7 @@ test_that("radius_curve() of c(0, 1, 3) matches the distances by hand", {
 })
 
 test_that("the rr at the chosen radius is the RR of rqa() at that radius", {
-  r <- choose_radius(c(0, 1, 3), target = 50)
+  r <- radius(c(0, 1, 3), target = 50)
   curve <- radius_curve(r)
   chosen <- r$radii$radius
   expect_identical(chosen, 1)
@@ -32,7 +32,7 @@ test_that("the rr at the chosen radius is the RR of rqa() at that radius", {
 
 test_that("a Theiler window and missing values follow the fit's mask", {
   # theiler = 1 drops the diagonal from the recurrent cells, not the cells
-  r <- choose_radius(c(0, 1, 3), target = 30, theiler = 1)
+  r <- radius(c(0, 1, 3), target = 30, theiler = 1)
   curve <- radius_curve(r)
   expect_identical(curve$radius, c(1, 2, 3))
   expect_identical(curve$recurrent, c(2L, 4L, 6L))
@@ -42,7 +42,7 @@ test_that("a Theiler window and missing values follow the fit's mask", {
     tolerance = 1e-12
   )
   # a missing value never recurs: finite distances 0, 0, 1, 1 of 9 cells
-  na_curve <- radius_curve(choose_radius(c(0, NA, 1), target = 20))
+  na_curve <- radius_curve(radius(c(0, NA, 1), target = 20))
   expect_identical(na_curve$radius, c(0, 1))
   expect_identical(na_curve$recurrent, c(2L, 4L))
   expect_identical(na_curve$cells, c(9, 9))
@@ -50,7 +50,7 @@ test_that("a Theiler window and missing values follow the fit's mask", {
 
 test_that("distances within the tie margin share one row", {
   # 1 - 0.9 and 1.1 - 1 differ in the last bits; both are 0.1 on paper
-  r <- choose_radius(c(0.9, 1, 1.1), target = 50)
+  r <- radius(c(0.9, 1, 1.1), target = 50)
   curve <- radius_curve(r)
   expect_identical(nrow(curve), 3L)
   expect_identical(curve$recurrent, c(3L, 7L, 9L))
@@ -59,7 +59,7 @@ test_that("distances within the tie margin share one row", {
 })
 
 test_that("radius_curve() is monotone, ends at the finite share, keeps digits", {
-  r <- choose_radius(list(a = c(0, 1, 3, 2), b = c(5, 4, 4, 1)), target = 25)
+  r <- radius(list(a = c(0, 1, 3, 2), b = c(5, 4, 4, 1)), target = 25)
   curve <- radius_curve(r, digits = 4)
   expect_identical(attr(curve, "digits"), 4L)
   expect_identical(unique(curve$unit), c("a", "b"))
@@ -73,7 +73,7 @@ test_that("radius_curve() is monotone, ends at the finite share, keeps digits", 
 test_that("radius_curve() errors by class", {
   fit <- rqa(c(0, 1, 3), radius = 1)
   expect_error(radius_curve(fit), class = "dynrqa_not_radius")
-  r <- choose_radius(c(0, 1, 3), target = 50)
+  r <- radius(c(0, 1, 3), target = 50)
   expect_error(radius_curve(r, unit = "zz"), class = "dynrqa_unknown_unit")
   expect_error(radius_curve(r, digits = -1), class = "dynrqa_bad_input")
 })
@@ -86,7 +86,7 @@ seqs <- list(
 )
 
 test_that("surrogate_draws() has one row per unit, measure and draw", {
-  null <- surrogate_rqa(rqa(seqs), iter = 5, seed = 1)
+  null <- surrogate(rqa(seqs), iter = 5, seed = 1)
   draws <- surrogate_draws(null)
   expect_s3_class(draws, "dynrqa_table")
   expect_identical(
@@ -100,7 +100,7 @@ test_that("surrogate_draws() has one row per unit, measure and draw", {
 })
 
 test_that("surrogate_draws() agrees with the summary and keeps NA draws", {
-  null <- surrogate_rqa(rqa(seqs), iter = 5, seed = 1)
+  null <- surrogate(rqa(seqs), iter = 5, seed = 1)
   draws <- surrogate_draws(null, unit = "a", measure = "TT")
   tests <- null$tests[null$tests$unit == "a" & null$tests$measure == "TT", ]
   # NA draws stay in the table; the summary counts the defined ones
@@ -114,7 +114,7 @@ test_that("surrogate_draws() agrees with the summary and keeps NA draws", {
 })
 
 test_that("surrogate_draws() filters measures and units in the order asked", {
-  null <- surrogate_rqa(rqa(seqs), iter = 5, seed = 1)
+  null <- surrogate(rqa(seqs), iter = 5, seed = 1)
   two <- surrogate_draws(null, unit = c("b", "a"), measure = c("LAM", "DET"))
   expect_identical(nrow(two), 2L * 2L * 5L)
   expect_identical(unique(two$unit), c("b", "a"))
@@ -124,7 +124,7 @@ test_that("surrogate_draws() filters measures and units in the order asked", {
 
 test_that("surrogate_draws() errors by class", {
   fit <- rqa(seqs)
-  null <- surrogate_rqa(fit, iter = 5, seed = 1)
+  null <- surrogate(fit, iter = 5, seed = 1)
   expect_error(surrogate_draws(fit), class = "dynrqa_not_surrogate")
   expect_error(surrogate_draws(null, measure = "XX"),
     class = "dynrqa_unknown_measure"
@@ -137,9 +137,14 @@ test_that("surrogate_draws() errors by class", {
   )
 })
 
-test_that("the print methods point at the new verbs", {
-  null <- surrogate_rqa(rqa(seqs), iter = 5, seed = 1)
-  expect_output(print(null), "surrogate_draws()", fixed = TRUE)
-  r <- choose_radius(c(0, 1, 3), target = 50)
-  expect_output(print(r), "radius_curve()", fixed = TRUE)
+test_that("a result and its tables print the table and nothing else", {
+  r <- radius(c(0, 1, 3), target = 50)
+  # the column names and one unit
+  shown <- utils::capture.output(print(r))
+  expect_length(shown, 2L)
+  expect_match(shown[1L], "^ *unit +target +radius +RR$")
+  # distances 0, 1, 2 and 3 between 0, 1 and 3: the column names and 4 radii
+  curve <- utils::capture.output(print(radius_curve(r)))
+  expect_length(curve, 5L)
+  expect_match(curve[1L], "^ *unit +radius")
 })

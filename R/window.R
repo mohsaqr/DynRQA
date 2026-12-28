@@ -7,14 +7,16 @@
 #' determinism or laminarity can be located in time (Webber & Zbilut
 #' 2005).
 #'
-#' `window_rqa()` recomputes the measures of a result within windows of
+#' `windowed()` recomputes the measures of a result within windows of
 #' `window` consecutive positions, moved forward by `step` positions, with
 #' the settings of the fit. The result provides the thirteen measures of
 #' [rqa()] for every window of every unit.
 #'
-#' The analysis applies to results of [rqa()], [cross_rqa()] and
-#' [md_rqa()]. For diagonal recurrence profiles within windows, use
+#' The analysis applies to results of [rqa()], [cross()] and
+#' [md()]. For diagonal recurrence profiles within windows, use
 #' [window_profile()].
+#'
+#' `window_rqa()` is the same function under its full name.
 #'
 #' @details
 #' Positions refer to the series after embedding, and without embedding
@@ -35,7 +37,7 @@
 #' all zero or missing cannot be rescaled. Its measures are `NA`, and a
 #' warning reports the number of such windows.
 #'
-#' @param x A result of [rqa()], [cross_rqa()] or [md_rqa()]. The methods
+#' @param x A result of [rqa()], [cross()] or [md()]. The methods
 #'   take the result of this function.
 #' @param window Window length in positions; an integer of 2 or more.
 #'   Default 50.
@@ -46,6 +48,20 @@
 #' @param unit For `plot()`: the units to draw, as labels from the
 #'   `unit` column of `summary()` or as their positions among the units
 #'   that have a window. Default: all.
+#' @param interval For `plot()`: `TRUE` adds a bootstrap interval of the
+#'   measure around the line of one unit, and a dashed line at the value of
+#'   the whole series. Default `FALSE`. The lines of each window are
+#'   resampled as [bootstrapped()] resamples the lines of a plot, so the
+#'   interval is defined for `DET`, `L`, `ENTR`, `LAM`, `TT` and `VENTR`.
+#'   It shows how much a window's value can vary from the sampling of its
+#'   lines alone; it is not a test between windows, which overlap.
+#' @param iter For `plot()` with `interval = TRUE`: the number of resamples
+#'   of each window; a positive integer. Default 1000.
+#' @param ci For `plot()` with `interval = TRUE`: the level of the
+#'   percentile interval, between 0 and 1. Default 0.95.
+#' @param seed For `plot()` with `interval = TRUE`: optional seed of the
+#'   resamples; a single number. The random number stream of the session
+#'   is left as it was.
 #' @param digits Number of decimals shown. Default 2.
 #' @param ... Not used.
 #'
@@ -64,9 +80,10 @@
 #'   }
 #'
 #'   `print()` returns `x` invisibly. `plot()` draws the measure against
-#'   the window centre, with one labelled line per unit. With more than
-#'   eight units it draws grey lines and their mean. It returns `NULL`
-#'   invisibly.
+#'   the window centre, with one line per unit, named at its end. With more
+#'   than eight units it draws grey lines and their mean. With
+#'   `interval = TRUE` it draws one unit with its bootstrap interval. It
+#'   returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -92,17 +109,17 @@
 #'
 #' @examples
 #' sun <- rqa(sunspot.year, radius = 0.3, embed = 2, normalize = "zscore")
-#' trend <- window_rqa(sun, window = 60, step = 10)
+#' trend <- windowed(sun, window = 60, step = 10)
 #' trend
 #' plot(trend, measure = "DET")
 #' @export
-window_rqa <- function(x, window = 50L, step = NULL) {
+windowed <- function(x, window = 50L, step = NULL) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross() or md()."
   )
   .check(x$kind != "joint",
-    "window_rqa() does not take joint_rqa() results.",
+    "windowed() does not take joint() results.",
     class = "dynrqa_bad_input"
   )
   .check(.is_count(window, min = 2), "`window` must be a single integer >= 2.")
@@ -179,11 +196,15 @@ window_rqa <- function(x, window = 50L, step = NULL) {
   structure(
     list(
       windows = table, window = window, step = step, kind = x$kind,
-      settings = x$settings, call = match.call()
+      settings = x$settings, fit = x, call = match.call()
     ),
     class = "dynrqa_window"
   )
 }
+
+#' @rdname windowed
+#' @export
+window_rqa <- windowed
 
 # Positions `idx` of a prepared series.
 .subset_series <- function(p, idx) {
@@ -197,42 +218,111 @@ window_rqa <- function(x, window = 50L, step = NULL) {
   }
 }
 
-#' @rdname window_rqa
+#' @rdname windowed
 #' @export
 print.dynrqa_window <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Windowed %s, %s: %d windows of %d positions, step %d\n",
-    .kind_label(x$kind), x$settings$type, nrow(x$windows), x$window, x$step
-  ))
-  .print_preview(.tidy_table(x$windows, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname window_rqa
+#' @rdname windowed
 #' @export
 summary.dynrqa_window <- function(object, digits = 2L, ...) {
   .tidy_table(object$windows, digits)
 }
 
-#' @rdname window_rqa
+#' @rdname windowed
 #' @export
-plot.dynrqa_window <- function(x, measure = "DET", unit = NULL, ...) {
+plot.dynrqa_window <- function(x, measure = "DET", unit = NULL,
+                               interval = FALSE, iter = 1000L, ci = 0.95,
+                               seed = NULL, digits = 2L, ...) {
   .check_measure(measure)
+  digits <- .check_digits(digits)
   w <- x$windows
-  units <- unique(w$unit)
+  all_units <- unique(w$unit)
+  units <- all_units
   if (!is.null(unit)) {
-    keep <- vapply(unit, \(u) units[.match_unit(units, u)], character(1))
-    w <- w[w$unit %in% keep, , drop = FALSE]
-    units <- keep
+    units <- vapply(
+      unit, \(u) all_units[.match_unit(all_units, u)], character(1)
+    )
+    w <- w[w$unit %in% units, , drop = FALSE]
   }
   w$centre <- (w$start + w$end) / 2
+  .check(isTRUE(interval) || isFALSE(interval),
+    "`interval` must be TRUE or FALSE."
+  )
+  band <- NULL
+  whole <- NULL
+  subtitle <- NULL
+  if (interval) {
+    .check(length(units) == 1L,
+      "interval = TRUE draws one unit: name it in `unit`.",
+      class = "dynrqa_bad_input"
+    )
+    .check(!is.null(x$fit),
+      paste(
+        "This result was made before windows kept their fit:",
+        "run windowed() again to draw the interval."
+      ),
+      class = "dynrqa_bad_input"
+    )
+    .check(.is_count(iter), "`iter` must be a single integer >= 1.")
+    .check(
+      is.numeric(ci) && length(ci) == 1L && is.finite(ci) && ci > 0 && ci < 1,
+      "`ci` must be a single number between 0 and 1."
+    )
+    u <- match(units, x$fit$metrics$unit)
+    band <- .window_band(x, u, measure, as.integer(iter), ci, seed)
+    whole <- x$fit$metrics[[measure]][u]
+    subtitle <- sprintf(
+      "band: %s%% bootstrap interval of each window   dashed: the whole series, %s",
+      format(100 * ci), .fmt_num(whole, digits)
+    )
+  }
   .plot_trajectories(
     split(w[c("centre", measure)], factor(w$unit, levels = units)),
     measure = measure, xlab = "window centre (position)",
-    main = sprintf("%s in windows of %d positions", measure, x$window)
+    main = sprintf("%s in windows of %d positions", measure, x$window),
+    subtitle = subtitle, ids = match(units, all_units), band = band,
+    reference = whole
   )
   invisible(NULL)
+}
+
+# Bootstrap interval of one measure in every window of unit `u`: the lines
+# of each window are resampled as bootstrapped() resamples the lines of a
+# plot. A window without a distance scale has no interval.
+.window_band <- function(x, u, measure, iter, ci, seed) {
+  .check(measure %in% names(.boot_measures),
+    sprintf(
+      "interval = TRUE is defined for %s, the measures of the line lengths.",
+      paste(names(.boot_measures), collapse = ", ")
+    ),
+    class = "dynrqa_bad_input"
+  )
+  fit <- x$fit
+  pp <- fit$pairs[[u]]
+  rows <- x$windows[x$windows$unit == fit$metrics$unit[u], , drop = FALSE]
+  s <- fit$settings
+  s$radius <- s$radii[u]
+  bounds <- .with_seed(seed, lapply(seq_len(nrow(rows)), \(k) {
+    idx <- seq.int(rows$start[k], rows$end[k])
+    sx <- .subset_series(pp$px, idx)
+    sy <- .subset_series(pp$py, idx)
+    tryCatch(
+      {
+        s$scale <- .distance_scale(sx, sy, s$rescale, s$metric)
+        lines <- .rqa_core(sx, sy, s)$lines
+        stats <- .boot_unit_stats(lines, s$min_diag, s$min_vert, iter)
+        .percentile_ci(stats[, .boot_measures[[measure]]], ci)
+      },
+      dynrqa_constant_series = \(e) c(NA_real_, NA_real_)
+    )
+  }))
+  bounds <- do.call(rbind, bounds)
+  list(
+    x = (rows$start + rows$end) / 2, lower = bounds[, 1L],
+    upper = bounds[, 2L]
+  )
 }
 
 .rqa_measures <- c(

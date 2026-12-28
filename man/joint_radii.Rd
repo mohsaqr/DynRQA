@@ -7,7 +7,7 @@
 joint_radii(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A result of \code{\link[=joint_rqa]{joint_rqa()}} on continuous data.}
+\item{x}{A result of \code{\link[=joint]{joint()}} on continuous data.}
 
 \item{unit}{Optional. Unit labels from the \code{unit} column of \code{summary()},
 or row numbers. Default \code{NULL}, every unit.}
@@ -38,12 +38,12 @@ In joint recurrence quantification analysis each variable has its own
 recurrence plot and its own radius (Romano et al. 2004). The radius is
 given by the user or chosen so that the plot of the variable reaches a
 target recurrence rate. \code{joint_radii()} lists these radii for the units
-of a result of \code{\link[=joint_rqa]{joint_rqa()}}, with full precision.
+of a result of \code{\link[=joint]{joint()}}, with full precision.
 }
 \section{Conditions}{
 
 \describe{
-\item{\code{dynrqa_not_joint}}{\code{x} is not a result of \code{\link[=joint_rqa]{joint_rqa()}}, or
+\item{\code{dynrqa_not_joint}}{\code{x} is not a result of \code{\link[=joint]{joint()}}, or
 its data are categorical, so that recurrence is exact matching and
 has no radius.}
 \item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
@@ -51,10 +51,10 @@ has no radius.}
 }
 
 \examples{
-markets <- joint_rqa(EuStockMarkets, target_rr = 5, normalize = "zscore")
+markets <- joint(EuStockMarkets, target_rr = 5, normalize = "zscore")
 joint_radii(markets)
 
-fixed <- joint_rqa(EuStockMarkets, radius = c(50, 40, 30, 20))
+fixed <- joint(EuStockMarkets, radius = c(50, 40, 30, 20))
 joint_radii(fixed, digits = 0)
 }
 \references{
@@ -63,5 +63,5 @@ recurrence plots. \emph{Physics Letters A, 330}(3-4), 214-223.
 \doi{10.1016/j.physleta.2004.07.066}
 }
 \seealso{
-\code{\link[=joint_rqa]{joint_rqa()}} for the analysis.
+\code{\link[=joint]{joint()}} for the analysis.
 }

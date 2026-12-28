@@ -18,7 +18,7 @@ dyads <- subset(triads, actor %in% sprintf("p%02d", c(1, 2, 4, 5, 7, 8, 10, 11))
 dyads$team <- rep(sprintf("d%d", 1:4), each = 12)
 
 cross_fit <- function(data) {
-  cross_rqa(data,
+  cross(data,
     actor = "actor", action = "act", order = "step",
     team = "team", group = "cond"
   )
@@ -27,7 +27,7 @@ cross_fit <- function(data) {
 test_that("pairs sharing a participant give estimates without inference", {
   fit <- cross_fit(triads)
   expect_warning(
-    cmp <- compare_rqa(fit, measures = "RR", iter = 200, seed = 1),
+    cmp <- compared(fit, measures = "RR", iter = 200, seed = 1),
     class = "dynrqa_dependent_units"
   )
   tab <- summary(cmp, digits = 10)
@@ -48,7 +48,7 @@ test_that("pairs sharing a participant give estimates without inference", {
 test_that("a named block column restores the test at the block level", {
   fit <- cross_fit(triads)
   expect_no_warning(
-    cmp <- compare_rqa(fit, measures = "RR", iter = 200, seed = 1, block = "team")
+    cmp <- compared(fit, measures = "RR", iter = 200, seed = 1, block = "team")
   )
   tab <- summary(cmp, digits = 10)
   expect_identical(c(tab$n_blocks_a, tab$n_blocks_b), c(2L, 2L))
@@ -60,7 +60,7 @@ test_that("a named block column restores the test at the block level", {
 
 test_that("pairs that share no participant keep the ordinary test", {
   expect_no_warning(
-    cmp <- compare_rqa(cross_fit(dyads), measures = "RR", iter = 200, seed = 1)
+    cmp <- compared(cross_fit(dyads), measures = "RR", iter = 200, seed = 1)
   )
   tab <- summary(cmp, digits = 10)
   expect_identical(c(tab$n_blocks_a, tab$n_blocks_b), c(2L, 2L))
@@ -81,15 +81,15 @@ test_that("two units of one block count as one independent block", {
   expect_identical(res$permutations, 0L)
 })
 
-test_that("compare_rqa and group_measures need distinct valid measures", {
+test_that("compare and group_measures need distinct valid measures", {
   fit <- cross_fit(dyads)
-  expect_error(compare_rqa(fit, measures = character()),
+  expect_error(compared(fit, measures = character()),
     class = "dynrqa_bad_input"
   )
-  expect_error(compare_rqa(fit, measures = c("RR", "RR")),
+  expect_error(compared(fit, measures = c("RR", "RR")),
     class = "dynrqa_bad_input"
   )
-  expect_error(compare_rqa(fit, measures = c("RR", NA)),
+  expect_error(compared(fit, measures = c("RR", NA)),
     class = "dynrqa_bad_input"
   )
   expect_error(group_measures(fit, measures = character()),
@@ -102,13 +102,13 @@ test_that("compare_rqa and group_measures need distinct valid measures", {
 
 test_that("the group column is one unit column and not a measure", {
   fit <- cross_fit(dyads)
-  expect_error(compare_rqa(fit, group = "RR"), class = "dynrqa_bad_input")
-  err <- tryCatch(compare_rqa(fit, group = c("group", "team")),
+  expect_error(compared(fit, group = "RR"), class = "dynrqa_bad_input")
+  err <- tryCatch(compared(fit, group = c("group", "team")),
     error = function(e) e
   )
   expect_s3_class(err, "dynrqa_bad_input")
   expect_length(conditionMessage(err), 1L)
-  expect_error(compare_rqa(fit, block = "nope"),
+  expect_error(compared(fit, block = "nope"),
     class = "dynrqa_missing_column"
   )
 })

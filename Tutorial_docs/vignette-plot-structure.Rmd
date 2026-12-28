@@ -179,7 +179,7 @@ of the others, `r others(white, "maxW", min, digits = 0)` to
 
 ## Lacunarity
 
-The `recurrence_lacunarity()` function measures how unevenly the recurrent
+The `lacunarity()` function measures how unevenly the recurrent
 points fill the plot (Braun et al., 2021). The plot is cut into square boxes
 with `box` cells on each side, and the recurrent points in each box are
 counted. `lacunarity` is 1 when every box holds the same number of points and
@@ -190,17 +190,17 @@ default, the box sizes are the powers of two up to one fifth of the length of
 the series, here 2, 4 and 8. The size 8 alone gives one row per person.
 
 ```{r lacunarity}
-lacunarity <- recurrence_lacunarity(fit, box = 8)
-lacunarity
+gaps <- lacunarity(fit, box = 8)
+gaps
 ```
 
 The 81 boxes cover the first 72 occasions, and the remaining rows and columns
 are left out. At this size Tariq has the highest `lacunarity`,
-`r cell(lacunarity, "Tariq", "lacunarity")`, and the highest `normalized`
-value, `r cell(lacunarity, "Tariq", "normalized")`, in line with the blocks
+`r cell(gaps, "Tariq", "lacunarity")`, and the highest `normalized`
+value, `r cell(gaps, "Tariq", "normalized")`, in line with the blocks
 and the empty early region of his plot. The other nine persons lie between
-`r others(lacunarity, "lacunarity", min)` and
-`r others(lacunarity, "lacunarity", max)`.
+`r others(gaps, "lacunarity", min)` and
+`r others(gaps, "lacunarity", max)`.
 
 ## Recurrence network
 
@@ -288,8 +288,8 @@ plot(network, unit = "Tariq", measure = "closeness")          # closeness along 
 recurrence_trend(fit, border = 20)                  # more of the outer diagonals left out
 white_lines(fit, border = "keep")                   # runs at the edge of the plot counted
 white_lines(fit, min_white = 2)                     # runs of at least two cells
-recurrence_lacunarity(fit)                          # the default box sizes, 2, 4 and 8
-recurrence_lacunarity(fit, box = c(5, 10))          # other box sizes
+lacunarity(fit)                          # the default box sizes, 2, 4 and 8
+lacunarity(fit, box = c(5, 10))          # other box sizes
 ```
 
 ## Assumptions

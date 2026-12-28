@@ -7,13 +7,15 @@
 \usage{
 team_network(x, team = NULL)
 
-\method{print}{dynrqa_team_network}(x, ...)
+\method{print}{dynrqa_team_network}(x, digits = 2L, ...)
 }
 \arguments{
 \item{x}{A \code{dynrqa_sync} result. For \code{print()}: a team network.}
 
 \item{team}{The team, given as a label or as its position. Default: the
 first.}
+
+\item{digits}{For \code{print()}: the number of decimals shown. Default 2.}
 
 \item{...}{Not used.}
 }
@@ -39,8 +41,8 @@ edges.}
 \item{\code{meta}}{list: the source and, in \code{splot}, the style.}
 \item{\code{node_groups}}{\code{NULL}.}
 }
-\code{print()} shows a short description of the network and returns \code{x}
-invisibly.
+\code{print()} shows the table of edges with the members named in \code{from}
+and \code{to}, and returns \code{x} invisibly.
 }
 \description{
 \code{team_network()} returns the synchrony network of one team from a

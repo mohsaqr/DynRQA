@@ -44,7 +44,7 @@ test_that("vertical lines are runs of repeated states", {
 
 test_that("cross-RQA vertical lines run along y (rows), as in crqa", {
   # x = a b, y = a a: the column of x = a holds y-run a a (length 2)
-  m <- measures(cross_rqa(c("a", "b"), y = c("a", "a")))
+  m <- measures(cross(c("a", "b"), y = c("a", "a")))
   expect_equal(m[["RR"]], 50)
   expect_equal(m[["LAM"]], 100)
   expect_equal(m[["TT"]], 2)
@@ -95,8 +95,8 @@ test_that("relabelling states does not change any measure", {
 test_that("cross RR is symmetric and equals sum p_x p_y", {
   x <- c("a", "b", "c", "a", "b", "b", "c", "a")
   y <- c("b", "b", "a", "c", "c", "a", "b", "a", "a")
-  rr_xy <- measures(cross_rqa(x, y = y))[["RR"]]
-  rr_yx <- measures(cross_rqa(y, y = x))[["RR"]]
+  rr_xy <- measures(cross(x, y = y))[["RR"]]
+  rr_yx <- measures(cross(y, y = x))[["RR"]]
   px <- table(factor(x, c("a", "b", "c"))) / length(x)
   py <- table(factor(y, c("a", "b", "c"))) / length(y)
   expect_equal(rr_xy, rr_yx)
@@ -127,7 +127,7 @@ test_that("an internal NA recurs with nothing and ends lines", {
 
 test_that("multidimensional RQA recurs only when every variable recurs", {
   m <- cbind(p = c("a", "a", "b", "a"), q = c("x", "y", "x", "x"))
-  fit <- md_rqa(m)
+  fit <- md(m)
   # joint states ax, ay, bx, ax -> ax recurs at 1 and 4: 4 + 1 + 1 = 6 of 16
   expect_equal(measures(fit)[["RR"]], 100 * 6 / 16)
 })
@@ -145,12 +145,15 @@ test_that("a tidy table prints its first n rows and keeps every row", {
     c = c("z", "y", "x", "z", "y", "x"), d = c("y", "y", "x", "x", "z", "z")
   )))
   expect_identical(nrow(tab), 12L)
-  short <- utils::capture.output(returned <- print(tab))
+  # up to 20 rows are all printed: the column names and 12 rows
+  whole <- utils::capture.output(returned <- print(tab))
   expect_identical(returned, tab)
-  # header + 10 rows + pointer
+  expect_length(whole, 13L)
+  # a longer table shows its first 10 rows and says how many are left
+  short <- utils::capture.output(print(rbind(tab, tab)))
   expect_length(short, 12L)
   expect_identical(
-    short[12L], "# ... 2 more rows: print(x, n = Inf) shows them all."
+    short[12L], "# ... 14 more rows: print(x, n = Inf) shows them all."
   )
   expect_length(utils::capture.output(print(tab, n = Inf)), 13L)
   expect_length(utils::capture.output(print(tab, n = 12)), 13L)
@@ -224,7 +227,7 @@ test_that("a pair exactly at the radius recurs whatever the unit", {
   target <- summary(rqa(x, target_rr = 30), digits = 10)
   expect_equal(target$radius, 0.2)
   expect_equal(target$RR, 50)
-  expect_equal(summary(choose_radius(x, target = 30), digits = 10)$RR, 50)
+  expect_equal(summary(radius(x, target = 30), digits = 10)$RR, 50)
   # a pair clearly beyond the radius does not recur
   expect_equal(summary(rqa(x, radius = 0.19), digits = 10)$RR, 25)
 })

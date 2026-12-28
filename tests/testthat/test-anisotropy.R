@@ -13,7 +13,7 @@ x <- c("a", "a", "b", "b", "b", "c")
 y <- c("a", "a", "a", "b", "c", "c")
 
 test_that("anisotropy is (H - V) / (H + V) of the line measures", {
-  out <- anisotropy(cross_rqa(x, y = y), digits = 12)
+  out <- anisotropy(cross(x, y = y), digits = 12)
   expect_equal(out$points_anisotropy, (9 - 8) / (9 + 8))
   expect_equal(out$LAM_anisotropy, (9 - 8) / (9 + 8))
   expect_equal(out$TT_anisotropy, (9 / 4 - 8 / 3) / (9 / 4 + 8 / 3))
@@ -24,8 +24,8 @@ test_that("anisotropy is (H - V) / (H + V) of the line measures", {
 })
 
 test_that("exchanging the sequences reverses every ratio", {
-  forward <- anisotropy(cross_rqa(x, y = y), digits = 12)
-  back <- anisotropy(cross_rqa(y, y = x), digits = 12)
+  forward <- anisotropy(cross(x, y = y), digits = 12)
+  back <- anisotropy(cross(y, y = x), digits = 12)
   ratios <- c(
     "points_anisotropy", "LAM_anisotropy", "TT_anisotropy",
     "maxV_anisotropy", "VENTR_anisotropy"
@@ -39,7 +39,7 @@ test_that("a side without a line counts as 0; no line on either side is NA", {
   # 3), x2 with y4. No y position recurs with two consecutive x positions:
   # no horizontal line. H = 0 -> every ratio is (0 - V) / V = -1; the
   # entropies are 0 on both sides -> NA.
-  one_sided <- anisotropy(cross_rqa(c("a", "b", "c", "d"),
+  one_sided <- anisotropy(cross(c("a", "b", "c", "d"),
     y = c("a", "a", "a", "b")
   ))
   expect_equal(one_sided$points_anisotropy, -1)
@@ -48,7 +48,7 @@ test_that("a side without a line counts as 0; no line on either side is NA", {
   expect_equal(one_sided$maxV_anisotropy, -1)
   expect_true(is.na(one_sided$VENTR_anisotropy))
   # a b c d against itself: only the main diagonal recurs, no line at all
-  no_line <- anisotropy(cross_rqa(c("a", "b", "c", "d"),
+  no_line <- anisotropy(cross(c("a", "b", "c", "d"),
     y = c("a", "b", "c", "d")
   ))
   expect_true(is.na(no_line$points_anisotropy))
@@ -57,7 +57,7 @@ test_that("a side without a line counts as 0; no line on either side is NA", {
 
 test_that("a symmetric cross plot has no anisotropy", {
   # a a b b against itself: the plot equals its transpose, so H = V
-  same <- anisotropy(cross_rqa(c("a", "a", "b", "b"),
+  same <- anisotropy(cross(c("a", "a", "b", "b"),
     y = c("a", "a", "b", "b")
   ))
   expect_equal(same$points_anisotropy, 0)
@@ -67,7 +67,7 @@ test_that("a symmetric cross plot has no anisotropy", {
 })
 
 test_that("anisotropy() returns one tidy row per pair", {
-  out <- anisotropy(cross_rqa(x, y = y))
+  out <- anisotropy(cross(x, y = y))
   expect_s3_class(out, "dynrqa_table")
   expect_named(out, c(
     "unit", "x", "y", "points_anisotropy", "LAM_anisotropy",
@@ -76,10 +76,10 @@ test_that("anisotropy() returns one tidy row per pair", {
   expect_equal(nrow(out), 1L)
 })
 
-test_that("anisotropy() refuses anything but a cross_rqa() result", {
+test_that("anisotropy() refuses anything but a cross() result", {
   expect_error(anisotropy(rqa(x)), class = "dynrqa_bad_input")
   expect_error(anisotropy(1:10), class = "dynrqa_bad_input")
-  expect_error(anisotropy(cross_rqa(x, y = y), digits = -1),
+  expect_error(anisotropy(cross(x, y = y), digits = -1),
     class = "dynrqa_bad_input"
   )
 })

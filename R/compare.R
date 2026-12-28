@@ -7,7 +7,7 @@
 #' described by its size, its uncertainty and a test against random
 #' assignment of the sequences to the groups.
 #'
-#' `compare_rqa()` compares each measure between every pair of groups of a
+#' `compared()` compares each measure between every pair of groups of a
 #' result fitted with `group`. For each measure and pair of groups, the
 #' result provides the group means and their difference with a bootstrap
 #' confidence interval, together with Hedges' g (Hedges 1981) and a
@@ -17,6 +17,8 @@
 #' contributes several units, whole actors are resampled and relabelled,
 #' so that the intervals and the test respect the nesting. For the mean of
 #' each group with its interval, use [group_measures()].
+#'
+#' `compare_rqa()` is the same function under its full name.
 #'
 #' @details
 #' Units in which a measure is undefined do not enter the comparison of
@@ -54,7 +56,7 @@
 #' statistic. Hedges' g requires two units per group.
 #'
 #' @section Pairs that share a participant:
-#' The pairs of a [cross_rqa()] result are not independent when they share
+#' The pairs of a [cross()] result are not independent when they share
 #' a participant, as the pairs within a team do. Under `block = "auto"` or
 #' `"none"` the independent unit is then unknown, so that the comparison
 #' gives the means, the difference and Hedges' g, but no interval and no
@@ -74,8 +76,8 @@
 #' `oneway_test()` of the coin package. p-values are adjusted over all
 #' rows of the table by the method of Benjamini and Hochberg (1995).
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()] that was fitted with `group`. For the methods: a
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()] that was fitted with `group`. For the methods: a
 #'   `dynrqa_comparison` result.
 #' @param group Name of the unit column that defines the groups. Default
 #'   `"group"`. It cannot be `unit` or a measure.
@@ -166,7 +168,7 @@
 #' 107-128. \doi{10.3102/10769986006002107}
 #'
 #' @seealso [group_measures()] for the mean of each group with its
-#'   interval. [surrogate_rqa()] for tests within one unit.
+#'   interval. [surrogate()] for tests within one unit.
 #'
 #' @examples
 #' # Teams 1 to 100 are high achievers and 101 to 200 low: ten of each.
@@ -175,18 +177,18 @@
 #'   actor = "Actor", action = "Action", time = "Time",
 #'   group = "Achiever"
 #' )
-#' cmp <- compare_rqa(fit, iter = 500, seed = 1)
+#' cmp <- compared(fit, iter = 500, seed = 1)
 #' cmp
 #' plot(cmp)
 #' @export
-compare_rqa <- function(x, group = "group",
+compared <- function(x, group = "group",
                         measures = c("RR", "DET", "L", "ENTR", "LAM", "TT"),
                         iter = 1000L, ci = 0.95,
                         block = c("auto", "actor", "none"), seed = NULL,
                         interval = c("percentile", "bca")) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa() or md_rqa()."
+    "`x` must be a result of rqa(), cross() or md()."
   )
   interval <- match.arg(interval)
   iter <- .check_iter(iter)
@@ -273,6 +275,10 @@ compare_rqa <- function(x, group = "group",
     class = "dynrqa_comparison"
   )
 }
+
+#' @rdname compared
+#' @export
+compare_rqa <- compared
 
 # `measures`: a nonempty set of distinct measure names that the result has.
 .check_measures <- function(measures, available) {
@@ -569,54 +575,39 @@ compare_rqa <- function(x, group = "group",
   (mean(a) - mean(b)) / pooled * (1 - 3 / (4 * (na + nb) - 9))
 }
 
-#' @rdname compare_rqa
+#' @rdname compared
 #' @export
 print.dynrqa_comparison <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Group comparison of %s measures by %s: %d comparisons\n",
-    .kind_label(x$kind), x$group, nrow(x$comparisons)
-  ))
-  resampled <- if (!isTRUE(x$blocked)) {
-    "units"
-  } else if (x$block %in% c("auto", "actor")) {
-    "actors resampled as blocks"
-  } else {
-    sprintf("blocks of %s resampled", x$block)
-  }
-  if (isFALSE(x$inference)) {
-    cat(
-      "Estimates only: pairs share participants, so p-values and CIs are NA.",
-      "Name a block column to test.\n"
-    )
-  } else {
-    cat(sprintf(
-      "%d%% bootstrap CIs and permutation p (%s), BH-adjusted over all rows\n",
-      round(100 * x$ci), resampled
-    ))
-  }
-  .print_preview(.tidy_table(x$comparisons, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname compare_rqa
+#' @rdname compared
 #' @export
 summary.dynrqa_comparison <- function(object, digits = 2L, ...) {
   .tidy_table(object$comparisons, digits)
 }
 
-#' @rdname compare_rqa
+#' @rdname compared
 #' @export
 plot.dynrqa_comparison <- function(x, digits = 2L, ...) {
   digits <- .check_digits(digits)
   cmp <- x$comparisons
+  contrast <- sprintf("%s - %s", cmp$group_a, cmp$group_b)
+  # one contrast: it is named once, on the axis
+  one <- length(unique(contrast)) == 1L
+  significant <- !is.na(cmp$p_adjusted) & cmp$p_adjusted < 0.05
   .plot_forest(
-    labels = sprintf("%s: %s vs %s", cmp$measure, cmp$group_a, cmp$group_b),
+    labels = if (one) cmp$measure else sprintf("%s: %s", cmp$measure, contrast),
     estimate = cmp$g, lower = cmp$g_lower, upper = cmp$g_upper,
-    significant = cmp$p_adjusted < 0.05,
+    significant = significant,
     p = cmp$p_adjusted, digits = digits,
-    xlab = "Hedges' g (group a - group b)",
-    main = sprintf("RQA measures by %s", x$group)
+    xlab = if (one) sprintf("Hedges' g (%s)", contrast[1L]) else "Hedges' g",
+    main = sprintf("RQA measures by %s", x$group),
+    subtitle = sprintf(
+      "bar: %s%% interval   filled: p < .05 (BH)   %d of %d measures",
+      format(100 * x$ci), sum(significant), nrow(cmp)
+    ),
+    estimate_label = "g"
   )
   invisible(NULL)
 }

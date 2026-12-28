@@ -13,7 +13,7 @@ test_that("input errors carry classes", {
   )
   # ... but pairs are not split, so there it is still an error
   expect_error(
-    cross_rqa(d, actor = "actor", action = "act", group = "grp"),
+    cross(d, actor = "actor", action = "act", group = "grp"),
     class = "dynrqa_bad_grouping"
   )
   # and a group value that comes back within a sequence cannot be split
@@ -29,22 +29,22 @@ test_that("input errors carry classes", {
     class = "dynrqa_constant_series"
   )
   expect_error(rqa(c("a", "b"), embed = 3), class = "dynrqa_too_short")
-  expect_error(cross_rqa(d, actor = "actor", action = "act", team = "grp"),
+  expect_error(cross(d, actor = "actor", action = "act", team = "grp"),
     class = "dynrqa_bad_grouping"
   )
-  expect_error(md_rqa(c("a", "b", "a")), class = "dynrqa_not_multivariate")
+  expect_error(md(c("a", "b", "a")), class = "dynrqa_not_multivariate")
   expect_error(rqa(c("a", "b"), min_diag = 0), class = "dynrqa_bad_input")
   expect_error(plot(rqa(c("a", "b", "a")), unit = "missing"),
     class = "dynrqa_unknown_unit"
   )
 })
 
-test_that("md_rqa refuses teams with unequal sequence lengths", {
+test_that("md refuses teams with unequal sequence lengths", {
   d <- data.frame(
     actor = c("A", "A", "A", "B", "B"), team = "T",
     act = c("a", "b", "a", "a", "b"), stringsAsFactors = FALSE
   )
-  expect_error(md_rqa(d, actor = "actor", action = "act", team = "team"),
+  expect_error(md(d, actor = "actor", action = "act", team = "team"),
     class = "dynrqa_unequal_lengths"
   )
 })

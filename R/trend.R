@@ -47,8 +47,9 @@
 #' different value from the same diagonals. This definition is not
 #' implemented.
 #'
-#' @param x A result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A result of [rqa()], [cross()], [md()] or
+#'   [joint()].
+#'   For `plot()`: the table that `recurrence_trend()` returned.
 #' @param border Optional. Number of outermost diagonals omitted; an
 #'   integer of 0 or more. By default a tenth of the positions on the side
 #'   along which the lag runs, rounded, as in crqa.
@@ -81,7 +82,7 @@
 #' \doi{10.1152/jappl.1994.76.2.965}
 #'
 #' @seealso [diagonal_profile()] for the recurrence of each diagonal near
-#'   the main one. [window_rqa()] for change along the sequence.
+#'   the main one. [windowed()] for change along the sequence.
 #'
 #' @encoding UTF-8
 #'
@@ -93,7 +94,7 @@
 recurrence_trend <- function(x, border = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or joint()."
   )
   .check(
     is.null(border) || .is_count(border, min = 0),
@@ -118,7 +119,26 @@ recurrence_trend <- function(x, border = NULL, digits = 2L) {
   table <- cbind(x$units, do.call(rbind, rows))
   counts <- intersect(c("diagonals", "diagonals_negative"), names(table))
   table[counts] <- lapply(table[counts], as.integer)
-  .tidy_table(table, digits)
+  # the recurrence rate of every diagonal above the main one, for plot()
+  profiles <- lapply(seq_along(x$pairs), \(u) {
+    s <- x$settings
+    s$scale <- s$scales[u]
+    s$radius <- s$radii[u]
+    px <- x$pairs[[u]]$px
+    py <- x$pairs[[u]]$py
+    first <- max(1L, s$theiler)
+    if (py$n - 1L < first) {
+      return(NULL)
+    }
+    ks <- seq.int(first, py$n - 1L)
+    data.frame(
+      lag = ks, recurrence = .lag_rec(px, py, ks, s),
+      used = ks <= py$n - 1L - as.integer(border %||% round(0.1 * py$n))
+    )
+  })
+  .tag_table(.tidy_table(table, digits), "dynrqa_trend",
+    profiles = stats::setNames(profiles, x$units$unit)
+  )
 }
 
 # TREND on one side of the main diagonal. `side` is 1 for the positive lags

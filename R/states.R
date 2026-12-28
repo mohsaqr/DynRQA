@@ -8,11 +8,13 @@
 #' measures attributed in this way are determinism, laminarity and
 #' trapping time (Marwan et al. 2007).
 #'
-#' `state_recurrence()` reports, for every unit of a categorical result
+#' `state_measures()` reports, for every unit of a categorical result
 #' and every state, the number of recurrent points of the state and the
 #' share of them that lie on diagonal and on vertical lines. The result
 #' indicates which states account for the repeated stretches and which
 #' account for the periods of staying in a state.
+#'
+#' `state_recurrence()` is the same function under its full name.
 #'
 #' @details
 #' For embedded data, a recurrent point belongs to the run of states that
@@ -21,7 +23,8 @@
 #' their `DET` weighted by `points` equals the `DET` of the unit. The
 #' minimum line lengths and the Theiler window are those of the fit.
 #'
-#' @param x A categorical result of [rqa()], [cross_rqa()] or [md_rqa()].
+#' @param x A categorical result of [rqa()], [cross()] or [md()].
+#'   For `plot()`: the table that `state_measures()` returned.
 #' @param digits Number of decimals in the returned table. Default 2.
 #'
 #' @return A data frame of class `dynrqa_table`, one row per unit and
@@ -45,7 +48,7 @@
 #' @section Conditions:
 #' \describe{
 #'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, is a
-#'     [joint_rqa()] result, which has no single state per position, or is
+#'     [joint()] result, which has no single state per position, or is
 #'     not an RQA result.}
 #' }
 #'
@@ -54,16 +57,16 @@
 #' plots for the analysis of complex systems. *Physics Reports, 438*(5-6),
 #' 237-329. \doi{10.1016/j.physrep.2006.11.001}
 #'
-#' @seealso [heterogeneous_recurrence()] for how each state is reached.
+#' @seealso [heterogeneous()] for how each state is reached.
 #'   [recurrence_times()] for the times between its occurrences.
 #'
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 2)
 #' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
-#' state_recurrence(fit)
+#' state_measures(fit)
 #' @export
-state_recurrence <- function(x, digits = 2L) {
-  .check_state_fit(x, "state_recurrence")
+state_measures <- function(x, digits = 2L) {
+  .check_state_fit(x, "state_measures")
   rows <- lapply(seq_along(x$pairs), \(u) {
     pp <- x$pairs[[u]]
     tab <- .state_split(pp$px, pp$py, x$settings)
@@ -72,8 +75,14 @@ state_recurrence <- function(x, digits = 2L) {
       row.names = NULL
     )
   })
-  .tidy_table(do.call(rbind, rows), digits)
+  .tag_table(.tidy_table(do.call(rbind, rows), digits), "dynrqa_states",
+    states = .state_palette(.fit_states(x))
+  )
 }
+
+#' @rdname state_measures
+#' @export
+state_recurrence <- state_measures
 
 # Recurrent, diagonal-line and vertical-line points per state of one plot.
 .state_split <- function(px, py, s) {
@@ -134,7 +143,7 @@ state_recurrence <- function(x, digits = 2L) {
 #' indicates how regularly a state returns.
 #'
 #' `recurrence_times()` summarizes the recurrence times of every state
-#' for every unit of a categorical result of [rqa()] or [md_rqa()]. The
+#' for every unit of a categorical result of [rqa()] or [md()]. The
 #' result provides the number of returns of each state, together with the
 #' mean, median, standard deviation and range of its recurrence times.
 #'
@@ -142,7 +151,8 @@ state_recurrence <- function(x, digits = 2L) {
 #' Times are counted in positions of the series after embedding. A missing
 #' position counts as time and is not an occurrence.
 #'
-#' @param x A categorical result of [rqa()] or [md_rqa()].
+#' @param x A categorical result of [rqa()] or [md()].
+#'   For `plot()`: the table that `recurrence_times()` returned.
 #' @param digits Number of decimals in the returned table. Default 2.
 #'
 #' @return A data frame of class `dynrqa_table`, one row per unit and
@@ -164,7 +174,7 @@ state_recurrence <- function(x, digits = 2L) {
 #' \describe{
 #'   \item{`dynrqa_bad_input`}{`x` is a result for continuous data, a
 #'     cross-recurrence result (a state recurs within one sequence), or a
-#'     [joint_rqa()] result, which has no single state per position.}
+#'     [joint()] result, which has no single state per position.}
 #' }
 #'
 #' @references
@@ -178,7 +188,7 @@ state_recurrence <- function(x, digits = 2L) {
 #' \doi{10.1103/PhysRevE.85.026217}
 #'
 #' @seealso [white_lines()] for the white vertical lines of the whole
-#'   plot. [state_recurrence()] for the recurrent points of each state.
+#'   plot. [state_measures()] for the recurrent points of each state.
 #'
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 2)
@@ -189,7 +199,7 @@ recurrence_times <- function(x, digits = 2L) {
   .check_state_fit(x, "recurrence_times")
   .check(x$kind != "cross",
     paste(
-      "recurrence_times() needs an rqa() or md_rqa() result:",
+      "recurrence_times() needs an rqa() or md() result:",
       "a state recurs within one sequence."
     ),
     class = "dynrqa_bad_input"
@@ -207,7 +217,10 @@ recurrence_times <- function(x, digits = 2L) {
     state = character(0), .return_stats(integer(0), 0L),
     row.names = NULL, stringsAsFactors = FALSE
   )
-  .tidy_table(do.call(rbind, c(list(empty), rows)), digits)
+  .tag_table(
+    .tidy_table(do.call(rbind, c(list(empty), rows)), digits), "dynrqa_times",
+    states = .state_palette(.fit_states(x))
+  )
 }
 
 # Return-time statistics of states 1..k in the integer state codes `id`
@@ -239,7 +252,7 @@ recurrence_times <- function(x, digits = 2L) {
   .check(!identical(x$kind, "joint"),
     sprintf(
       paste(
-        "%s() needs a result with one state per position: a joint_rqa()",
+        "%s() needs a result with one state per position: a joint()",
         "fit has one state per variable."
       ),
       verb
@@ -251,7 +264,7 @@ recurrence_times <- function(x, digits = 2L) {
 .check_categorical <- function(x) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a result of rqa(), cross_rqa(), md_rqa() or joint_rqa()."
+    "`x` must be a result of rqa(), cross(), md() or joint()."
   )
   .check(x$settings$type == "categorical",
     "This needs categorical data: states are what recur.",

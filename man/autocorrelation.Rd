@@ -31,7 +31,7 @@ values and the values that many steps later. It describes linear
 dependence, and its first zero or its decay to 1/e is a simple choice
 for the embedding delay (Kantz & Schreiber 2004).
 
-\code{autocorrelation()} returns the curves behind an \code{\link[=estimate_delay]{estimate_delay()}}
+\code{autocorrelation()} returns the curves behind an \code{\link[=delay]{delay()}}
 result computed with the autocorrelation rule, with one row per
 sequence and lag.
 }
@@ -44,7 +44,7 @@ sequence and lag.
 }
 
 \examples{
-lag <- estimate_delay(sunspot.year, method = "acf", lag_max = 10)
+lag <- delay(sunspot.year, method = "acf", lag_max = 10)
 autocorrelation(lag)
 }
 \references{
@@ -52,6 +52,6 @@ Kantz, H., & Schreiber, T. (2004). \emph{Nonlinear time series analysis} (2nd
 ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
 }
 \seealso{
-\code{\link[=estimate_delay]{estimate_delay()}} for the delay chosen from the curve.
+\code{\link[=delay]{delay()}} for the delay chosen from the curve.
 \code{\link[=mutual_information]{mutual_information()}} for the nonlinear counterpart.
 }

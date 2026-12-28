@@ -69,7 +69,7 @@ head(regulation_diary)
 
 ## One distance over the scales
 
-The `md_rqa()` function treats the scales named in `value` as one series
+The `md()` function treats the scales named in `value` as one series
 with several dimensions (Wallot et al., 2016). Two occasions recur when the
 distance between their whole sets of scores is at most the radius. The
 `normalize = "zscore"` argument standardizes each scale of each person with
@@ -78,7 +78,7 @@ smallest radius at which 10% of the pairs recur. The columns are the
 measures of `rqa()`.
 
 ```{r md}
-md_fit <- md_rqa(regulation_diary, actor = "name", value = c("Motivation", "Enjoyment"),
+md_fit <- md(regulation_diary, actor = "name", value = c("Motivation", "Enjoyment"),
                  order = "occasion", normalize = "zscore", target_rr = 10)
 md_fit
 ```
@@ -91,14 +91,14 @@ highest; the others range from `r others(summary(md_fit), "DET", min)` to
 
 ## Joint recurrence
 
-The `joint_rqa()` function gives each scale its own radius, the smallest at
+The `joint()` function gives each scale its own radius, the smallest at
 which that scale reaches the target rate (Romano et al., 2004). A pair of
 occasions recurs jointly when it recurs in every scale. The column `radii`
 lists the radius of each scale in the order of `members`, and `RR` is the
 percentage of pairs that recur in both scales.
 
 ```{r joint}
-joint_fit <- joint_rqa(regulation_diary, actor = "name", value = c("Motivation", "Enjoyment"),
+joint_fit <- joint(regulation_diary, actor = "name", value = c("Motivation", "Enjoyment"),
                        order = "occasion", normalize = "zscore", target_rr = 10)
 joint_fit
 ```
@@ -129,7 +129,7 @@ meet, so the joint recurrence rate stays the same or falls. The call below
 adds `Anxiety`.
 
 ```{r joint-three}
-joint_three <- joint_rqa(regulation_diary, actor = "name",
+joint_three <- joint(regulation_diary, actor = "name",
                          value = c("Motivation", "Enjoyment", "Anxiety"),
                          order = "occasion", normalize = "zscore", target_rr = 10)
 joint_three
@@ -144,7 +144,7 @@ target rate.
 
 ## Pairs of persons
 
-The `cross_rqa()` function compares every occasion of one person with every
+The `cross()` function compares every occasion of one person with every
 occasion of another (Zbilut et al., 1998). With one scale in `value`, every
 pair of the ten learners is analysed, which gives 45 pairs. Each series is
 standardized on its own, so a recurrence marks two occasions at which the
@@ -153,7 +153,7 @@ their own scores. The vertical measures (`LAM`, `TT`, `maxV`) describe runs
 of consecutive occasions of `y` that recur with one occasion of `x`.
 
 ```{r pairs}
-pairs <- cross_rqa(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
+pairs <- cross(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
                    normalize = "zscore", target_rr = 10)
 pairs
 ```
@@ -175,7 +175,7 @@ occasions near a level that Amara reaches on a few occasions.
 ## Horizontal and vertical lines
 
 The `anisotropy()` function compares the horizontal and the vertical lines
-of each cross-recurrence plot (Cox et al., 2016). It takes `cross_rqa()`
+of each cross-recurrence plot (Cox et al., 2016). It takes `cross()`
 results only. Each
 column is a ratio from -1 to 1 for one property of the lines: the recurrent
 points on them (`points_anisotropy`), laminarity, the mean length (`TT`),
@@ -223,7 +223,7 @@ is `r lowest(summary(profile), "p_adjusted")`, so no adjusted value is below
 
 ## Recurrence at each lag
 
-The `lag_recurrence()` function returns the whole profile behind a peak,
+The `lags()` function returns the whole profile behind a peak,
 with one row per pair and lag; `unit` selects pairs by their label. The
 column `recurrence` is the percentage of cells on that diagonal that recur,
 `chance` is the recurrence rate of the whole plot and `excess` is their
@@ -231,8 +231,8 @@ difference in percentage points. A positive lag means that `y` comes later
 than `x`.
 
 ```{r lags}
-lags <- lag_recurrence(profile, unit = "Amara ~ Kenji")
-print(lags, n = 11)
+by_lag <- lags(profile, unit = "Amara ~ Kenji")
+print(by_lag, n = 11)
 ```
 
 The peak of `r cell(summary(profile), "Amara ~ Kenji", "peak_excess")` sits
@@ -271,7 +271,7 @@ positions recur when they hold the same action.
 
 ```{r teams}
 teams <- subset(group_regulation_long, Group <= 2)
-team_pairs <- cross_rqa(teams, actor = "Actor", action = "Action", time = "Time", team = "Group")
+team_pairs <- cross(teams, actor = "Actor", action = "Action", time = "Time", team = "Group")
 team_pairs
 ```
 
@@ -345,10 +345,10 @@ plot(team_pairs, unit = "1 | 1 ~ 3")             # the cross-recurrence plot of 
 plot(sync, team = "1")                           # the network of one team (needs cograph)
 
 # Other settings
-window_rqa(md_fit, window = 30, step = 10)       # the measures in moving windows (not for joint_rqa)
-sensitivity_rqa(joint_fit, target_rr = c(5, 10, 20))             # other target rates
-surrogate_rqa(md_fit, method = "shuffle", iter = 199, seed = 1)  # occasions shuffled, scores kept together
-surrogate_rqa(pairs, method = "shift", iter = 199, seed = 1)     # one series shifted against the other
+windowed(md_fit, window = 30, step = 10)       # the measures in moving windows (not for joint)
+varied(joint_fit, target_rr = c(5, 10, 20))             # other target rates
+surrogate(md_fit, method = "shuffle", iter = 199, seed = 1)  # occasions shuffled, scores kept together
+surrogate(pairs, method = "shift", iter = 199, seed = 1)     # one series shifted against the other
 ```
 
 ## Assumptions

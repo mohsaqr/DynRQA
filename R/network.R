@@ -25,7 +25,7 @@
 #' disjoint cliques, one per state, and its measures restate the
 #' frequencies of the states.
 #'
-#' @param x A continuous result of [rqa()], [md_rqa()] or [joint_rqa()].
+#' @param x A continuous result of [rqa()], [md()] or [joint()].
 #'   For the methods: a `dynrqa_network` result.
 #' @param object A `dynrqa_network` result.
 #' @param unit For `plot()`: the unit to draw, given as a label from the
@@ -90,7 +90,7 @@
 #' \doi{10.1038/30918}
 #'
 #' @seealso [recurrence_nodes()] for the measures of every time point.
-#'   [rqa()] and [choose_radius()] for the plot the network is read from.
+#'   [rqa()] and [radius()] for the plot the network is read from.
 #'
 #' @examples
 #' sun <- rqa(sunspot.year,
@@ -104,7 +104,7 @@
 recurrence_network <- function(x) {
   .check(
     inherits(x, "dynrqa") && x$kind %in% c("auto", "md", "joint"),
-    "`x` must be a result of rqa(), md_rqa() or joint_rqa().",
+    "`x` must be a result of rqa(), md() or joint().",
     class = "dynrqa_bad_input"
   )
   .check(x$settings$type == "continuous",
@@ -256,17 +256,7 @@ recurrence_network <- function(x) {
 #' @rdname recurrence_network
 #' @export
 print.dynrqa_network <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    paste0(
-      "Recurrence networks of %s, %d unit%s ",
-      "(links: recurrences without self-loops)\n"
-    ),
-    .kind_label(x$kind), nrow(x$global),
-    if (nrow(x$global) == 1L) "" else "s"
-  ))
-  .print_preview(.tidy_table(x$global, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
 #' @rdname recurrence_network

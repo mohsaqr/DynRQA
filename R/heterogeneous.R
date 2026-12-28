@@ -8,15 +8,17 @@
 #' state is reached through the same history each time or through
 #' different histories (Yang & Chen 2014; Chen & Yang 2016).
 #'
-#' `heterogeneous_recurrence()` computes the heterogeneous recurrence
+#' `heterogeneous()` computes the heterogeneous recurrence
 #' measures of every state of a categorical sequence, or of every run of
 #' `order` consecutive states. The result provides the heterogeneous
 #' recurrence rate of each state, together with summaries of the distances
 #' between its occurrences in a representation of their histories.
 #'
-#' The analysis applies to categorical results of [rqa()] and [md_rqa()].
+#' The analysis applies to categorical results of [rqa()] and [md()].
 #' For the recurrent points and lines of each state, use
-#' [state_recurrence()].
+#' [state_measures()].
+#'
+#' `heterogeneous_recurrence()` is the same function under its full name.
 #'
 #' @details
 #' The sequence is mapped to a path of addresses in the plane by an
@@ -54,8 +56,9 @@
 #' reversing the order leaves every measure unchanged, and other
 #' reorderings change the distances.
 #'
-#' @param x A categorical result of [rqa()] or [md_rqa()]. With `embed`
+#' @param x A categorical result of [rqa()] or [md()]. With `embed`
 #'   above 1, a state is the embedded run of states.
+#'   For `plot()`: the table that `heterogeneous()` returned.
 #' @param order Length of the state sequences that are described; a
 #'   positive integer. Default 1, single states.
 #' @param bins Number of bins of equal width for the distances; a positive
@@ -119,30 +122,30 @@
 #' control of nonlinear stochastic processes. *Chaos, 24*(1), 013138.
 #' \doi{10.1063/1.4869306}
 #'
-#' @seealso [state_recurrence()] for the recurrent points and lines of
+#' @seealso [state_measures()] for the recurrent points and lines of
 #'   each state. [recurrence_times()] for the times between its
 #'   occurrences.
 #'
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 2)
 #' fit <- rqa(students, actor = "Actor", action = "Action", time = "Time")
-#' heterogeneous_recurrence(fit)
-#' heterogeneous_recurrence(fit, order = 2)
+#' heterogeneous(fit)
+#' heterogeneous(fit, order = 2)
 #' @export
-heterogeneous_recurrence <- function(x, order = 1L, bins = 20L,
+heterogeneous <- function(x, order = 1L, bins = 20L,
                                      states = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa"),
-    "`x` must be a categorical result of rqa() or md_rqa()."
+    "`x` must be a categorical result of rqa() or md()."
   )
   .check(
     x$settings$type == "categorical",
-    "heterogeneous_recurrence() needs categorical data: states are coded."
+    "heterogeneous() needs categorical data: states are coded."
   )
   .check(
     x$kind %in% c("auto", "md"),
     paste(
-      "heterogeneous_recurrence() needs an rqa() or md_rqa() result:",
+      "heterogeneous() needs an rqa() or md() result:",
       "a state recurs within one sequence."
     )
   )
@@ -174,8 +177,26 @@ heterogeneous_recurrence <- function(x, order = 1L, bins = 20L,
       row.names = NULL
     )
   })
-  .tidy_table(do.call(rbind, rows), digits)
+  n_states <- length(alphabet)
+  contraction <- 0.9999 * sin(pi / n_states) / (1 + sin(pi / n_states))
+  addresses <- lapply(x$pairs, \(pp) {
+    code <- match(pp$px$states, alphabet)[pp$px$id]
+    if (anyNA(code) || n_states < 2L) {
+      return(NULL)
+    }
+    where <- .hetero_address(code, n_states, contraction)
+    data.frame(x = where[, 1L], y = where[, 2L], state = alphabet[code])
+  })
+  .tag_table(.tidy_table(do.call(rbind, rows), digits), "dynrqa_hetero",
+    addresses = stats::setNames(addresses, x$units$unit),
+    alphabet = alphabet, contraction = contraction,
+    states = .state_palette(.fit_states(x))
+  )
 }
+
+#' @rdname heterogeneous
+#' @export
+heterogeneous_recurrence <- heterogeneous
 
 # The states of the whole fit in coding order: first appearance across the
 # units in turn, or the order given by the caller.

@@ -19,7 +19,7 @@
 #' The function reports the percentages and leaves the choice of a
 #' dimension to the analyst. To have a dimension chosen by Cao's method,
 #' which was proposed to avoid the tolerance settings of this test, use
-#' [estimate_embedding()].
+#' [embedding()].
 #'
 #' @details
 #' The nearest neighbour is found by Euclidean distance. It is false when
@@ -40,8 +40,8 @@
 #' Theiler window. Both criteria are unchanged by rescaling the series,
 #' and the series is standardized before the distances are computed.
 #'
-#' @inheritParams estimate_delay
-#' @param delay Embedding delay, for example from [estimate_delay()]; a
+#' @inheritParams delay
+#' @param delay Embedding delay, for example from [delay()]; a
 #'   positive integer. Default 1.
 #' @param dim_max Largest dimension evaluated; a positive integer. Default
 #'   10.
@@ -81,8 +81,8 @@
 #' construction. *Physical Review A, 45*(6), 3403-3411.
 #' \doi{10.1103/PhysRevA.45.3403}
 #'
-#' @seealso [estimate_embedding()] to choose a dimension by Cao's method.
-#'   [estimate_delay()] for the delay.
+#' @seealso [embedding()] to choose a dimension by Cao's method.
+#'   [delay()] for the delay.
 #'
 #' @examples
 #' false_neighbors(sunspot.year, delay = 3, dim_max = 6)
@@ -155,7 +155,7 @@ false_neighbors <- function(data, actor = NULL, action = NULL, value = NULL,
       row.names = NULL
     )
   })
-  .tidy_table(do.call(rbind, rows), digits)
+  .tag_table(.tidy_table(do.call(rbind, rows), digits), "dynrqa_fnn")
 }
 
 # Kennel et al. (1992) at dimension m: number of points tested and the

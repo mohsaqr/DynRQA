@@ -29,7 +29,7 @@
 #' }
 #' @source Copied unchanged from the Nestimate package (MIT licence). The
 #'   copy is made by the script `group_regulation_long.R` in `data-raw`.
-#' @seealso [rqa()], [cross_rqa()] and [sync_network()], whose examples
+#' @seealso [rqa()], [cross()] and [sync_network()], whose examples
 #'   use these data.
 #' @examples
 #' students <- subset(group_regulation_long, Group <= 5)
@@ -39,9 +39,10 @@
 #' Daily step counts of one person
 #'
 #' @description
-#' `saqrsteps` contains the daily step count of one person on 861
+#' `step_data` contains the daily step count of one person on 861
 #' consecutive days, from 2020-11-18 to 2023-03-28. The data form a single
-#' continuous time series without missing days.
+#' continuous time series without missing days. `saqrsteps` is the same
+#' dataset under its earlier name.
 #'
 #' The dataset illustrates continuous recurrence quantification, in which
 #' a radius, a normalization and an embedding are chosen by the analyst.
@@ -59,13 +60,16 @@
 #'   distributed with the tsnetworks package. `data-raw/saqrsteps.R` builds
 #'   the dataset from `saqrsteps.RDS` of that package, which is not part of
 #'   this repository.
-#' @seealso [rqa()] for the analysis. [estimate_delay()] and
-#'   [choose_radius()] to choose its settings.
+#' @seealso [rqa()] for the analysis. [delay()] and
+#'   [radius()] to choose its settings.
 #' @examples
-#' rqa(saqrsteps,
+#' rqa(step_data,
 #'   value = "Steps", order = "Seq",
 #'   normalize = "zscore", target_rr = 5
 #' )
+"step_data"
+
+#' @rdname step_data
 "saqrsteps"
 
 #' Repeated self-reports of ten learners
@@ -93,8 +97,8 @@
 #' @source Data collected by the package author. `data-raw/regulation_diary.R`
 #'   builds the dataset from the study file, which is not part of this
 #'   repository, and writes only the columns listed here.
-#' @seealso [rqa()] for one series per person. [md_rqa()] and
-#'   [joint_rqa()] for several scales at once.
+#' @seealso [rqa()] for one series per person. [md()] and
+#'   [joint()] for several scales at once.
 #' @examples
 #' rqa(regulation_diary,
 #'   actor = "name", value = "Motivation", order = "occasion",

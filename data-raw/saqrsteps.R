@@ -1,4 +1,4 @@
-# saqrsteps: the package author's daily step counts, copied from the
+# step_data (earlier name: saqrsteps): the package author's daily step counts, copied from the
 # tsnetworks sources (file saqrsteps.RDS; same author). The tibble classes are
 # dropped so the data are a plain data frame. Run from the package root.
 src <- file.path("..", "tsn-legacy", "tsn_package-v1.0.0", "saqrsteps.RDS")
@@ -15,3 +15,6 @@ stopifnot(
   "more than one person" = identical(unique(saqrsteps$ID), "Saqr")
 )
 save(saqrsteps, file = file.path("data", "saqrsteps.rda"), compress = "xz")
+# The same data under the name the package uses; saqrsteps stays as an alias.
+step_data <- saqrsteps
+save(step_data, file = file.path("data", "step_data.rda"), compress = "xz")

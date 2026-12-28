@@ -7,7 +7,7 @@
 radius_curve(x, unit = NULL, digits = 2L)
 }
 \arguments{
-\item{x}{A result of \code{\link[=choose_radius]{choose_radius()}}.}
+\item{x}{A result of \code{\link[=radius]{radius()}}.}
 
 \item{unit}{Optional. Unit labels from the \code{unit} column of \code{summary()},
 or row numbers. Default \code{NULL}, every unit.}
@@ -36,7 +36,7 @@ in percent.}
 \description{
 The recurrence rate of a continuous recurrence plot grows with the
 radius, in steps at the pairwise distances of the points (Marwan 2011;
-Kraemer et al. 2018). \code{\link[=choose_radius]{choose_radius()}} picks the smallest radius at
+Kraemer et al. 2018). \code{\link[=radius]{radius()}} picks the smallest radius at
 which the rate reaches a target. \code{radius_curve()} returns the whole
 curve: the recurrence rate at each step, for every sequence, so
 that the chosen radius can be seen in the context of its neighbours.
@@ -44,22 +44,22 @@ that the chosen radius can be seen in the context of its neighbours.
 The recurrent cells are counted as in the fit: a cell inside a Theiler
 window or with a missing value never recurs, and a distance is within a
 radius up to the relative rounding margin of \code{\link[=rqa]{rqa()}}. The denominator is
-every cell of the plot, as for \code{RR}. The recurrence rate at the radius of \code{\link[=choose_radius]{choose_radius()}}
+every cell of the plot, as for \code{RR}. The recurrence rate at the radius of \code{\link[=radius]{radius()}}
 is therefore the \code{RR} of \code{\link[=rqa]{rqa()}} with that radius.
 }
 \section{Conditions}{
 
 \describe{
-\item{\code{dynrqa_not_radius}}{\code{x} is not a result of \code{\link[=choose_radius]{choose_radius()}}.}
+\item{\code{dynrqa_not_radius}}{\code{x} is not a result of \code{\link[=radius]{radius()}}.}
 \item{\code{dynrqa_unknown_unit}}{A unit does not exist.}
 }
 }
 
 \examples{
-r <- choose_radius(c(0, 1, 3), target = 50)
+r <- radius(c(0, 1, 3), target = 50)
 radius_curve(r)
 
-r <- choose_radius(sunspot.year,
+r <- radius(sunspot.year,
   target = 5, embed = 2, delay = 3,
   normalize = "zscore"
 )
@@ -76,5 +76,5 @@ based data analysis. \emph{International Journal of Bifurcation and Chaos,
 21}(4), 1003-1017. \doi{10.1142/S0218127411029008}
 }
 \seealso{
-\code{\link[=choose_radius]{choose_radius()}} for the chosen radius.
+\code{\link[=radius]{radius()}} for the chosen radius.
 }

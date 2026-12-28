@@ -1,9 +1,9 @@
-# recurrence_lacunarity(): hand-computed values on tiny plots.
+# lacunarity(): hand-computed values on tiny plots.
 # With c the recurrent points per box: lacunarity = 1 + var(c) / mean(c)^2
 # (population variance); normalised = 2 - (1 / L + 1 / L of box^2 - c).
 
 lac <- function(s, ...) {
-  recurrence_lacunarity(rqa(s, type = "categorical"), ..., digits = 12)
+  lacunarity(rqa(s, type = "categorical"), ..., digits = 12)
 }
 
 test_that("a checkerboard: a b a b", {
@@ -53,7 +53,7 @@ test_that("the Theiler window of the fit applies", {
   # = 0.75: L = 1 + 0.75 / 0.25 = 4. Complement 2, 4, 4, 4: mean 3.5,
   # variance 0.75: L' = 1 + 0.75 / 12.25 = 52 / 49.
   fit <- rqa(c("a", "a", "b", "c"), type = "categorical", theiler = 1)
-  out <- recurrence_lacunarity(fit, box = 2, digits = 12)
+  out <- lacunarity(fit, box = 2, digits = 12)
   expect_equal(out$lacunarity, 4, tolerance = 1e-10)
   expect_equal(out$normalized, 2 - (1 / 4 + 49 / 52), tolerance = 1e-10)
 })
@@ -68,19 +68,19 @@ test_that("a cross plot is covered along each side", {
   # box 3: 1 x 2 boxes over the first 3 rows: counts 5 and 4, mean 4.5,
   # variance 0.25: L = 1 + 0.25 / 20.25 = 82 / 81; the complement counts
   # 4 and 5 give the same: normalised = 2 - 2 * 81 / 82 = 2 / 82.
-  fit <- cross_rqa(c("a", "b", "a", "b"), c("a", "a", "b", "b", "a", "b"),
+  fit <- cross(c("a", "b", "a", "b"), c("a", "a", "b", "b", "a", "b"),
     type = "categorical"
   )
-  out <- recurrence_lacunarity(fit, box = c(2, 3), digits = 12)
+  out <- lacunarity(fit, box = c(2, 3), digits = 12)
   expect_identical(out$boxes, c(6L, 2L))
   expect_equal(out$lacunarity, c(1, 82 / 81), tolerance = 1e-10)
   expect_equal(out$normalized, c(0, 2 / 82), tolerance = 1e-10)
   # exchanging the two sequences transposes the plot and the boxes
-  swapped <- cross_rqa(c("a", "a", "b", "b", "a", "b"), c("a", "b", "a", "b"),
+  swapped <- cross(c("a", "a", "b", "b", "a", "b"), c("a", "b", "a", "b"),
     type = "categorical"
   )
   expect_equal(
-    recurrence_lacunarity(swapped, box = c(2, 3), digits = 12)$lacunarity,
+    lacunarity(swapped, box = c(2, 3), digits = 12)$lacunarity,
     out$lacunarity
   )
 })
@@ -91,7 +91,7 @@ test_that("undefined cases are NA", {
   expect_equal(full$lacunarity, 1)
   expect_true(is.na(full$normalized))
   # no recurrent cell at all (two different states, diagonal excluded)
-  empty <- recurrence_lacunarity(
+  empty <- lacunarity(
     rqa(c("a", "b"), type = "categorical", theiler = 1),
     box = 1
   )
@@ -131,7 +131,7 @@ test_that("default box sizes are powers of two up to a fifth of the plot", {
     who = rep(c("u1", "u2"), c(40, 12)),
     act = rep(c("a", "b", "b", "c"), 13)
   )
-  out <- recurrence_lacunarity(rqa(d, actor = "who", action = "act"))
+  out <- lacunarity(rqa(d, actor = "who", action = "act"))
   expect_identical(names(out), c(
     "unit", "actor", "box", "boxes", "lacunarity", "normalized"
   ))
@@ -141,16 +141,16 @@ test_that("default box sizes are powers of two up to a fifth of the plot", {
 
 test_that("bad input is refused by class", {
   fit <- rqa(c("a", "b", "a", "b"), type = "categorical")
-  expect_error(recurrence_lacunarity(1), class = "dynrqa_bad_input")
-  expect_error(recurrence_lacunarity(fit, box = 0), class = "dynrqa_bad_input")
-  expect_error(recurrence_lacunarity(fit, box = 1.5), class = "dynrqa_bad_input")
-  expect_error(recurrence_lacunarity(fit, box = "2"), class = "dynrqa_bad_input")
+  expect_error(lacunarity(1), class = "dynrqa_bad_input")
+  expect_error(lacunarity(fit, box = 0), class = "dynrqa_bad_input")
+  expect_error(lacunarity(fit, box = 1.5), class = "dynrqa_bad_input")
+  expect_error(lacunarity(fit, box = "2"), class = "dynrqa_bad_input")
   expect_error(
-    recurrence_lacunarity(fit, box = c(2, 2)),
+    lacunarity(fit, box = c(2, 2)),
     class = "dynrqa_bad_input"
   )
   expect_error(
-    recurrence_lacunarity(fit, box = numeric(0)),
+    lacunarity(fit, box = numeric(0)),
     class = "dynrqa_bad_input"
   )
 })

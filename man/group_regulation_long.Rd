@@ -45,7 +45,7 @@ students <- subset(group_regulation_long, Group <= 5)
 rqa(students, actor = "Actor", action = "Action", time = "Time")
 }
 \seealso{
-\code{\link[=rqa]{rqa()}}, \code{\link[=cross_rqa]{cross_rqa()}} and \code{\link[=sync_network]{sync_network()}}, whose examples
+\code{\link[=rqa]{rqa()}}, \code{\link[=cross]{cross()}} and \code{\link[=sync_network]{sync_network()}}, whose examples
 use these data.
 }
 \keyword{datasets}

@@ -40,6 +40,9 @@ test_that("a peak with no overlap at any lag is undefined, lag included", {
   tn <- team_network(net)
   expect_equal(nrow(tn$edges), 0L)
   expect_equal(tn$n_edges, 0L)
+  expect_identical(
+    utils::capture.output(print(tn)), "from to weight lag recurrence chance"
+  )
   expect_true(all(is.na(tn$weights)))
   expect_equal(tn$team, "all")
   expect_length(tn$meta$splot$defaults$edge_color, 0L)
@@ -81,6 +84,10 @@ test_that("only undefined edges leave the drawable network", {
   expect_true(is.na(ab$lag))
   tn <- team_network(net)
   expect_equal(tn$n_edges, 2L)
+  shown <- utils::capture.output(print(tn))
+  expect_length(shown, 3L)
+  expect_match(shown[1L], "^ *from +to +weight +lag +recurrence +chance$")
+  expect_true(any(grepl("^ *b +a +50[.]00 +2 ", shown)))
   expect_true(all(is.finite(tn$edges$weight)))
   expect_length(tn$meta$splot$defaults$edge_style, 2L)
   expect_true(is.na(tn$weights["a", "b"]))
@@ -112,18 +119,16 @@ test_that("the null reduction and p-value skip undefined draws", {
   )
 })
 
-test_that("print reports the surrogates actually used", {
+test_that("the table reports the surrogates actually used", {
   x <- rep(c("a", "b", "c"), 4)
   y <- c("c", x[-12])
   # n = 12, max_lag = 2: shifts 3..9 -> 7 surrogates
   prof <- diagonal_profile(x, y = y, max_lag = 2, iter = 1000, seed = 1)
-  expect_output(print(prof), "7 surrogates (all admissible; iter = 1000)",
-    fixed = TRUE
-  )
+  expect_equal(summary(prof)$surrogates, 7)
   # n = 10, max_lag = 2: 5 shifts between members; 10! > 1000 shuffles
   net <- sync_network(twin,
     actor = "actor", value = "v", order = "t",
     target_rr = 50, max_lag = 2, iter = 1000, seed = 1
   )
-  expect_output(print(net), "5 to 1000 surrogates;", fixed = TRUE)
+  expect_equal(range(summary(net)$surrogates), c(5, 1000))
 })

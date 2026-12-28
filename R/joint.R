@@ -8,14 +8,16 @@
 #' 2007). Each variable keeps its own radius or its own target recurrence
 #' rate, so that variables on different scales contribute on equal terms.
 #'
-#' `joint_rqa()` computes the measures of [rqa()] for the joint recurrence
+#' `joint()` computes the measures of [rqa()] for the joint recurrence
 #' plot of several variables observed at the same time points. The result
 #' provides these measures for each unit, together with the radius of each
 #' variable for continuous data.
 #'
 #' For one radius applied to the distance across all variables, use
-#' [md_rqa()]. For categorical data the two analyses coincide, because a
+#' [md()]. For categorical data the two analyses coincide, because a
 #' joint recurrence is then a repeat of the whole vector of states.
+#'
+#' `joint_rqa()` is the same function under its full name.
 #'
 #' @details
 #' The variables are taken from one of four sources: two sequences given
@@ -25,7 +27,7 @@
 #' and they enter in full. Each variable is normalized, embedded and
 #' rescaled separately.
 #'
-#' With `y`, each of `data` and `y` is read as [cross_rqa()] reads it: a
+#' With `y`, each of `data` and `y` is read as [cross()] reads it: a
 #' vector is one variable, and a matrix or data frame with several rows
 #' has its variables in columns and time in rows. Every column of both
 #' sides is a variable of the joint plot. A side with one variable is
@@ -33,7 +35,7 @@
 #' `x_<name>` or `y_<name>`, with the column name or else the column
 #' number. [joint_radii()] lists the radius of each variable.
 #'
-#' @inheritParams cross_rqa
+#' @inheritParams cross
 #' @param data Variables observed at the same time points: a matrix or data
 #'   frame with variables in columns and time in rows, a long log read with
 #'   several `action` columns or with `team`, or the first of two sequences
@@ -89,17 +91,17 @@
 #' \doi{10.1016/j.physleta.2004.07.066}
 #'
 #' @seealso [joint_radii()] for the radius of each variable.
-#'   [md_rqa()] for one radius across the variables. [cross_rqa()]
+#'   [md()] for one radius across the variables. [cross()]
 #'   for the cross-recurrence of two sequences. [rqa()] for the measures
 #'   and the methods.
 #'
 #' @examples
 #' # Four stock indices: each recurs within its own 5 percent of distances.
-#' markets <- joint_rqa(EuStockMarkets, target_rr = 5, normalize = "zscore")
+#' markets <- joint(EuStockMarkets, target_rr = 5, normalize = "zscore")
 #' summary(markets)
 #' plot(markets)
 #' @export
-joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
+joint <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
                       time = NULL, session = NULL, order = NULL, group = NULL,
                       team = NULL, time_threshold = 900,
                       type = c("auto", "categorical", "continuous"),
@@ -161,7 +163,11 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
   fit
 }
 
-# Variables of each unit as one matrix (time in rows), like md_rqa().
+#' @rdname joint
+#' @export
+joint_rqa <- joint
+
+# Variables of each unit as one matrix (time in rows), like md().
 .joint_set <- function(data, y, actor, action, time, session, order, group,
                        team, time_threshold) {
   if (!is.null(y)) {
@@ -172,7 +178,7 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
         "drop `action`, `value` and `team`."
       )
     )
-    # the reader of cross_rqa(): a table with several rows is one series,
+    # the reader of cross(): a table with several rows is one series,
     # variables in columns and time in rows
     sx <- .one_series(data)
     sy <- .one_series(y)
@@ -198,7 +204,7 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
   }
   .check(!is.null(team) || length(action) >= 2L || is.null(action),
     paste0(
-      "joint_rqa() needs several variables: `y`, `team`, two or more ",
+      "joint() needs several variables: `y`, `team`, two or more ",
       "`action` columns, or a matrix with variables in columns."
     ),
     class = "dynrqa_not_multivariate"
@@ -266,7 +272,7 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
   radii <- if (is.null(settings$joint_radius)) {
     rep(NA_real_, k)
   } else {
-    # every path that refits (sensitivity_rqa()) is held to the same rule
+    # every path that refits (varied()) is held to the same rule
     .check_joint_radius(m, label, settings$joint_radius)
     rep_len(settings$joint_radius, k)
   }
@@ -310,9 +316,9 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #' recurrence plot and its own radius (Romano et al. 2004). The radius is
 #' given by the user or chosen so that the plot of the variable reaches a
 #' target recurrence rate. `joint_radii()` lists these radii for the units
-#' of a result of [joint_rqa()], with full precision.
+#' of a result of [joint()], with full precision.
 #'
-#' @param x A result of [joint_rqa()] on continuous data.
+#' @param x A result of [joint()] on continuous data.
 #' @param unit Optional. Unit labels from the `unit` column of `summary()`,
 #'   or row numbers. Default `NULL`, every unit.
 #' @param digits The number of decimals shown when the table is printed.
@@ -337,7 +343,7 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #'
 #' @section Conditions:
 #' \describe{
-#'   \item{`dynrqa_not_joint`}{`x` is not a result of [joint_rqa()], or
+#'   \item{`dynrqa_not_joint`}{`x` is not a result of [joint()], or
 #'     its data are categorical, so that recurrence is exact matching and
 #'     has no radius.}
 #'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
@@ -348,19 +354,19 @@ joint_rqa <- function(data, y = NULL, actor = NULL, action = NULL, value = NULL,
 #' recurrence plots. *Physics Letters A, 330*(3-4), 214-223.
 #' \doi{10.1016/j.physleta.2004.07.066}
 #'
-#' @seealso [joint_rqa()] for the analysis.
+#' @seealso [joint()] for the analysis.
 #'
 #' @examples
-#' markets <- joint_rqa(EuStockMarkets, target_rr = 5, normalize = "zscore")
+#' markets <- joint(EuStockMarkets, target_rr = 5, normalize = "zscore")
 #' joint_radii(markets)
 #'
-#' fixed <- joint_rqa(EuStockMarkets, radius = c(50, 40, 30, 20))
+#' fixed <- joint(EuStockMarkets, radius = c(50, 40, 30, 20))
 #' joint_radii(fixed, digits = 0)
 #' @export
 joint_radii <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa") && identical(x$kind, "joint"),
-    "`x` must be a result of joint_rqa().",
+    "`x` must be a result of joint().",
     class = "dynrqa_not_joint"
   )
   .check(
@@ -388,7 +394,12 @@ joint_radii <- function(x, unit = NULL, digits = 2L) {
     if (!is.null(target)) out$target_rr <- target
     out
   })
-  tab <- do.call(rbind, rows)
+  empty <- data.frame(
+    unit = character(0), variable = character(0), radius = numeric(0),
+    scale = numeric(0), stringsAsFactors = FALSE
+  )
+  if (!is.null(target)) empty$target_rr <- numeric(0)
+  tab <- if (length(rows) > 0L) do.call(rbind, rows) else empty
   rownames(tab) <- NULL
   attr(tab, "digits") <- digits
   class(tab) <- c("dynrqa_table", "data.frame")

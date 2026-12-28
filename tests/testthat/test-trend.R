@@ -47,13 +47,13 @@ test_that("a cross plot has one trend on each side of the main diagonal", {
   #   slope = 100 - 100 / 3 = 200 / 3
   x <- c("a", "b", "a", "b")
   y <- c("a", "b", "b", "b")
-  out <- recurrence_trend(cross_rqa(x, y = y), border = 1, digits = 10)
+  out <- recurrence_trend(cross(x, y = y), border = 1, digits = 10)
   expect_equal(out$diagonals, 2L)
   expect_equal(out$TREND, 50000 / 3)
   expect_equal(out$diagonals_negative, 2L)
   expect_equal(out$TREND_negative, 200000 / 3)
   # invariant: exchanging the sequences exchanges the two sides
-  back <- recurrence_trend(cross_rqa(y, y = x), border = 1, digits = 10)
+  back <- recurrence_trend(cross(y, y = x), border = 1, digits = 10)
   expect_equal(back$TREND, out$TREND_negative)
   expect_equal(back$TREND_negative, out$TREND)
 })
@@ -64,7 +64,7 @@ test_that("an auto plot has one trend and a constant series has none", {
   expect_equal(recurrence_trend(rqa(rep("a", 8)))$TREND, 0)
   # invariant: a series crossed with itself gives its own trend on both sides
   own <- recurrence_trend(rqa(series), digits = 10)
-  twice <- recurrence_trend(cross_rqa(series, y = series), digits = 10)
+  twice <- recurrence_trend(cross(series, y = series), digits = 10)
   expect_equal(twice$TREND, own$TREND)
   expect_equal(twice$TREND_negative, own$TREND)
 })

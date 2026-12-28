@@ -89,9 +89,9 @@
 #'   the `chance` of the member's self-loop, so with `target_rr` it uses
 #'   the same calibrated radius.
 #'
-#'   [team_network()] returns the network of one team. `print()` reports
-#'   the number of surrogates actually used, which is below `iter` when
-#'   fewer are admissible, and returns `x` invisibly. `plot()` draws one team and returns `NULL` invisibly.
+#'   [team_network()] returns the network of one team. `print()` shows
+#'   the table of edges and returns `x` invisibly. `plot()` draws one team
+#'   and returns `NULL` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -117,7 +117,7 @@
 #'
 #' @seealso [team_network()] for the network of one team.
 #'   [diagonal_profile()] for the profile of each pair over negative and
-#'   positive lags. [cross_rqa()] for the measures of each pair.
+#'   positive lags. [cross()] for the measures of each pair.
 #'
 #' @examples
 #' teams <- subset(group_regulation_long, Group <= 2)
@@ -266,25 +266,7 @@ sync_network <- function(data, actor = NULL, action = NULL, value = NULL,
 #' @rdname sync_network
 #' @export
 print.dynrqa_sync <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    paste0(
-      "Synchrony networks, %s: %d team%s, %d directed edges ",
-      "(self-loops kept), lags 1 to %d\n"
-    ),
-    x$settings$type, length(x$teams), if (length(x$teams) == 1L) "" else "s",
-    nrow(x$edges), x$max_lag
-  ))
-  cat(if (x$iter > 0L) {
-    sprintf(paste0(
-      "Surrogate tests (%s; circular shift, shuffle for self-loops), ",
-      "BH-adjusted within team\n"
-    ), .surrogate_count_text(x$edges$surrogates, x$iter))
-  } else {
-    "No surrogate test (iter = 0)\n"
-  })
-  .print_preview(.tidy_table(x$edges, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
 #' @rdname sync_network
@@ -377,8 +359,8 @@ plot.dynrqa_sync <- function(x, team = NULL, type = c("network", "heatmap"),
 #'     \item{`meta`}{list: the source and, in `splot`, the style.}
 #'     \item{`node_groups`}{`NULL`.}
 #'   }
-#'   `print()` shows a short description of the network and returns `x`
-#'   invisibly.
+#'   `print()` shows the table of edges with the members named in `from`
+#'   and `to`, and returns `x` invisibly.
 #'
 #' @section Conditions:
 #' \describe{
@@ -409,25 +391,14 @@ team_network <- function(x, team = NULL) {
 }
 
 #' @rdname team_network
+#' @param digits For `print()`: the number of decimals shown. Default 2.
+#' @param ... Not used.
 #' @export
-print.dynrqa_team_network <- function(x, ...) {
-  tested <- "p_adjusted" %in% names(x$edges)
-  cat(sprintf(
-    "Synchrony network of team %s: %d members, %d directed edges%s\n",
-    x$team, x$n_nodes, x$n_edges,
-    if (tested) {
-      sprintf(
-        ", %d significant (BH p < .05)",
-        sum(x$edges$p_adjusted < 0.05, na.rm = TRUE)
-      )
-    } else {
-      ""
-    }
-  ))
-  cat(
-    "Draw it with cograph::splot();",
-    "the RQA style is declared in the object.\n"
-  )
+print.dynrqa_team_network <- function(x, digits = 2L, ...) {
+  edges <- x$edges
+  edges$from <- x$nodes$label[edges$from]
+  edges$to <- x$nodes$label[edges$to]
+  .print_table(edges, digits, "the element `edges`")
   invisible(x)
 }
 

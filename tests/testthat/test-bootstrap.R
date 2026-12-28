@@ -23,7 +23,7 @@ test_that("the fit holds the line lists that are resampled", {
 })
 
 test_that("observed values are the fit's and bounds are the hand quantiles", {
-  wide <- bootstrap_rqa(fit, iter = 2000, seed = 1, digits = 10)
+  wide <- bootstrapped(fit, iter = 2000, seed = 1, digits = 10)
   expect_s3_class(wide, "dynrqa_table")
   expect_named(
     wide, c("unit", "measure", "observed", "lower", "upper", "resamples")
@@ -32,13 +32,13 @@ test_that("observed values are the fit's and bounds are the hand quantiles", {
   expect_equal(wide$observed, c(200 / 3, 2, 0, NA))
   expect_equal(wide$lower, c(0, 2, 0, NA))
   expect_equal(wide$upper, c(100, 2, 0, NA))
-  half <- bootstrap_rqa(fit, iter = 2000, ci = 0.5, seed = 1, digits = 10)
+  half <- bootstrapped(fit, iter = 2000, ci = 0.5, seed = 1, digits = 10)
   expect_equal(half$lower, c(40, 2, 0, NA))
   expect_equal(half$upper, c(600 / 7, 2, 0, NA))
 })
 
 test_that("resamples counts the resamples in which the measure is defined", {
-  tab <- bootstrap_rqa(fit, iter = 2000, seed = 1)
+  tab <- bootstrapped(fit, iter = 2000, seed = 1)
   # DET and LAM always; TT never (no vertical line of 2); L in about 15/16
   expect_equal(tab$resamples[c(1L, 3L, 4L)], c(2000L, 2000L, 0L))
   # binomial(2000, 15/16): mean 1875, sd 10.8; 1875 +- 6 sd
@@ -50,7 +50,7 @@ test_that("the interval is a point when every resample is identical", {
   # a b c a b c, theiler = 1: diagonals +3 and -3 each hold one line of 3,
   # diagonal list {3, 3}: every resample is {3, 3}, DET = 100, L = 3.
   # Six points in six columns: vertical list of ones, LAM = 0.
-  period <- bootstrap_rqa(
+  period <- bootstrapped(
     rqa(c("a", "b", "c", "a", "b", "c"), theiler = 1),
     iter = 50, seed = 3
   )
@@ -77,7 +77,7 @@ test_that("share, mean and entropy of a line list follow the definitions", {
 test_that("entropies can be bootstrapped and a plot without points is NA", {
   # a a a b, theiler = 1: both lists are {2, 2, 1, 1}; one length reaches
   # the minimum, so ENTR = VENTR = 0 in the plot and in every resample.
-  both <- bootstrap_rqa(
+  both <- bootstrapped(
     rqa(c("a", "a", "a", "b"), theiler = 1),
     measures = c("ENTR", "VENTR", "LAM", "TT"), iter = 200, seed = 4,
     digits = 10
@@ -85,7 +85,7 @@ test_that("entropies can be bootstrapped and a plot without points is NA", {
   expect_equal(both$observed, c(0, 0, 200 / 3, 2))
   expect_equal(both$lower, c(0, 0, 0, 2))
   expect_equal(both$upper, c(0, 0, 100, 2))
-  empty <- bootstrap_rqa(rqa(c("a", "b", "c", "d"), theiler = 1), iter = 5)
+  empty <- bootstrapped(rqa(c("a", "b", "c", "d"), theiler = 1), iter = 5)
   expect_true(all(is.na(empty$lower)) && all(is.na(empty$upper)))
   expect_equal(empty$resamples, rep(0L, 4L))
 })
@@ -93,22 +93,22 @@ test_that("entropies can be bootstrapped and a plot without points is NA", {
 test_that("a seed reproduces the table and leaves the random state alone", {
   set.seed(11)
   before <- .Random.seed
-  first <- bootstrap_rqa(fit, iter = 100, seed = 5, digits = 10)
+  first <- bootstrapped(fit, iter = 100, seed = 5, digits = 10)
   expect_identical(.Random.seed, before)
-  expect_identical(first, bootstrap_rqa(fit, iter = 100, seed = 5, digits = 10))
+  expect_identical(first, bootstrapped(fit, iter = 100, seed = 5, digits = 10))
   # without a seed the caller's stream is used and moves on
-  bootstrap_rqa(fit, iter = 100)
+  bootstrapped(fit, iter = 100)
   expect_false(identical(.Random.seed, before))
 })
 
 test_that("a measure's row does not depend on the other measures asked for", {
   sun <- rqa(sunspot.year, target_rr = 5, normalize = "zscore", theiler = 1)
-  every <- bootstrap_rqa(
+  every <- bootstrapped(
     sun,
     measures = c("DET", "L", "ENTR", "LAM", "TT", "VENTR"), iter = 200,
     seed = 2, digits = 10
   )
-  alone <- bootstrap_rqa(sun, measures = "TT", iter = 200, seed = 2,
+  alone <- bootstrapped(sun, measures = "TT", iter = 200, seed = 2,
     digits = 10
   )
   expect_equal(alone$lower, every$lower[every$measure == "TT"])
@@ -133,7 +133,7 @@ test_that("there is one row per unit and measure, unit columns first", {
     actor = "Actor", action = "Action", time = "Time", group = "Achiever",
     theiler = 1
   )
-  tab <- bootstrap_rqa(per_student, measures = c("DET", "LAM"), iter = 20,
+  tab <- bootstrapped(per_student, measures = c("DET", "LAM"), iter = 20,
     seed = 1
   )
   n_units <- nrow(summary(per_student))
@@ -153,30 +153,30 @@ test_that("a kept line of identity is used as it is, with a warning", {
   # a b c d, theiler = 0: the only line is the main diagonal, list {4};
   # every resample is {4}: DET = 100, L = 4. Four columns of one point.
   expect_warning(
-    loi <- bootstrap_rqa(rqa(c("a", "b", "c", "d")), iter = 20, seed = 1),
+    loi <- bootstrapped(rqa(c("a", "b", "c", "d")), iter = 20, seed = 1),
     class = "dynrqa_line_of_identity"
   )
   expect_equal(loi$lower, c(100, 4, 0, NA))
   expect_equal(loi$upper, c(100, 4, 0, NA))
   # a cross plot has no line of identity
-  cross <- cross_rqa(c("a", "b", "a", "b", "c"), c("a", "b", "a", "c", "b"))
-  expect_no_warning(bootstrap_rqa(cross, iter = 20, seed = 1))
+  pair <- cross(c("a", "b", "a", "b", "c"), c("a", "b", "a", "c", "b"))
+  expect_no_warning(bootstrapped(pair, iter = 20, seed = 1))
 })
 
 test_that("bad input raises classed errors", {
-  expect_error(bootstrap_rqa(series), class = "dynrqa_bad_input")
+  expect_error(bootstrapped(series), class = "dynrqa_bad_input")
   expect_error(
-    bootstrap_rqa(fit, measures = "RR"), class = "dynrqa_bad_measure"
+    bootstrapped(fit, measures = "RR"), class = "dynrqa_bad_measure"
   )
   expect_error(
-    bootstrap_rqa(fit, measures = c("DET", "maxL")),
+    bootstrapped(fit, measures = c("DET", "maxL")),
     class = "dynrqa_bad_measure"
   )
   expect_error(
-    bootstrap_rqa(fit, measures = character(0)), class = "dynrqa_bad_measure"
+    bootstrapped(fit, measures = character(0)), class = "dynrqa_bad_measure"
   )
-  expect_error(bootstrap_rqa(fit, iter = 0), class = "dynrqa_bad_input")
-  expect_error(bootstrap_rqa(fit, iter = 2.5), class = "dynrqa_bad_input")
-  expect_error(bootstrap_rqa(fit, ci = 1), class = "dynrqa_bad_input")
-  expect_error(bootstrap_rqa(fit, digits = -1), class = "dynrqa_bad_input")
+  expect_error(bootstrapped(fit, iter = 0), class = "dynrqa_bad_input")
+  expect_error(bootstrapped(fit, iter = 2.5), class = "dynrqa_bad_input")
+  expect_error(bootstrapped(fit, ci = 1), class = "dynrqa_bad_input")
+  expect_error(bootstrapped(fit, digits = -1), class = "dynrqa_bad_input")
 })

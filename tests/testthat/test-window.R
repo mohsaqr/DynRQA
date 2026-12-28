@@ -4,7 +4,7 @@ test_that("a constant window under rescaling gives NA measures and a warning", {
   # cannot rescale anything; the second (0 2 0 2) is analysed
   fit <- rqa(c(1, 1, 1, 1, 0, 2, 0, 2), radius = 0.5, rescale = "mean")
   expect_warning(
-    windows <- window_rqa(fit, window = 4, step = 4),
+    windows <- windowed(fit, window = 4, step = 4),
     class = "dynrqa_constant_series"
   )
   tab <- summary(windows, digits = 10)

@@ -41,7 +41,7 @@ rqa(
   type = c("recurrence", "lines", "metrics"),
   unit = NULL,
   measure = "DET",
-  style = c("clean", "sequence", "states", "distance", "difference"),
+  style = c("clean", "sequence", "states", "structure", "distance", "difference"),
   digits = 2L,
   point_size = 1,
   scale = c("rank", "linear"),
@@ -50,7 +50,7 @@ rqa(
   ...
 )
 
-\method{print}{dynrqa_table}(x, digits = attr(x, "digits") \%||\% 2L, n = 10L, ...)
+\method{print}{dynrqa_table}(x, digits = attr(x, "digits") \%||\% 2L, n = NULL, ...)
 }
 \arguments{
 \item{data}{Sequence data: a long event log, a wide data frame or matrix
@@ -115,7 +115,8 @@ keeps every point of the plot.}
 \code{dynrqa_table}: a table returned by \code{summary()} or by a verb.}
 
 \item{digits}{Number of decimals shown. Default 2. Exact zeros print as
-\code{0}, and p-values are shown unrounded.}
+\code{0}, counts print without decimals, and p-values are shown unrounded.
+A printed table is never broken into blocks of columns.}
 
 \item{...}{Not used.}
 
@@ -127,8 +128,8 @@ unit. The view \code{"lines"} shows all units together by default.}
 \code{"DET"}.}
 
 \item{style}{The style of the recurrence plot: \code{"clean"} (default),
-\code{"sequence"}, \code{"states"}, \code{"distance"} or \code{"difference"}. See
-\emph{Recurrence plot styles}.}
+\code{"sequence"}, \code{"states"}, \code{"structure"}, \code{"distance"} or
+\code{"difference"}. See \emph{Recurrence plot styles}.}
 
 \item{point_size}{For the view \code{"recurrence"}: the width of the symbol
 drawn for a recurrent point, in units of one point of the plot; a
@@ -151,13 +152,15 @@ more colours, from the smallest value to the largest. Default:
 \verb{#4A6FE3} for difference.}
 
 \item{n}{For the \code{print()} method of a \code{dynrqa_table}: the number of
-rows printed. Default 10. \code{n = Inf} prints every row.}
+rows printed. Default \code{NULL}: every row of a table of up to 20 rows,
+and the first 10 of a longer one. \code{n = Inf} prints every row.}
 }
 \value{
 An object of class \code{dynrqa}. It holds the measures of every
 unit, the line-length distribution, the prepared sequences and the
-settings. \code{\link[=cross_rqa]{cross_rqa()}}, \code{\link[=md_rqa]{md_rqa()}} and \code{\link[=joint_rqa]{joint_rqa()}} return the same
-class, and the methods below apply to all four.
+settings. \code{\link[=cross]{cross()}}, \code{\link[=md]{md()}} and \code{\link[=joint]{joint()}} return the same
+class, and the methods below apply to all four. \code{\link[=get_results]{get_results()}}
+returns any table of the object by name.
 
 \code{summary()} returns a data frame of class \code{dynrqa_table}, one row per
 unit, with the columns
@@ -192,10 +195,11 @@ vertical lines, and the longest vertical line.}
 vertical line lengths.}
 }
 
-\code{print()} shows the first ten rows of that table and returns \code{x}
-invisibly. \code{plot()} draws one view per call and returns \code{NULL}
-invisibly. The \code{print()} method of a \code{dynrqa_table} prints the first
-\code{n} rows, says how many are left, and returns the table invisibly.
+Printing the result or its table starts with the column names.
+By default, \code{print()} shows every row up to 20 rows. For longer
+tables it shows the first 10 rows followed by the number left.
+An empty table shows only the column names. \code{print()} returns \code{x}
+invisibly. \code{plot()} draws one view per call and returns \code{NULL} invisibly.
 }
 \description{
 Recurrence quantification analysis (RQA) describes the temporal
@@ -217,8 +221,8 @@ they are computed.
 Categorical sequences recur where two states match. Continuous
 sequences recur where two points lie within \code{radius} of each other,
 after an optional time-delay embedding. For pairs of sequences, use
-\code{\link[=cross_rqa]{cross_rqa()}}. For several variables observed together, use \code{\link[=md_rqa]{md_rqa()}}
-or \code{\link[=joint_rqa]{joint_rqa()}}.
+\code{\link[=cross]{cross()}}. For several variables observed together, use \code{\link[=md]{md()}}
+or \code{\link[=joint]{joint()}}.
 }
 \details{
 The measures follow Marwan et al. (2007) and the crqa package (Coco et
@@ -233,7 +237,7 @@ lines.
 The measures depend on the radius, the embedding, the minimum line
 lengths and the length of the sequence. They describe a sequence under
 the chosen settings, and comparisons between sequences are clearest
-when the settings and the lengths are similar. \code{\link[=sensitivity_rqa]{sensitivity_rqa()}}
+when the settings and the lengths are similar. \code{\link[=varied]{varied()}}
 examines how a result changes with the settings.
 
 Each analysed sequence is called a unit in the results. In the other
@@ -258,7 +262,7 @@ distances are computed. With \code{embed} above 1, a point of the embedded
 sequence consists of \code{embed} values spaced \code{delay} steps apart. For
 categorical data such a point is the run of \code{embed} states. With
 \code{target_rr}, each sequence receives the smallest radius that reaches
-the requested recurrence rate, as in \code{\link[=choose_radius]{choose_radius()}}.
+the requested recurrence rate, as in \code{\link[=radius]{radius()}}.
 
 A distance that exceeds the radius by rounding error alone is treated
 as within it, so that the result does not depend on the unit of the
@@ -323,7 +327,18 @@ for categorical data and as a line for a continuous series. Tiles are
 labelled with the first three letters of their state for sequences of
 up to 40 positions. The \code{"states"} style additionally colours each
 recurrent point by the state that recurs there, and applies to
-categorical data.
+categorical data. Both styles name the states in a key. A state has the
+same colour in every unit of a fit and in the plots of its tables: the
+colours follow the frequency of the states over the whole fit, the most
+frequent state first, and repeat after nine states.
+
+The \code{"structure"} style colours each recurrent point by the structure
+it belongs to: a diagonal line of at least \code{min_diag} points, a vertical
+line of at least \code{min_vert} points, both, or neither (an isolated
+point). These are the points that \code{DET} and \code{LAM} count, and the key
+gives the share of the recurrent points of each kind. Because a point
+on both kinds of line is shown once, the share of diagonal lines plus
+the share of both equals \code{DET}.
 
 Two further styles apply to continuous data and colour every point of
 the plot, so that the display does not depend on the radius. The
@@ -412,9 +427,9 @@ physiological systems and states using recurrence plot strategies.
 \doi{10.1152/jappl.1994.76.2.965}
 }
 \seealso{
-\code{\link[=cross_rqa]{cross_rqa()}} for pairs. \code{\link[=md_rqa]{md_rqa()}} and \code{\link[=joint_rqa]{joint_rqa()}} for
-several variables. \code{\link[=choose_radius]{choose_radius()}} and \code{\link[=estimate_delay]{estimate_delay()}} to choose
+\code{\link[=cross]{cross()}} for pairs. \code{\link[=md]{md()}} and \code{\link[=joint]{joint()}} for
+several variables. \code{\link[=radius]{radius()}} and \code{\link[=delay]{delay()}} to choose
 the settings. \code{\link[=line_lengths]{line_lengths()}} and \code{\link[=white_lines]{white_lines()}} for the lines of
-the plot. \code{\link[=group_measures]{group_measures()}} and \code{\link[=compare_rqa]{compare_rqa()}} for groups.
-\code{\link[=surrogate_rqa]{surrogate_rqa()}} and \code{\link[=bootstrap_rqa]{bootstrap_rqa()}} for tests and intervals.
+the plot. \code{\link[=group_measures]{group_measures()}} and \code{\link[=compared]{compared()}} for groups.
+\code{\link[=surrogate]{surrogate()}} and \code{\link[=bootstrapped]{bootstrapped()}} for tests and intervals.
 }

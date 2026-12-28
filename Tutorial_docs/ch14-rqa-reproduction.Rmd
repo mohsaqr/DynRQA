@@ -47,7 +47,7 @@ takes them by name:
 | `whiteline = FALSE` | none | white lines have their own verb, `white_lines()` |
 | `recpt = FALSE` | none | the input is always the series |
 | `side = "both"` | none | the whole plot is always used |
-| `method = 'crqa'` | none | the verb says it: `rqa()`, `cross_rqa()`, `md_rqa()` |
+| `method = 'crqa'` | none | the verb says it: `rqa()`, `cross()`, `md()` |
 | `metric = 'euclidean'` | `metric`, left out | no distance in exact matching |
 | `datatype = "categorical"` | `type = datatype` | renamed |
 
@@ -322,7 +322,7 @@ chapter. `with()` reads the two columns from the dataset.
 
 ```{r cross}
 Tutorial_cRQA <- with(eyemovement,
-                      cross_rqa(narrator, y = listener,
+                      cross(narrator, y = listener,
                                 delay = delay, embed = embed,
                                 min_diag = mindiagline, min_vert = minvertline,
                                 theiler = tw, type = datatype))
@@ -376,7 +376,7 @@ source("mdrqa.R")
 library("SDMTools") #call library
 ```
 
-DynRQA: not needed. `md_rqa()` is part of the package, and SDMTools (which is
+DynRQA: not needed. `md()` is part of the package, and SDMTools (which is
 no longer on CRAN) is not used.
 
 ### Create the dataset
@@ -444,7 +444,7 @@ DynRQA: `emb` and `del` become `embed` and `delay`. `norm` and `rad` are not
 needed for exact matching, and the data frame is read as it is.
 
 ```{r md}
-mdrqa_res <- md_rqa(data = dataset, embed = 1, delay = 1)
+mdrqa_res <- md(data = dataset, embed = 1, delay = 1)
 mdrqa_res
 ```
 
@@ -483,7 +483,7 @@ participants.
 ```{r gaze}
 gaze <- stack(eyemovement)
 auto <- rqa(gaze, actor = "ind", action = "values", type = "categorical")
-pair <- cross_rqa(gaze, actor = "ind", action = "values", type = "categorical")
+pair <- cross(gaze, actor = "ind", action = "values", type = "categorical")
 ```
 
 ## The line of identity
@@ -511,7 +511,7 @@ determinism came from coordination, it would drop when the alignment is
 broken.
 
 ```{r cross-shift}
-shifted <- surrogate_rqa(pair, method = "shift", iter = 199, seed = 1)
+shifted <- surrogate(pair, method = "shift", iter = 199, seed = 1)
 summary(shifted, measures = c("RR", "DET", "LAM"))
 ```
 
@@ -550,7 +550,7 @@ keeping every transition count and both end points (Altschul & Erickson,
 1985; Kandel et al., 1996).
 
 ```{r markov}
-first_order <- surrogate_rqa(auto, method = "markov", iter = 99, seed = 1)
+first_order <- surrogate(auto, method = "markov", iter = 99, seed = 1)
 summary(first_order, measures = c("DET", "L", "LAM", "TT"))
 ```
 
@@ -568,11 +568,11 @@ L p = 0.53, LAM p = 0.07, TT p = 0.06.
 | Question | Function |
 |---|---|
 | How repetitive is one sequence? | `rqa()` |
-| How alike are two sequences overall? | `cross_rqa()`, read with a shift surrogate |
+| How alike are two sequences overall? | `cross()`, read with a shift surrogate |
 | Who repeats whom, and with what lag? | `diagonal_profile()`, `sync_network()` for teams |
-| Is a measure beyond chance? | `surrogate_rqa()`: shuffle (order), markov (first-order dynamics), shift (alignment) |
-| Do several variables or members recur together? | `md_rqa()` |
-| Do groups differ? | `compare_rqa()` |
+| Is a measure beyond chance? | `surrogate()`: shuffle (order), markov (first-order dynamics), shift (alignment) |
+| Do several variables or members recur together? | `md()` |
+| Do groups differ? | `compared()` |
 
 The cross-RQA measures and the lag profile answer different questions. A
 global cross measure mixes every alignment of the two sequences. A claim

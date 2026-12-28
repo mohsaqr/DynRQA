@@ -37,7 +37,7 @@ Three things are the package's own and are labelled so in the help pages:
 - **The rank colour steps:** the colour scale of the distance plot, in steps
   labelled with the share of pairs at or below each boundary.
 - **Group summaries of windowed results:** `group_measures()` applied to a
-  `window_rqa()` result.
+  `windowed()` result.
 
 Some features exist in no other software: the actor, action and time grammar
 with sessions, synchrony and team networks with a permutation test per edge,
@@ -69,7 +69,7 @@ languages. The table names each one and what it checks.
 | | tseriesChaos 0.1-13.1 | Mutual information, the core measures |
 | | sRQA 0.4.0 | Order patterns |
 | | Chaos01 1.2.1, rqapp 1.0, rqaem 0.1.0, jointDynamics, eyeprocess 0.12.1, KarsTS 2.4.1, RHRV 5.0.0 | The core measures. RHRV wraps nonlinearTseries and is not independent |
-| | effsize, coin, boot | Effect size, exact p-value and bootstrap intervals of `compare_rqa()` |
+| | effsize, coin, boot | Effect size, exact p-value and bootstrap intervals of `compared()` |
 | | igraph | Recurrence networks, betweenness, closeness |
 | | Nestimate | Determinism from k-gram counts; mean recurrence times |
 | Python | PyRQA 8.1.0 | Continuous measures in single precision, `RATIO`, `DIV`, `VENTR`, white lines |
@@ -107,21 +107,21 @@ neighbouring distances, so that no pair sits on the threshold.
 
 | Function | Reference | Configurations | Largest difference |
 |---|---|---|---|
-| `rqa()`, `cross_rqa()`, categorical | crqa | 80 | 1.4e-14 |
-| `rqa()`, `cross_rqa()`, continuous | crqa | 80 | 7.1e-15 |
+| `rqa()`, `cross()`, categorical | crqa | 80 | 1.4e-14 |
+| `rqa()`, `cross()`, continuous | crqa | 80 | 7.1e-15 |
 | `rqa()`, continuous | nonlinearTseries (maximum norm); casnet (Euclidean) | 25 each | 1.4e-14 |
 | `rqa()`, continuous | PyRQA (single precision, tolerance 1e-5) | 25 | 7.4e-9 |
-| `rqa()`, `cross_rqa()`, continuous | pyunicorn (averages and entropy at 1e-8) | 25 | 1.6e-9 |
+| `rqa()`, `cross()`, continuous | pyunicorn (averages and entropy at 1e-8) | 25 | 1.6e-9 |
 | `rqa()`, categorical: `DET`, `NRLINE` | Nestimate `path_counts()` | 40 | 0 |
 | `RATIO`, `DIV`, `VENTR` | nonlinearTseries; PyRQA; RecurrenceAnalysis.jl | 25 each | 4.4e-16 (PyRQA 4.6e-8) |
-| `md_rqa()` | crqa `mdcrqa` | 40 | 1.4e-14 |
-| `cross_rqa()` with several variables | crqa `mdcrqa`; RecurrenceAnalysis.jl | 30 each | 2.8e-14 |
-| `joint_rqa()` | pyunicorn (averages at 1e-7) | 20 | 3e-8 |
+| `md()` | crqa `mdcrqa` | 40 | 1.4e-14 |
+| `cross()` with several variables | crqa `mdcrqa`; RecurrenceAnalysis.jl | 30 each | 2.8e-14 |
+| `joint()` | pyunicorn (averages at 1e-7) | 20 | 3e-8 |
 | `rqa(group = )` on a split series | crqa on each piece | 30 series, 90 pieces | 1.4e-14 |
 | `white_lines(border = "drop")` | crqa | 25 | 1.3e-15 |
 | `white_lines(border = "keep")` | PyRQA; pyunicorn (averages at 1e-7) | 25 | 3.1e-15; 3.6e-10 |
 | Matrix of the distance plot | `stats::dist()`; casnet | 40 | 7.1e-15 |
-| `state_recurrence()`, `recurrence_times()`, `sensitivity_rqa()` | brute force | 25 | 0 |
+| `state_measures()`, `recurrence_times()`, `varied()` | brute force | 25 | 0 |
 | `recurrence_times()` | Nestimate `passage_time()` | n = 20,000 | below 0.003 |
 | All thirteen measures, white lines, windows, target radius | independent full-matrix reference | 360 + 80 + 60 + 80 + 72 + 120 | 5.0e-14 |
 | Core measures, further references | rqa-analysis, multiSyncPy, NeuroKit2, AccRQA, pyts, pynamicalsys; rqapp, Chaos01, tseriesChaos, RHRV, rqaem, jointDynamics, eyeprocess, KarsTS; Wallot's MDRQA and mdcrqa, Richardson's toolbox; recurrence_cpp | 25 to 45 each | at most 9.1e-13, apart from programs that print 6 digits |
@@ -130,7 +130,7 @@ neighbouring distances, so that no pair sits on the threshold.
 
 | Function | Reference | Configurations | Largest difference |
 |---|---|---|---|
-| `window_rqa()` | crqa `wincrqa()` | 30 | 1.4e-14 |
+| `windowed()` | crqa `wincrqa()` | 30 | 1.4e-14 |
 | `diagonal_profile()`, `sync_network()` weights | crqa `drpfromts()` | 30 | 1.4e-14 |
 | `window_profile()` | crqa `windowdrp()`, and `drpfromts()` lag by lag | 36 | 1.4e-16 |
 | `recurrence_trend()` | crqa `wincrqa(trend = TRUE)`; nonlinearTseries | 36; 30 | 3.2e-12 (values up to 2,900); 8.4e-19 |
@@ -140,26 +140,26 @@ neighbouring distances, so that no pair sits on the threshold.
 
 | Function | Reference | Configurations | Largest difference |
 |---|---|---|---|
-| `estimate_delay()`, mutual information | tseriesChaos `mutual()`; nonlinearTseries `mutualInformation()`, `timeLag()` | 40 | 1.6e-14; same delays |
-| `estimate_delay(method = "acf")` | nonlinearTseries `timeLag()`; DelayEmbeddings.jl | 30 | 0; curve 1.3e-15 |
-| `estimate_embedding()` | brute force (all dimensions); nonlinearTseries (dimension 1) | 16 | 1.1e-13 |
-| `estimate_embedding()` | NeuroKit2 | 20 | 6.8e-13 |
+| `delay()`, mutual information | tseriesChaos `mutual()`; nonlinearTseries `mutualInformation()`, `timeLag()` | 40 | 1.6e-14; same delays |
+| `delay(method = "acf")` | nonlinearTseries `timeLag()`; DelayEmbeddings.jl | 30 | 0; curve 1.3e-15 |
+| `embedding()` | brute force (all dimensions); nonlinearTseries (dimension 1) | 16 | 1.1e-13 |
+| `embedding()` | NeuroKit2 | 20 | 6.8e-13 |
 | `false_neighbors()` | nolitsa; DelayEmbeddings.jl | 20 each | 1.4e-14 |
-| `choose_radius()`, `target_rr` | `stats::quantile(type = 1)`; brute-force order statistic | 40 | 6.1e-16 |
+| `radius()`, `target_rr` | `stats::quantile(type = 1)`; brute-force order statistic | 40 | 6.1e-16 |
 
 ### Tests and intervals
 
 | Function | Reference | Configurations | Largest difference |
 |---|---|---|---|
-| `compare_rqa()`: Hedges' g, exact p, bootstrap, interval | effsize, coin, boot | 40 | 2.2e-16 |
-| `compare_rqa()`, blocked exact p | brute-force enumeration | 20 | 0 |
-| `surrogate_rqa()`, exact p | brute-force enumeration | 20 | 0 |
-| `surrogate_rqa(method = "markov")` | brute-force transition class | 8 | same support; uniform (goodness-of-fit p at least 0.36) |
+| `compared()`: Hedges' g, exact p, bootstrap, interval | effsize, coin, boot | 40 | 2.2e-16 |
+| `compared()`, blocked exact p | brute-force enumeration | 20 | 0 |
+| `surrogate()`, exact p | brute-force enumeration | 20 | 0 |
+| `surrogate(method = "markov")` | brute-force transition class | 8 | same support; uniform (goodness-of-fit p at least 0.36) |
 | Fourier, AAFT and IAAFT surrogates | nolitsa on the same random draws | 16 | 1.2e-14 |
 | Fourier and AAFT surrogates, as distributions | nonlinearTseries `FFTsurrogate()`; pyunicorn | 400 and 800 surrogates | Kolmogorov-Smirnov p 0.76; 0.18 |
 | `interval = "bca"` | boot `boot.ci(type = "bca")` with jackknife influence | 30 + 30 | 0 |
-| `bootstrap_rqa()`: line lists, observed values, statistics of supplied resamples | rqaci | 30 plots, 600 resamples | 4.4e-16 |
-| `bootstrap_rqa()`, bounds from independent draws | rqaci, 20,000 resamples a side | 6 plots, 48 bounds | within 3.2 standard errors (tolerance 4) |
+| `bootstrapped()`: line lists, observed values, statistics of supplied resamples | rqaci | 30 plots, 600 resamples | 4.4e-16 |
+| `bootstrapped()`, bounds from independent draws | rqaci, 20,000 resamples a side | 6 plots, 48 bounds | within 3.2 standard errors (tolerance 4) |
 
 ### Networks and other measures
 
@@ -169,14 +169,14 @@ neighbouring distances, so that no pair sits on the threshold.
 | Betweenness, closeness | igraph; pyunicorn (betweenness) | 20 | 9.1e-13 |
 | `order_patterns()`, then `rqa()` | sRQA; `rqa_omp` | 30; 36 | 4.4e-16; 0 |
 | `block_entropy()` | crqa `catH` | 158 | 4.4e-16 |
-| `heterogeneous_recurrence()` | hrqa | 55 | 1.4e-11 |
-| `recurrence_lacunarity()` | RECLAC | 60 | 3.2e-13 |
+| `heterogeneous()` | hrqa | 55 | 1.4e-11 |
+| `lacunarity()` | RECLAC | 60 | 3.2e-13 |
 
-The difference of 1.4e-11 for `heterogeneous_recurrence()` arises because hrqa
+The difference of 1.4e-11 for `heterogeneous()` arises because hrqa
 adds 1e-12 inside its logarithms. The comparison with sRQA uses windows of
 three values, the only setting at which its order patterns are usable.
 
-The bounds of `bootstrap_rqa()` come from random resamples, and two
+The bounds of `bootstrapped()` come from random resamples, and two
 independent sets of resamples do not agree exactly. The package and rqaci were
 therefore compared in two ways. Given the same resamples, the statistics agree
 to 4.4e-16. With 20,000 independent resamples a side, the largest of the 48
@@ -226,8 +226,8 @@ level of 0.05.
 | Function | False-positive rate | Power |
 |---|---|---|
 | `sync_network()`, cross edges | 0.049 to 0.055 | 0.85 (fidelity 0.3, n = 60) to 1.00 |
-| `surrogate_rqa(method = "markov")`, `DET` | 0.050 | 1.00 (second-order chains) |
-| `compare_rqa()` | 0.03 | not reported; coverage of the 95% interval 0.92 to 0.94 |
+| `surrogate(method = "markov")`, `DET` | 0.050 | 1.00 (second-order chains) |
+| `compared()` | 0.03 | not reported; coverage of the 95% interval 0.92 to 0.94 |
 
 ## A check in miniature
 
@@ -337,12 +337,12 @@ above.
 | Not covered | Rows | Reason |
 |---|---|---|
 | `rqa()` on `netobject_group` and `nestimate_data` input | 2 | No object of these classes was built |
-| `group` with several columns; `group_measures()` grouped by another unit column; `window_rqa(step = NULL)`; the `unit` filters; `line_lengths(type = "vertical")` | 6 | Selection or labelling with no formula behind it |
-| `time`, `session` and group labels of pairs in `cross_rqa()` | 1 | The same resolver is checked for `rqa()`. Pairs are checked with `order` only |
-| Random p-values of `compare_rqa()` and `diagonal_profile()` | 2 | A Monte Carlo p-value has no exact reference. Reproducibility under a seed is checked |
+| `group` with several columns; `group_measures()` grouped by another unit column; `windowed(step = NULL)`; the `unit` filters; `line_lengths(type = "vertical")` | 6 | Selection or labelling with no formula behind it |
+| `time`, `session` and group labels of pairs in `cross()` | 1 | The same resolver is checked for `rqa()`. Pairs are checked with `order` only |
+| Random p-values of `compared()` and `diagonal_profile()` | 2 | A Monte Carlo p-value has no exact reference. Reproducibility under a seed is checked |
 | `diagonal_profile(target_rr = )`, `diagonal_profile()` on a long log with teams, continuous `sync_network()` | 3 | The lag-recurrence code is checked for continuous data with a fixed radius. `sync_network()` was compared for categorical data only. The team path is checked for reproducibility only |
-| `estimate_delay()` on a series with missing values | 1 | tseriesChaos and nonlinearTseries do not accept missing values |
-| `window_rqa()` on units shorter than the window | 1 | A warning path |
+| `delay()` on a series with missing values | 1 | tseriesChaos and nonlinearTseries do not accept missing values |
+| `windowed()` on units shorter than the window | 1 | A warning path |
 | Plot and print methods | 2 | Visual output has no numerical reference. Printed output has snapshots in the shipped tests |
 
 Further limits:
@@ -353,10 +353,10 @@ Further limits:
   and 0.07 on two series. The cause was not established.
 - **One reference only:** `block_entropy()` is checked against crqa alone and
   `anisotropy()` against casnet alone. The tables above list one reference
-  for `window_profile()`, `heterogeneous_recurrence()`,
-  `recurrence_lacunarity()` and `bootstrap_rqa()` as well.
+  for `window_profile()`, `heterogeneous()`,
+  `lacunarity()` and `bootstrapped()` as well.
 - **Bootstrap bounds:** two independent sets of resamples cannot agree
-  exactly, so the bounds of `bootstrap_rqa()` are compared within a
+  exactly, so the bounds of `bootstrapped()` are compared within a
   statistical tolerance.
 - **R versions:** the reference implementations are installed under R 4.6.2
   on the development machine. The shipped tests run under R 4.5.2 on the

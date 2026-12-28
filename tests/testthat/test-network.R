@@ -44,7 +44,7 @@ test_that("recurrence networks need a continuous auto result", {
     class = "dynrqa_bad_input"
   )
   expect_error(
-    recurrence_network(cross_rqa(c(1, 2, 3),
+    recurrence_network(cross(c(1, 2, 3),
       y = c(2, 1, 3),
       radius = 0.5
     )),

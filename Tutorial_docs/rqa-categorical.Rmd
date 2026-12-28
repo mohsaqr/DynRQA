@@ -1,0 +1,674 @@
+---
+title: "Categorical recurrence analysis of team regulation sequences"
+author: "Written by [Mohammed Saqr](https://saqr.me)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+<style>
+.main-container { max-width: 1180px; }
+pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
+</style>
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5, fig.align = "center", dpi = 110)
+old_options <- options(width = 150)
+pkgload::load_all("..", quiet = TRUE)
+
+# Numbers quoted in the text are read from the printed tables.
+two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)
+count <- function(value) format(value, big.mark = ",")
+cell <- function(table, column, ..., digits = 2) {
+  where <- list(...)
+  keep <- Reduce(`&`, Map(\(name, value) table[[name]] == value,
+                          names(where), where), rep(TRUE, nrow(table)))
+  two(table[[column]][keep], digits)
+}
+span <- function(table, column, rows, pick) two(pick(table[[column]][rows]))
+below <- function(table, measure, level = 0.05) {
+  sum(table$p_adjusted[table$measure == measure] < level)
+}
+```
+
+Recurrence quantification analysis captures how a sequence returns to states
+it has visited before. In a categorical sequence, two positions recur when
+they hold the same state. A recurrence plot marks every such pair, and the
+measures summarize how many pairs recur and whether the recurrences form
+lines, which indicate repeated runs of states or one state held over
+consecutive positions.
+
+This page analyses the sequences of coded regulation actions of 200 teams.
+It fits every team, follows one team through its plot, its states and its
+session, tests the order of the actions against surrogate sequences, and
+compares teams of high and of low achievers.
+
+## Data
+
+`group_regulation_long` has one row per coded action:
+`r count(nrow(group_regulation_long))` regulation actions of 2,000 students
+working in 200 teams of ten.
+
+- **Sequence:** `Group` identifies the team. All actions of the ten members
+  of a team, in time order, form one sequence.
+- **State:** `Action`, one of nine regulation actions: `adapt`, `cohesion`,
+  `consensus`, `coregulate`, `discuss`, `emotion`, `monitor`, `plan` and
+  `synthesis`.
+- **Order:** `Time` is the time stamp of each action.
+- **Group:** `Achiever` is the achievement level of the team, `"High"` for
+  teams 1 to 100 and `"Low"` for teams 101 to 200.
+
+```{r setup, eval = FALSE}
+library(DynRQA)
+```
+
+```{r data}
+head(group_regulation_long)
+```
+
+```{r data-numbers, include = FALSE}
+per_team <- as.integer(table(group_regulation_long$Group))
+per_student <- as.integer(table(group_regulation_long$Actor))
+```
+
+A student has a median of `r median(per_student)` actions, which is too few
+for the measures of one sequence. A team has between `r min(per_team)` and
+`r max(per_team)`, with a median of `r median(per_team)`, so the team is
+taken as the unit.
+
+## Step 1. Fit
+
+`rqa()` reads the long data through `actor`, `action` and `time` and returns
+the measures of Marwan et al. (2007) for each sequence. With
+`actor = "Group"` the sequence is the team. The `group` argument carries the
+achievement level into the results. `n` is the number of actions. `RR` is
+the percentage of pairs of positions that recur. `DET` (determinism) is the
+percentage of recurrent points on diagonal lines of at least two points,
+which form when a run of actions is repeated in the same order. `LAM`
+(laminarity) is the same percentage for vertical lines, which form when one
+action is repeated on consecutive positions. `?rqa` defines the other
+columns.
+
+```{r fit}
+fit <- rqa(group_regulation_long, actor = "Group", action = "Action", time = "Time",
+           group = "Achiever")
+fit
+```
+
+```{r fit-table, include = FALSE}
+measures <- summary(fit)
+```
+
+The fit has `r nrow(measures)` sequences. No radius is needed: two positions
+recur when they hold the same action. `RR` ranges from
+`r two(min(measures$RR))` to `r two(max(measures$RR))` and `DET` from
+`r two(min(measures$DET))` to `r two(max(measures$DET))`. Every position
+recurs with itself, and this main diagonal is kept by default
+(`theiler = 0`), so `maxL` equals `n`.
+
+With `type = "metrics"` the plot shows one measure for every team, by group.
+
+```{r plot-metrics-det}
+plot(fit, type = "metrics", measure = "DET")
+```
+
+The highest point is team 126, a team of low achievers with a `DET` of
+`r cell(measures, "DET", unit = "126")`. This team is followed in the next
+steps.
+
+## Step 2. Recurrence plot
+
+The recurrence plot of one team, selected with `unit`, shows where the
+recurrences fall. Both axes are the position in the sequence. With
+`style = "states"` the sequence is drawn along both axes, and each recurrent
+cell takes the colour of the action that recurs there. The key names the
+actions; an action has the same colour in every team and in every plot of
+the fit.
+
+```{r plot-states, fig.width = 8.2, fig.height = 6.8}
+plot(fit, unit = "126", style = "states")
+```
+
+The cells of `plan` fill most of the upper right of the plot: from about
+position 60 onward `plan` recurs with itself across the rest of the
+sequence. Before position 45 the cells of `consensus`, `plan` and `discuss`
+alternate. The positions between about 45 and 60 recur with few others.
+
+With `style = "structure"` each recurrent point takes the colour of the
+structure it belongs to: a diagonal line, a vertical line, both, or neither.
+These are the points that `DET` and `LAM` count, and the key gives the share
+of each.
+
+```{r plot-structure, fig.width = 8.6, fig.height = 6.6}
+plot(fit, unit = "126", style = "structure")
+```
+
+```{r structure-shares, include = FALSE}
+row_126 <- subset(measures, unit == "126")
+```
+
+`DET` is `r two(row_126$DET)` and `LAM` `r two(row_126$LAM)`: more of the
+recurrent points of this team lie on diagonal lines than on vertical lines.
+The key gives the shares: a third of the points lie on diagonal lines only,
+a fifth on vertical lines only and a tenth on both.
+
+## Step 3. Recurrence by state
+
+`state_measures()` splits the recurrence of each sequence by state.
+`occurrences` is the number of positions with the state, `points` the number
+of recurrent points it contributes, and `share` its percentage of the
+recurrent points of the sequence. `DET` and `LAM` are the percentages of the
+state's points on diagonal and on vertical lines, and `TT` is the mean
+length of its vertical lines.
+
+```{r states}
+states <- state_measures(fit)
+by_state <- subset(states, unit == "126")
+by_state
+```
+
+`plot()` draws one column of the table for one team, by default `share`.
+
+```{r plot-by-state, fig.height = 4.2}
+plot(states, unit = "126")
+```
+
+```{r plan-positions, include = FALSE}
+team <- subset(group_regulation_long, Group == 126)
+sequence_126 <- team$Action[order(team$Time)]
+plan_at <- which(sequence_126 == "plan")
+```
+
+`plan` occurs `r cell(by_state, "occurrences", state = "plan", digits = 0)`
+times among the `r cell(measures, "n", unit = "126", digits = 0)` actions and
+contributes `r cell(by_state, "share", state = "plan")`% of the recurrent
+points. It is the colour of the block in the plot: `plan` holds
+`r sum(plan_at > 60)` of the `r length(sequence_126) - 60` positions after
+position 60, `r sum(plan_at <= 44)` of the first 44 and
+`r sum(plan_at > 44 & plan_at <= 60)` of the 16 between. `consensus` follows with
+`r cell(by_state, "share", state = "consensus")`%. The share grows with the
+square of the number of occurrences, so the two most frequent actions hold
+four fifths of the points. 
+```{r plot-by-state-det, fig.height = 4.2}
+plot(states, unit = "126", measure = "DET")
+```
+
+The order changes for `DET`. `cohesion` occurs twice, each time within a
+run of actions that is repeated, so all its points lie on diagonal lines.
+Among
+the frequent actions `consensus` has the highest `DET`,
+`r cell(by_state, "DET", state = "consensus")`: more than half of its
+recurrent points lie on a diagonal line, a run of actions that is repeated
+in the same order. For `plan` the percentage is
+`r cell(by_state, "DET", state = "plan")`.
+
+## Step 4. Recurrence times
+
+`recurrence_times()` reports the number of positions between successive
+occurrences of each state. `returns` is the number of these times, one fewer
+than `occurrences`, and `mean`, `median`, `sd`, `min` and `max` describe
+them.
+
+```{r times}
+times <- recurrence_times(fit)
+returns <- subset(times, unit == "126")
+returns
+```
+
+```{r plot-times, fig.height = 4.4}
+plot(times, unit = "126")
+```
+
+Each bar runs from the shortest to the longest recurrence time of an action,
+and the circle marks the median. The number of returns is given at the
+right.
+
+The team returns to `plan` after a median of
+`r cell(returns, "median", state = "plan", digits = 0)` actions and to
+`consensus` after `r cell(returns, "median", state = "consensus", digits = 0)`.
+The longest absence is `r two(max(returns$max), 0)` actions, for
+`r paste0("\x60", returns$state[returns$max == max(returns$max)], "\x60", collapse = " and ")`.
+
+## Step 5. Lines and blocks
+
+`line_lengths()` tabulates the lines behind `DET` and `LAM`. The column
+`count` is the number of lines of each `length`, and `counted` marks the
+lengths that reach the minimum of two points.
+
+```{r line-lengths}
+line_lengths(fit, unit = "126")
+```
+
+Apart from the main diagonal of 132 points, the longest diagonal line has
+six points: a run of six actions that occurs twice in the same order. No
+vertical line is longer than three points, so no action is repeated on more
+than three consecutive positions.
+
+```{r plot-lines}
+plot(fit, unit = "126", type = "lines")
+```
+
+When an action is repeated on consecutive positions, the recurrent points of
+a categorical plot form rectangular blocks. `block_entropy()` computes
+`catH`, the entropy of the areas of these blocks (Leonardi, 2018), as
+defined in the crqa package (Coco et al., 2021). `blocks` is the number of
+blocks with more than one point. `catH` is 0 when all blocks have the same
+area and grows with the variety of areas.
+
+```{r blocks}
+blocks <- block_entropy(fit)
+subset(blocks, unit %in% c("20", "126"))
+```
+
+Team 126 has `r cell(blocks, "blocks", unit = "126", digits = 0)` blocks and
+a `catH` of `r cell(blocks, "catH", unit = "126")`. Team 20, the team with
+the highest `LAM` (`r cell(measures, "LAM", unit = "20")`), has
+`r cell(blocks, "blocks", unit = "20", digits = 0)` blocks and a `catH` of
+`r cell(blocks, "catH", unit = "20")`. Over the 200 teams `catH` ranges from
+`r two(min(blocks$catH))` to `r two(max(blocks$catH))`.
+
+## Step 6. Heterogeneous recurrence
+
+`heterogeneous()` describes how a sequence returns to each state (Yang &
+Chen, 2014). Each position receives an address that encodes the states
+before it, the most recent ones counting most. For each state, the function
+summarizes the distances between the addresses of all pairs of its
+occurrences. Small distances indicate that the state was reached through
+similar histories. `HRR` is the percentage of the recurrence plot filled by
+the state, and the columns from `mean` to `iqr` describe the distances;
+`?heterogeneous` defines each of them.
+
+```{r heterogeneous}
+addresses <- heterogeneous(fit)
+histories <- subset(addresses, unit == "126")
+histories
+```
+
+`plot()` draws the address of every position of one team. The nine actions
+stand on a circle, and each position is drawn toward its own action from the
+address of the position before it. Positions of one action that lie close
+together were reached through the same recent actions.
+
+```{r plot-addresses, fig.width = 6.6, fig.height = 6.6}
+plot(addresses, unit = "126")
+```
+
+`plan` fills `r cell(histories, "HRR", state = "plan")`% of the plot and
+`consensus` `r cell(histories, "HRR", state = "consensus")`%. The mean
+distance between the histories is
+`r cell(histories, "mean", state = "plan")` for `plan` and
+`r cell(histories, "mean", state = "consensus")` for `consensus`. The
+addresses depend on the order in which the states are coded, by default
+their order of first appearance, and the nine actions have no natural order,
+so the distances hold for this coding.
+
+## Step 7. Texture of the plot
+
+`recurrence_trend()` describes how recurrence changes with the distance
+between two positions. The recurrence rate is computed on each diagonal of
+the plot, and `TREND` is the slope of a line fitted to these rates, per
+1000 diagonals (Webber & Zbilut, 1994). The outer diagonals are short and
+are left out of the fit, by default a tenth of them.
+
+```{r trend}
+trends <- recurrence_trend(fit)
+subset(trends, unit == "126")
+```
+
+```{r plot-trend}
+plot(trends, unit = "126")
+```
+
+`TREND` of team 126 is `r cell(trends, "TREND", unit = "126")`: positions
+far apart recur slightly more often than positions close together. Over the
+200 teams `TREND` ranges from `r two(min(trends$TREND))` to
+`r two(max(trends$TREND))`, with a median of
+`r two(stats::median(trends$TREND))`.
+
+`white_lines()` summarizes the runs of non-recurrent cells in the columns of
+the plot. The length of a run is the number of positions the sequence stays
+away from an action before it returns to it (Ngamga et al., 2012). `W` is
+the mean length, `maxW` the longest and `WENTR` the entropy of the lengths.
+
+```{r white}
+white <- white_lines(fit)
+subset(white, unit == "126")
+```
+
+```{r plot-white}
+plot(white, unit = "126")
+```
+
+```{r white-short, include = FALSE}
+runs_126 <- attr(white, "runs")[["126"]]
+```
+
+For team 126, `W` is `r cell(white, "W", unit = "126")` positions and the
+longest white line has `r cell(white, "maxW", unit = "126", digits = 0)`.
+Of the `r count(length(runs_126))` white lines,
+`r count(sum(runs_126 < 10))` are shorter than ten positions.
+
+`lacunarity()` measures how unevenly the recurrent points fill the plot
+(Braun et al., 2021). The plot is cut into square boxes of `box` positions
+on each side and the recurrent points in each box are counted. `lacunarity`
+is 1 when every box holds the same number of points and rises as the counts
+differ more.
+
+```{r lacunarity}
+gaps <- lacunarity(fit)
+subset(gaps, unit %in% c("20", "126"))
+```
+
+```{r plot-lacunarity}
+plot(gaps, unit = c("126", "20"))
+```
+
+```{r lacunarity-rows, include = FALSE}
+gaps_126 <- subset(gaps, unit == "126")
+gaps_20 <- subset(gaps, unit == "20")
+```
+
+For team 126 `lacunarity` falls from
+`r cell(gaps_126, "lacunarity", box = 2)` with boxes of two positions to
+`r cell(gaps_126, "lacunarity", box = 16)` with boxes of 16, and for team 20
+from `r cell(gaps_20, "lacunarity", box = 2)` to
+`r cell(gaps_20, "lacunarity", box = 16)`. At the scale of 16 actions the
+points of both teams are spread almost evenly.
+
+## Step 8. Change over the session
+
+`windowed()` recomputes the measures in windows of `window` consecutive
+actions, moved forward by `step`. The columns `start` and `end` give the
+positions covered.
+
+```{r windows}
+windows <- windowed(fit, window = 40, step = 10)
+session <- subset(summary(windows), unit == "126")
+session
+```
+
+```{r plot-windows}
+plot(windows, measure = "RR", unit = "126")
+```
+
+`RR` of team 126 lies between `r span(session, "RR", 1:5, min)` and
+`r span(session, "RR", 1:5, max)` in the first five windows and between
+`r span(session, "RR", 6:10, min)` and `r span(session, "RR", 6:10, max)`
+in the last five. In a categorical sequence `RR` is higher when fewer
+actions account for more of the positions, so the later part of the session
+is concentrated on fewer actions, in line with the block of `plan`.
+
+```{r plot-windows-all}
+plot(windows, measure = "RR")
+```
+
+With more than eight sequences the plot draws every team in grey and the
+mean over the teams in black.
+
+## Step 9. Surrogate test
+
+`surrogate()` compares each measure with its values in surrogate sequences
+(Theiler et al., 1992). With `method = "markov"` each surrogate is a random
+sequence with the same transition counts, first state and last state as the
+observed sequence (Altschul & Erickson, 1985). Under first-order dependence,
+in which an action depends only on the action before it, all such sequences
+are equally likely, so a measure that differs from the surrogates reflects
+structure beyond that dependence. The test is run here on twenty teams, ten
+of each kind, among them team 126.
+
+```{r surrogate}
+twenty <- subset(group_regulation_long, Group <= 10 | (Group > 120 & Group <= 130))
+sample_fit <- rqa(twenty, actor = "Group", action = "Action", time = "Time",
+                  group = "Achiever")
+null <- surrogate(sample_fit, method = "markov", iter = 199, seed = 1)
+tests <- summary(null, measures = c("DET", "LAM"))
+tests
+```
+
+`p_adjusted` corrects `p` over the twenty teams with the Benjamini-Hochberg
+method. The number of teams with an adjusted `p` below 0.05 is
+`r below(tests, "DET")` for `DET` and `r below(tests, "LAM")` for `LAM`.
+For team 126 the observed `DET`
+of `r cell(tests, "observed", unit = "126", measure = "DET")` compares with
+a surrogate mean of
+`r cell(tests, "surrogate_mean", unit = "126", measure = "DET")`.
+
+```{r plot-surrogate-null}
+plot(null, measure = "DET", unit = "126")
+```
+
+The plot shows the `DET` of the 199 surrogates of team 126 and the observed
+value. With `type = "measures"` every measure of the team is placed in
+standard deviations of its surrogates.
+
+```{r plot-surrogate-measures, fig.height = 5.4}
+plot(null, type = "measures", unit = "126")
+```
+
+With `method = "shuffle"` the surrogates keep only the frequencies of the
+actions and remove all order.
+
+```{r shuffle}
+shuffled <- surrogate(sample_fit, method = "shuffle", iter = 199, seed = 1)
+shuffle_tests <- summary(shuffled, measures = c("DET", "LAM"))
+shuffle_tests
+```
+
+Again the number of teams with an adjusted `p` below 0.05 is
+`r below(shuffle_tests, "DET")` for `DET` and
+`r below(shuffle_tests, "LAM")` for `LAM`: in these twenty teams the
+determinism and the laminarity do not differ from those of the same actions
+in random order.
+
+## Step 10. Uncertainty
+
+`bootstrapped()` gives a confidence interval for the line measures of one
+plot by resampling its lines with replacement (Schinkel et al., 2009). The
+main diagonal is one line as long as the sequence and would dominate the
+resamples, so the fit is repeated with `theiler = 1`, which leaves it out.
+
+```{r bootstrap}
+off_diagonal <- rqa(twenty, actor = "Group", action = "Action", time = "Time",
+                    group = "Achiever", theiler = 1)
+bounds <- bootstrapped(off_diagonal, measures = c("DET", "LAM"), seed = 1)
+bounds
+```
+
+```{r plot-bootstrap, fig.height = 6.2}
+plot(bounds, measure = "DET")
+```
+
+Without the main diagonal `DET` of team 126 is
+`r cell(bounds, "observed", unit = "126", measure = "DET")`, with an
+interval from `r cell(bounds, "lower", unit = "126", measure = "DET")` to
+`r cell(bounds, "upper", unit = "126", measure = "DET")`. The interval lies
+above those of the other teams except team 128.
+
+## Step 11. Sensitivity to settings
+
+`varied()` repeats the fit over other values of a setting, here the minimum
+length of a diagonal line. The plot shows the mean of a measure in each
+group against the setting.
+
+```{r sensitivity}
+alternatives <- varied(sample_fit, min_diag = c(2, 3, 4))
+alternatives
+```
+
+```{r plot-sensitivity}
+plot(alternatives, measure = "DET")
+```
+
+```{r sensitivity-table, include = FALSE}
+settings <- summary(alternatives)
+```
+
+For team 126 `DET` is
+`r cell(settings, "DET", unit = "126", min_diag = 2)` with lines of at least
+two points, `r cell(settings, "DET", unit = "126", min_diag = 3)` with three
+and `r cell(settings, "DET", unit = "126", min_diag = 4)` with four.
+
+## Step 12. Group summaries
+
+`group_measures()` summarizes the measures named in `measures` by group. The
+measures are computed per team and then averaged. `mean` and `sd` describe
+the group, and `lower` and `upper` are the bounds of a 95% bootstrap
+percentile interval of the mean, from `iter` resamples of the teams.
+
+```{r groups}
+groups <- group_measures(fit, measures = c("RR", "DET", "LAM"), iter = 1000, seed = 1)
+groups
+```
+
+The interval of the mean `RR` runs from
+`r cell(groups, "lower", group = "High", measure = "RR")` to
+`r cell(groups, "upper", group = "High", measure = "RR")` for the high
+achievers and from `r cell(groups, "lower", group = "Low", measure = "RR")`
+to `r cell(groups, "upper", group = "Low", measure = "RR")` for the low
+achievers. The intervals of `LAM` overlap.
+
+```{r plot-groups, fig.height = 3.4}
+plot(groups, measure = "RR")
+```
+
+The same measure for every team:
+
+```{r plot-metrics}
+plot(fit, type = "metrics", measure = "RR")
+```
+
+## Step 13. Group comparison
+
+`compared()` compares each measure between the groups. `mean_a` and `mean_b`
+are the group means, and `difference` is the first minus the second, with a
+bootstrap interval in `ci_lower` and `ci_upper`. `g` is Hedges' g (Hedges,
+1981), the standardized difference, with its interval in `g_lower` and
+`g_upper`. `p` comes from a permutation test that reassigns the teams to the
+groups `permutations` times, and `p_adjusted` applies the
+Benjamini-Hochberg correction over the rows.
+
+```{r comparison}
+comparison <- compared(fit, measures = c("RR", "DET", "L", "ENTR", "LAM", "TT"),
+                       iter = 1000, seed = 1)
+comparison
+```
+
+```{r comparison-table, include = FALSE}
+differences <- summary(comparison)
+```
+
+```{r plot-comparison, fig.height = 4.6}
+plot(comparison)
+```
+
+The plot shows Hedges' g of each measure with its interval; a filled marker
+indicates an adjusted `p` below 0.05. Teams of high achievers have a higher
+`RR` (g = `r cell(differences, "g", measure = "RR")`) and a higher `DET`
+(g = `r cell(differences, "g", measure = "DET")`), and shorter lines: `L`
+(g = `r cell(differences, "g", measure = "L")`) and `TT`
+(g = `r cell(differences, "g", measure = "TT")`). `ENTR` and `LAM` do not
+differ. A higher `RR` in a categorical sequence indicates that the actions
+of a team are spread over the nine categories less evenly.
+
+## Reference
+
+The calls below list other tables, views and settings available for these
+objects. Each comment states what the call returns.
+
+```{r reference, eval = FALSE}
+# Tables
+summary(fit)                              # the measures, one row per team
+summary(null)                             # the surrogate test of every measure
+summary(comparison)                       # the comparison as a data frame
+state_measures(fit)                       # every team and state
+line_lengths(fit, unit = "126", type = "diagonal")   # one kind of line
+
+# Plots
+plot(fit, unit = "126", style = "sequence")           # one colour, with the sequence on both axes
+plot(fit, unit = "126", style = "states", point_size = 2)   # larger marks for a long sequence
+plot(states, unit = "126", measure = "LAM")           # another column of the state table
+plot(bounds, measure = "LAM")                         # the intervals of another measure
+plot(groups, measure = "DET")                         # another measure by group
+plot(fit, type = "metrics", measure = "DET")          # another measure across teams, by group
+plot(shuffled, type = "measures", unit = "126")       # the team against shuffled surrogates
+plot(windows, measure = "DET", unit = c("126", "20")) # two teams over their sessions
+
+# Other settings
+rqa(group_regulation_long, actor = "Actor", action = "Action",
+    time = "Time", group = "Achiever")                 # the student as the unit
+heterogeneous(fit, order = 2)                          # returns to pairs of consecutive states
+compared(fit, measures = "DET", interval = "bca", seed = 1)   # bias-corrected and accelerated interval
+varied(sample_fit, min_vert = c(2, 3))                 # another minimum length of a vertical line
+```
+
+## Assumptions
+
+- The sequence of a team merges the actions of its ten members in time
+  order. Who acted is left out.
+- Two actions recur only when they carry the same code, so every result
+  depends on the nine categories.
+- The main diagonal is kept (`theiler = 0`), so `maxL` equals the length of
+  the sequence.
+- The measures depend on the length of a sequence (Thaikkandi & Sharika,
+  2023), and the teams have between `r min(per_team)` and `r max(per_team)`
+  actions.
+- `RR` of a categorical sequence follows from the frequencies of its states.
+- The comparison treats the teams as independent and leaves the course out
+  of the model.
+- Heterogeneous recurrence depends on the order in which the states are
+  coded.
+
+## References
+
+Altschul, S. F., & Erickson, B. W. (1985). Significance of nucleotide
+sequence alignments: A method for random sequence permutation that preserves
+dinucleotide and codon usage. *Molecular Biology and Evolution, 2*(6),
+526-538.
+
+Braun, T., Unni, V. R., Sujith, R. I., Kurths, J., & Marwan, N. (2021).
+Detection of dynamical regime transitions with lacunarity as a multiscale
+recurrence quantification measure. *Nonlinear Dynamics, 104*(4), 3955-3973.
+
+Coco, M. I., Monster, D., Leonardi, G., Dale, R., & Wallot, S. (2021).
+Unidimensional and multidimensional methods for recurrence quantification
+analysis with crqa. *The R Journal, 13*(1), 145-163.
+
+Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
+size and related estimators. *Journal of Educational Statistics, 6*(2),
+107-128.
+
+Leonardi, G. (2018). A method for the computation of entropy in the
+recurrence quantification analysis of categorical time series. *Physica A:
+Statistical Mechanics and its Applications, 512*, 824-836.
+
+Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). Recurrence plots
+for the analysis of complex systems. *Physics Reports, 438*(5-6), 237-329.
+
+Ngamga, E. J., Senthilkumar, D. V., Prasad, A., Parmananda, P., Marwan, N., &
+Kurths, J. (2012). Distinguishing dynamics using recurrence-time statistics.
+*Physical Review E, 85*(2), 026217.
+
+Schinkel, S., Marwan, N., Dimigen, O., & Kurths, J. (2009). Confidence bounds
+of recurrence-based complexity measures. *Physics Letters A, 373*(26),
+2245-2250.
+
+Thaikkandi, S., & Sharika, K. M. (2023). Analyzing time series of unequal
+durations using multidimensional recurrence quantification analysis (MdRQA):
+validation and implementation using Python. *arXiv*, 2307.11675.
+
+Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992).
+Testing for nonlinearity in time series: The method of surrogate data.
+*Physica D, 58*(1-4), 77-94.
+
+Webber, C. L., Jr., & Zbilut, J. P. (1994). Dynamical assessment of
+physiological systems and states using recurrence plot strategies. *Journal
+of Applied Physiology, 76*(2), 965-973.
+
+Yang, H., & Chen, Y. (2014). Heterogeneous recurrence monitoring and control
+of nonlinear stochastic processes. *Chaos, 24*(1), 013138.
+
+```{r restore-options, include = FALSE}
+options(old_options)
+```

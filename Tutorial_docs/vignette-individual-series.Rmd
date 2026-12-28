@@ -62,7 +62,7 @@ head(regulation_diary)
 ## Radius
 
 Two occasions recur when their scores differ by at most the radius. The
-`choose_radius()` function finds, for each person, the smallest radius at
+`radius()` function finds, for each person, the smallest radius at
 which the percentage of recurrent pairs reaches `target`. A common recurrence
 rate keeps the measures comparable across persons (Marwan, 2011). The
 `normalize = "zscore"` argument standardizes each series with its own mean and
@@ -70,16 +70,16 @@ standard deviation, so the radius is expressed in standard deviations of that
 person's scores.
 
 ```{r radius}
-radius <- choose_radius(regulation_diary, actor = "name", value = "Motivation",
+radii <- radius(regulation_diary, actor = "name", value = "Motivation",
                         order = "occasion", target = 10, normalize = "zscore")
-radius
+radii
 ```
 
 The column `RR` is the recurrence rate reached. It exceeds the target for
 every person because the scale has few distinct scores, so many pairs lie at
 exactly the same distance and become recurrent together. Tariq has the
-smallest radius, `r cell(summary(radius), "Tariq", "radius")`, and the highest
-rate, `r cell(summary(radius), "Tariq", "RR")`.
+smallest radius, `r cell(summary(radii), "Tariq", "radius")`, and the highest
+rate, `r cell(summary(radii), "Tariq", "RR")`.
 
 ## Fit
 
@@ -168,13 +168,13 @@ main diagonal.
 
 ## Change over time
 
-The `window_rqa()` function recomputes the measures in windows of `window`
+The `windowed()` function recomputes the measures in windows of `window`
 consecutive occasions, moved forward by `step`, with the settings and each
 person's radius from the fit. The result has one row per person and window.
 The columns `start` and `end` give the occasions covered.
 
 ```{r windows}
-windows <- window_rqa(fit, window = 30, step = 10)
+windows <- windowed(fit, window = 30, step = 10)
 windows
 ```
 
@@ -189,7 +189,7 @@ last, in line with the blocks in his recurrence plot.
 
 ## Surrogate test
 
-The `surrogate_rqa()` function compares each measure with its values in
+The `surrogate()` function compares each measure with its values in
 surrogate series (Theiler et al., 1992). With `method = "shuffle"`, the order
 of each person's scores is permuted `iter` times. The scores and the
 recurrence rate stay the same, and any dependence on order is removed.
@@ -199,7 +199,7 @@ The column `observed` is the value of the fit, `surrogate_mean` and
 for the ten tests with the Benjamini-Hochberg method.
 
 ```{r surrogate}
-null <- surrogate_rqa(fit, method = "shuffle", iter = 199, seed = 1)
+null <- surrogate(fit, method = "shuffle", iter = 199, seed = 1)
 det_test <- summary(null, measures = "DET")
 det_test
 ```
@@ -220,7 +220,7 @@ plot(null, measure = "DET", unit = "Tariq")
 
 ## Uncertainty
 
-The `bootstrap_rqa()` function gives a confidence interval for a line measure
+The `bootstrapped()` function gives a confidence interval for a line measure
 of one plot by resampling its lines with replacement (Schinkel et al., 2009).
 The main diagonal is one line as long as the series and would dominate the
 resamples, so the fit is repeated with `theiler = 1`, which leaves it out.
@@ -229,7 +229,7 @@ The columns `lower` and `upper` are the bounds of the 95% percentile interval.
 ```{r bootstrap}
 off_diagonal <- rqa(regulation_diary, actor = "name", value = "Motivation", order = "occasion",
                     normalize = "zscore", target_rr = 10, theiler = 1)
-bounds <- bootstrap_rqa(off_diagonal, measures = "DET", iter = 1000, seed = 1)
+bounds <- bootstrapped(off_diagonal, measures = "DET", iter = 1000, seed = 1)
 bounds
 ```
 
@@ -242,13 +242,13 @@ lower bound on the uncertainty.
 
 ## Sensitivity to settings
 
-The `sensitivity_rqa()` function repeats the fit over other values of a
+The `varied()` function repeats the fit over other values of a
 setting, here three target recurrence rates. The result has one row per
 setting and person. The print shows the first setting.
 
 ```{r sensitivity}
-sensitivity <- sensitivity_rqa(fit, target_rr = c(5, 10, 20))
-sensitivity
+alternatives <- varied(fit, target_rr = c(5, 10, 20))
+alternatives
 ```
 
 At a target of 5, Tariq's `DET` of 34.05 is still the highest, by a smaller
@@ -264,24 +264,24 @@ objects. Each comment states what the call returns.
 summary(fit)                         # the measures, one row per person
 summary(null)                        # the surrogate test of every measure
 summary(windows)                     # every person and window
-summary(sensitivity)                 # every setting and person
+summary(alternatives)                 # every setting and person
 line_lengths(fit)                    # diagonal and vertical lines of every person
 white_lines(fit)                     # times between recurrences
 recurrence_trend(fit)                # fading of recurrence with time distance
-recurrence_lacunarity(fit)           # unevenness of the plot at several box sizes
+lacunarity(fit)           # unevenness of the plot at several box sizes
 
 # Plots
-plot(radius, unit = "Tariq")                    # recurrence rate against the radius
+plot(radii, unit = "Tariq")                    # recurrence rate against the radius
 plot(fit, unit = "Tariq", style = "sequence")   # the plot with the series on both axes
 plot(fit, type = "lines", unit = "Tariq")       # distribution of line lengths
 plot(fit, type = "metrics", measure = "DET")    # one measure across persons
 plot(windows, measure = "LAM")                  # every person, with the mean
-plot(sensitivity, measure = "DET")              # mean of a measure against the setting
+plot(alternatives, measure = "DET")              # mean of a measure against the setting
 
 # Other settings
-surrogate_rqa(fit, method = "iaaft", iter = 199, seed = 1)   # surrogates that keep the autocorrelation
-bootstrap_rqa(off_diagonal, measures = "LAM", seed = 1)      # intervals for laminarity
-sensitivity_rqa(fit, min_diag = c(2, 3))                     # another minimum line length
+surrogate(fit, method = "iaaft", iter = 199, seed = 1)   # surrogates that keep the autocorrelation
+bootstrapped(off_diagonal, measures = "LAM", seed = 1)      # intervals for laminarity
+varied(fit, min_diag = c(2, 3))                     # another minimum line length
 ```
 
 ## Assumptions

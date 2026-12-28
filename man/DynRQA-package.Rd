@@ -36,9 +36,9 @@ its measures are defined without self-loops.
 }
 \section{Recurrence analyses}{
 
-Use \code{\link[=rqa]{rqa()}} for single sequences and \code{\link[=cross_rqa]{cross_rqa()}} for pairs of
-sequences. \code{\link[=md_rqa]{md_rqa()}} analyses several variables or team members as
-one multidimensional sequence, and \code{\link[=joint_rqa]{joint_rqa()}} analyses them with a
+Use \code{\link[=rqa]{rqa()}} for single sequences and \code{\link[=cross]{cross()}} for pairs of
+sequences. \code{\link[=md]{md()}} analyses several variables or team members as
+one multidimensional sequence, and \code{\link[=joint]{joint()}} analyses them with a
 separate radius for each variable. \code{\link[=diagonal_profile]{diagonal_profile()}} describes lead
 and lag within pairs, and \code{\link[=window_profile]{window_profile()}} follows the profile in
 sliding windows. \code{\link[=sync_network]{sync_network()}} represents a team as a directed
@@ -47,9 +47,9 @@ network of lagged recurrence.
 
 \section{Choosing the settings}{
 
-\code{\link[=estimate_delay]{estimate_delay()}} and \code{\link[=estimate_embedding]{estimate_embedding()}} guide the time-delay
+\code{\link[=delay]{delay()}} and \code{\link[=embedding]{embedding()}} guide the time-delay
 embedding of continuous data, and \code{\link[=false_neighbors]{false_neighbors()}} provides an
-alternative test for the dimension. \code{\link[=choose_radius]{choose_radius()}} determines the
+alternative test for the dimension. \code{\link[=radius]{radius()}} determines the
 radius for a target recurrence rate. \code{\link[=order_patterns]{order_patterns()}} converts a
 continuous series into order patterns, which require no radius.
 }
@@ -58,22 +58,22 @@ continuous series into order patterns, which require no radius.
 
 \code{\link[=line_lengths]{line_lengths()}} and \code{\link[=white_lines]{white_lines()}} describe the lines of a
 recurrence plot. \code{\link[=recurrence_trend]{recurrence_trend()}} describes its drift, and
-\code{\link[=recurrence_lacunarity]{recurrence_lacunarity()}} describes its gaps. \code{\link[=recurrence_network]{recurrence_network()}}
+\code{\link[=lacunarity]{lacunarity()}} describes its gaps. \code{\link[=recurrence_network]{recurrence_network()}}
 represents the plot as a network, and \code{\link[=anisotropy]{anisotropy()}} compares the two
-directions of a cross-recurrence plot. \code{\link[=window_rqa]{window_rqa()}} follows the
+directions of a cross-recurrence plot. \code{\link[=windowed]{windowed()}} follows the
 measures along a sequence.
 
-For categorical data, \code{\link[=state_recurrence]{state_recurrence()}} and \code{\link[=recurrence_times]{recurrence_times()}}
-describe recurrence state by state. \code{\link[=heterogeneous_recurrence]{heterogeneous_recurrence()}} and
+For categorical data, \code{\link[=state_measures]{state_measures()}} and \code{\link[=recurrence_times]{recurrence_times()}}
+describe recurrence state by state. \code{\link[=heterogeneous]{heterogeneous()}} and
 \code{\link[=block_entropy]{block_entropy()}} provide further measures for such data.
 }
 
 \section{Uncertainty, tests and comparison}{
 
-\code{\link[=bootstrap_rqa]{bootstrap_rqa()}} provides confidence intervals for the line measures
-of one plot, and \code{\link[=surrogate_rqa]{surrogate_rqa()}} tests measures against surrogate
+\code{\link[=bootstrapped]{bootstrapped()}} provides confidence intervals for the line measures
+of one plot, and \code{\link[=surrogate]{surrogate()}} tests measures against surrogate
 sequences. \code{\link[=group_measures]{group_measures()}} summarizes groups of units, and
-\code{\link[=compare_rqa]{compare_rqa()}} compares them. \code{\link[=sensitivity_rqa]{sensitivity_rqa()}} repeats an analysis
+\code{\link[=compared]{compared()}} compares them. \code{\link[=varied]{varied()}} repeats an analysis
 over alternative settings.
 }
 
@@ -91,12 +91,12 @@ sequences.
 
 \section{Getting started}{
 
-Each analysis returns an object. \code{summary()} gives its table with one
-row per unit, where a unit is an analysed sequence, pair or team, and
-\code{plot()} draws one view per call. Further tables are returned by verbs
-named after their content, such as \code{\link[=line_lengths]{line_lengths()}} and
-\code{\link[=lag_recurrence]{lag_recurrence()}}. The examples use three bundled datasets:
-\link{group_regulation_long}, \link{saqrsteps} and \link{regulation_diary}.
+Printing a result shows its primary table, starting with the column
+names. \code{summary()} returns the full primary table as a tidy data frame.
+\code{\link[=get_results]{get_results()}} returns any table by name, including those available
+through \code{\link[=line_lengths]{line_lengths()}} and \code{\link[=lags]{lags()}}. \code{plot()} draws one
+view per call. The examples use three bundled datasets,
+\link{group_regulation_long}, \link{step_data} and \link{regulation_diary}.
 }
 
 \references{

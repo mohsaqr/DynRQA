@@ -44,7 +44,7 @@ test_that("cross plots and Theiler windows use the plot of the analysis", {
   # Areas above 1: 2, 4, 2, 2, 4, 2: p = (4/6, 2/6)
   x <- c("1", "1", "2", "1", "3", "3", "1")
   y <- c("1", "2", "2", "1", "1", "3", "3")
-  cross <- block_entropy(cross_rqa(x, y), digits = 10)
+  cross <- block_entropy(cross(x, y), digits = 10)
   expect_identical(cross$blocks, 6L)
   expect_equal(cross$catH, -(2 / 3) * log(2 / 3) - (1 / 3) * log(1 / 3))
 

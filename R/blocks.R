@@ -37,8 +37,8 @@
 #' A Theiler window divides rectangles. Blocks are not merged afterwards,
 #' and the parts are counted as the rule above leaves them.
 #'
-#' @param x A categorical result of [rqa()], [cross_rqa()], [md_rqa()] or
-#'   [joint_rqa()].
+#' @param x A categorical result of [rqa()], [cross()], [md()] or
+#'   [joint()].
 #' @param digits Number of decimals in the returned table. Default 2.
 #'
 #' @return A data frame of class `dynrqa_table`, one row per unit, with
@@ -68,7 +68,7 @@
 #' \doi{10.1016/j.physa.2018.08.058}
 #'
 #' @seealso [rqa()], whose `ENTR` is the entropy of the line lengths.
-#'   [state_recurrence()] for recurrence by state.
+#'   [state_measures()] for recurrence by state.
 #'
 #' @encoding UTF-8
 #'

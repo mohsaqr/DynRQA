@@ -9,7 +9,7 @@
 #' in time. A simpler rule takes the first lag at which the
 #' autocorrelation has decayed to zero or to 1/e (Kantz & Schreiber 2004).
 #'
-#' `estimate_delay()` computes the AMI or the autocorrelation of every
+#' `delay()` computes the AMI or the autocorrelation of every
 #' sequence at the lags 0 to `lag_max` and returns the delay indicated by
 #' the rule. The result provides the delay for each sequence, together
 #' with the curve from which it was read.
@@ -17,6 +17,8 @@
 #' The delay is used as `delay` in [rqa()]. The autocorrelation describes
 #' linear dependence and applies to continuous data, whereas the AMI also
 #' covers nonlinear dependence and categorical data.
+#'
+#' `estimate_delay()` is the same function under its full name.
 #'
 #' @details
 #' A delay is a guide for the embedding. A clear minimum of the AMI, or a
@@ -109,15 +111,15 @@
 #' ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
 #'
 #' @seealso [mutual_information()] and [autocorrelation()] for the curves.
-#'   [estimate_embedding()] and [false_neighbors()] for the embedding
-#'   dimension. [choose_radius()] for the radius.
+#'   [embedding()] and [false_neighbors()] for the embedding
+#'   dimension. [radius()] for the radius.
 #'
 #' @examples
-#' lag <- estimate_delay(sunspot.year, lag_max = 15)
+#' lag <- delay(sunspot.year, lag_max = 15)
 #' lag
 #' plot(lag)
 #' @export
-estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
+delay <- function(data, actor = NULL, action = NULL, value = NULL,
                            time = NULL,
                            session = NULL, order = NULL, group = NULL,
                            time_threshold = 900,
@@ -140,7 +142,7 @@ estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
     split_group = TRUE
   )
   .check(all(vapply(input$seqs, \(s) NCOL(s) == 1L, logical(1))),
-    "estimate_delay() works on one variable at a time.",
+    "delay() works on one variable at a time.",
     class = "dynrqa_not_univariate"
   )
   type <- .resolve_type(input$seqs, type)
@@ -203,6 +205,10 @@ estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
     class = "dynrqa_delay"
   )
 }
+
+#' @rdname delay
+#' @export
+estimate_delay <- delay
 
 # Autocorrelation at lags 0..lag_max (stats::acf; lags beyond the series
 # are NA). Missing values are passed through, as pairs that are not observed.
@@ -283,33 +289,19 @@ estimate_delay <- function(data, actor = NULL, action = NULL, value = NULL,
   if (length(turns) == 0L) NA_integer_ else as.integer(turns[1L])
 }
 
-#' @rdname estimate_delay
+#' @rdname delay
 #' @export
 print.dynrqa_delay <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  if (identical(x$method, "acf")) {
-    cat(sprintf(
-      "Delay by first autocorrelation at or below %s, lags 0 to %d\n",
-      format(x$crossing), x$lag_max
-    ))
-  } else {
-    cat(sprintf(
-      "Delay by first AMI minimum (%s%s), lags 0 to %d\n", x$type,
-      if (x$type == "continuous") sprintf(", %d bins", x$bins) else "",
-      x$lag_max
-    ))
-  }
-  .print_preview(.tidy_table(x$delays, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname estimate_delay
+#' @rdname delay
 #' @export
 summary.dynrqa_delay <- function(object, digits = 2L, ...) {
   .tidy_table(object$delays, digits)
 }
 
-#' @rdname estimate_delay
+#' @rdname delay
 #' @export
 plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   digits <- .check_digits(digits)
@@ -319,14 +311,23 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
   stored <- x$curve %||% x$ami
   curve <- stored[stored$unit == label, , drop = FALSE]
   by_acf <- identical(x$method, "acf")
-  .plot_curve_with_mark(curve$lag, curve[[if (by_acf) "acf" else "ami"]],
-    x$delays$delay[idx],
+  what <- if (by_acf) "acf" else "ami"
+  chosen <- x$delays$delay[idx]
+  .plot_curve_with_mark(curve$lag, curve[[what]], chosen,
     xlab = "lag",
     ylab = if (by_acf) "autocorrelation" else {
       "average mutual information (nats)"
     },
     main = sprintf("%s of %s", if (by_acf) "Autocorrelation" else "AMI", label),
-    mark_label = "delay", digits = digits
+    subtitle = if (is.na(chosen)) {
+      "no delay chosen"
+    } else {
+      sprintf(
+        "circled: delay %d, %s %s", chosen,
+        if (by_acf) "autocorrelation" else "AMI",
+        .fmt_num(curve[[what]][match(chosen, curve$lag)], digits)
+      )
+    }
   )
   invisible(NULL)
 }
@@ -340,7 +341,7 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
 #' minimum is a common choice for the embedding delay (Fraser & Swinney
 #' 1986).
 #'
-#' `mutual_information()` returns the curves behind an [estimate_delay()]
+#' `mutual_information()` returns the curves behind an [delay()]
 #' result computed with the default method, with one row per sequence and
 #' lag. The curve shows how sharply the minimum is defined.
 #'
@@ -370,17 +371,17 @@ plot.dynrqa_delay <- function(x, unit = NULL, digits = 2L, ...) {
 #' strange attractors from mutual information. *Physical Review A, 33*(2),
 #' 1134-1140. \doi{10.1103/PhysRevA.33.1134}
 #'
-#' @seealso [estimate_delay()] for the delay chosen from the curve.
+#' @seealso [delay()] for the delay chosen from the curve.
 #'   [autocorrelation()] for the linear counterpart.
 #'
 #' @examples
-#' lag <- estimate_delay(sunspot.year, lag_max = 10)
+#' lag <- delay(sunspot.year, lag_max = 10)
 #' mutual_information(lag)
 #' @export
 mutual_information <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_delay") && !identical(x$method, "acf"),
-    "`x` must be a result of estimate_delay() with method = \"ami\"."
+    "`x` must be a result of delay() with method = \"ami\"."
   )
   # results saved before 0.1.5 keep their curve in `ami`
   ami <- x$curve %||% x$ami
@@ -399,7 +400,7 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
 #' dependence, and its first zero or its decay to 1/e is a simple choice
 #' for the embedding delay (Kantz & Schreiber 2004).
 #'
-#' `autocorrelation()` returns the curves behind an [estimate_delay()]
+#' `autocorrelation()` returns the curves behind an [delay()]
 #' result computed with the autocorrelation rule, with one row per
 #' sequence and lag.
 #'
@@ -428,17 +429,17 @@ mutual_information <- function(x, unit = NULL, digits = 2L) {
 #' Kantz, H., & Schreiber, T. (2004). *Nonlinear time series analysis* (2nd
 #' ed.). Cambridge University Press. \doi{10.1017/CBO9780511755798}
 #'
-#' @seealso [estimate_delay()] for the delay chosen from the curve.
+#' @seealso [delay()] for the delay chosen from the curve.
 #'   [mutual_information()] for the nonlinear counterpart.
 #'
 #' @examples
-#' lag <- estimate_delay(sunspot.year, method = "acf", lag_max = 10)
+#' lag <- delay(sunspot.year, method = "acf", lag_max = 10)
 #' autocorrelation(lag)
 #' @export
 autocorrelation <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_delay") && identical(x$method, "acf"),
-    "`x` must be a result of estimate_delay() with method = \"acf\"."
+    "`x` must be a result of delay() with method = \"acf\"."
   )
   acf <- x$curve
   if (!is.null(unit)) {
@@ -459,7 +460,7 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
 #' distinguishes deterministic from random data, for which it stays near
 #' 1 at every dimension.
 #'
-#' `estimate_embedding()` computes these statistics for every continuous
+#' `embedding()` computes these statistics for every continuous
 #' sequence at the dimensions 1 to `dim_max` and returns the dimension at
 #' which \eqn{E1} saturates. The result provides the dimension for each
 #' sequence, together with the statistics at every dimension.
@@ -467,6 +468,8 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
 #' The dimension is used as `embed` in [rqa()]. For the false nearest
 #' neighbours test, whose tolerance settings Cao's method was proposed to
 #' avoid, use [false_neighbors()].
+#'
+#' `estimate_embedding()` is the same function under its full name.
 #'
 #' @details
 #' \eqn{E(d)} is the mean ratio of the distance between a point and its
@@ -498,8 +501,8 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
 #' coordinates. The earlier point is then used, and other implementations
 #' may choose the other one.
 #'
-#' @inheritParams estimate_delay
-#' @param delay Embedding delay, for example from [estimate_delay()]; a
+#' @inheritParams delay
+#' @param delay Embedding delay, for example from [delay()]; a
 #'   positive integer. Default 1.
 #' @param dim_max Largest dimension evaluated; an integer of 3 or more.
 #'   Default 10.
@@ -551,14 +554,14 @@ autocorrelation <- function(x, unit = NULL, digits = 2L) {
 #'
 #' @seealso [cao_statistics()] for the statistics at every dimension.
 #'   [false_neighbors()] for the test of Kennel et al. (1992).
-#'   [estimate_delay()] for the delay.
+#'   [delay()] for the delay.
 #'
 #' @examples
-#' dims <- estimate_embedding(sunspot.year, delay = 3)
+#' dims <- embedding(sunspot.year, delay = 3)
 #' dims
 #' plot(dims)
 #' @export
-estimate_embedding <- function(data, actor = NULL, action = NULL, value = NULL,
+embedding <- function(data, actor = NULL, action = NULL, value = NULL,
                                time = NULL,
                                session = NULL, order = NULL, group = NULL,
                                time_threshold = 900, delay = 1L,
@@ -586,17 +589,17 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, value = NULL,
     split_group = TRUE
   )
   .check(.resolve_type(input$seqs, "auto") == "continuous",
-    "estimate_embedding() needs continuous data: it measures distances.",
+    "embedding() needs continuous data: it measures distances.",
     class = "dynrqa_bad_input"
   )
   .check(all(vapply(input$seqs, \(s) NCOL(s) == 1L, logical(1))),
-    "estimate_embedding() works on one variable at a time.",
+    "embedding() works on one variable at a time.",
     class = "dynrqa_not_univariate"
   )
   dims <- seq_len(as.integer(dim_max))
   stats <- lapply(input$seqs, \(s) {
     v <- as.numeric(s)
-    .check(!anyNA(v), "estimate_embedding() needs sequences without NA.",
+    .check(!anyNA(v), "embedding() needs sequences without NA.",
       class = "dynrqa_bad_input"
     )
     z <- (v - mean(v)) / stats::sd(v)
@@ -643,6 +646,10 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, value = NULL,
   )
 }
 
+#' @rdname embedding
+#' @export
+estimate_embedding <- embedding
+
 # E(m) and E*(m) of Cao (1997) as in nonlinearTseries:::getCaoParameters():
 # nearest neighbour (self excluded) among the first n - m * delay points in
 # m dimensions; pairs closer than 1e-15 are dropped from E. When two
@@ -678,25 +685,19 @@ estimate_embedding <- function(data, actor = NULL, action = NULL, value = NULL,
   if (any(ok)) as.integer(d[which(ok)[1L]]) else NA_integer_
 }
 
-#' @rdname estimate_embedding
+#' @rdname embedding
 #' @export
 print.dynrqa_embedding <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Embedding dimension by Cao's method (delay %d, %s distance)\n",
-    x$delay, x$metric
-  ))
-  .print_preview(.tidy_table(x$dimensions, digits), digits, "summary()")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname estimate_embedding
+#' @rdname embedding
 #' @export
 summary.dynrqa_embedding <- function(object, digits = 2L, ...) {
   .tidy_table(object$dimensions, digits)
 }
 
-#' @rdname estimate_embedding
+#' @rdname embedding
 #' @export
 plot.dynrqa_embedding <- function(x, unit = NULL, digits = 2L, ...) {
   digits <- .check_digits(digits)
@@ -704,14 +705,22 @@ plot.dynrqa_embedding <- function(x, unit = NULL, digits = 2L, ...) {
   label <- x$dimensions$unit[idx]
   st <- x$statistics[x$statistics$unit == label, , drop = FALSE]
   st <- st[!is.na(st$E1), , drop = FALSE]
+  chosen <- x$dimensions$dimension[idx]
+  e1 <- st$E1[match(chosen, st$dimension)]
   .plot_trajectories(
     list(E1 = st[c("dimension", "E1")], E2 = st[c("dimension", "E2")]),
     measure = "E1(d), E2(d)", xlab = "dimension d",
-    main = sprintf(
-      "Cao's method for %s (chosen d = %s)", label,
-      x$dimensions$dimension[idx]
-    ),
-    points = TRUE
+    main = sprintf("Cao's method for %s", label),
+    subtitle = if (is.na(chosen)) {
+      "no dimension chosen   dashed: 1"
+    } else {
+      sprintf(
+        "circled: dimension %d, E1 %s   dashed: 1", chosen,
+        .fmt_num(e1, digits)
+      )
+    },
+    points = TRUE, reference = 1,
+    mark = if (!is.na(chosen)) list(x = chosen, y = e1)
   )
   invisible(NULL)
 }
@@ -723,10 +732,10 @@ plot.dynrqa_embedding <- function(x, unit = NULL, digits = 2L, ...) {
 #' statistics computed at every dimension: \eqn{E}, \eqn{E^*}{E*},
 #' \eqn{E1} and \eqn{E2}. Their course over the dimensions indicates how
 #' clearly \eqn{E1} saturates and whether \eqn{E2} departs from 1. The
-#' statistics are defined on the page of [estimate_embedding()].
+#' statistics are defined on the page of [embedding()].
 #'
 #' `cao_statistics()` returns them for the sequences of an
-#' [estimate_embedding()] result, with one row per sequence and dimension.
+#' [embedding()] result, with one row per sequence and dimension.
 #'
 #' @param x A `dynrqa_embedding` result.
 #' @param unit Optional. Unit labels or row numbers. Default `NULL`, every
@@ -754,17 +763,17 @@ plot.dynrqa_embedding <- function(x, unit = NULL, digits = 2L, ...) {
 #' dimension of a scalar time series. *Physica D, 110*(1-2), 43-50.
 #' \doi{10.1016/S0167-2789(97)00118-8}
 #'
-#' @seealso [estimate_embedding()] for the definitions and the chosen
+#' @seealso [embedding()] for the definitions and the chosen
 #'   dimension.
 #'
 #' @examples
-#' dims <- estimate_embedding(sunspot.year, delay = 3)
+#' dims <- embedding(sunspot.year, delay = 3)
 #' cao_statistics(dims)
 #' @export
 cao_statistics <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_embedding"),
-    "`x` must be a result of estimate_embedding()."
+    "`x` must be a result of embedding()."
   )
   st <- x$statistics
   if (!is.null(unit)) {
@@ -783,13 +792,15 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' keeps the measures comparable across sequences and across embedding
 #' dimensions (Marwan 2011; Kraemer et al. 2018).
 #'
-#' `choose_radius()` finds, for every continuous sequence, the smallest
+#' `radius()` finds, for every continuous sequence, the smallest
 #' radius at which the recurrence rate reaches `target` percent. The
 #' result provides the radius for each sequence, together with the
 #' recurrence rate that it achieves.
 #'
 #' The verbs that take `radius` also take `target_rr`, which applies the
 #' same rule to each unit within the call.
+#'
+#' `choose_radius()` is the same function under its full name.
 #'
 #' @details
 #' The radius is an order statistic of the pairwise distances. The
@@ -852,10 +863,10 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #'
 #' @seealso [radius_curve()] for the recurrence rate at every radius.
 #'   [rqa()], whose `target_rr` applies the same rule.
-#'   [estimate_delay()] and [estimate_embedding()] for the embedding.
+#'   [delay()] and [embedding()] for the embedding.
 #'
 #' @examples
-#' r <- choose_radius(sunspot.year,
+#' r <- radius(sunspot.year,
 #'   target = 5, embed = 2, delay = 3,
 #'   normalize = "zscore"
 #' )
@@ -865,7 +876,7 @@ cao_statistics <- function(x, unit = NULL, digits = 2L) {
 #' # The same rule inside one call.
 #' rqa(sunspot.year, target_rr = 5, embed = 2, delay = 3, normalize = "zscore")
 #' @export
-choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
+radius <- function(data, actor = NULL, action = NULL, value = NULL,
                           time = NULL,
                           session = NULL, order = NULL, group = NULL,
                           time_threshold = 900, target = 5, embed = 1L,
@@ -884,7 +895,7 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
     split_group = TRUE
   )
   .check(.resolve_type(input$seqs, "auto") == "continuous",
-    "choose_radius() needs continuous data: categorical recurrence is exact.",
+    "radius() needs continuous data: categorical recurrence is exact.",
     class = "dynrqa_bad_input"
   )
   settings <- .rqa_settings(
@@ -923,6 +934,10 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
     class = "dynrqa_radius"
   )
 }
+
+#' @rdname radius
+#' @export
+choose_radius <- radius
 
 .check_target <- function(target) {
   .check(
@@ -969,31 +984,19 @@ choose_radius <- function(data, actor = NULL, action = NULL, value = NULL,
   sort(d, partial = k)[k]
 }
 
-#' @rdname choose_radius
+#' @rdname radius
 #' @export
 print.dynrqa_radius <- function(x, digits = 2L, ...) {
-  digits <- .check_digits(digits)
-  cat(sprintf(
-    "Radius for a target recurrence rate (%s distance%s)\n",
-    x$settings$metric,
-    if (x$settings$rescale != "none") {
-      paste(", rescale", x$settings$rescale)
-    } else {
-      ""
-    }
-  ))
-  .print_preview(.tidy_table(x$radii, digits), digits, "summary()")
-  cat("# The recurrence rate at every radius: radius_curve().\n")
-  invisible(x)
+  .print_result(x, digits)
 }
 
-#' @rdname choose_radius
+#' @rdname radius
 #' @export
 summary.dynrqa_radius <- function(object, digits = 2L, ...) {
   .tidy_table(object$radii, digits)
 }
 
-#' @rdname choose_radius
+#' @rdname radius
 #' @export
 plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
   digits <- .check_digits(digits)
@@ -1001,26 +1004,26 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
   cv <- x$curves[[idx]]
   d <- sort(cv$distances)
   rr <- 100 * seq_along(d) / cv$cells
-  old <- graphics::par(mar = c(4.5, 4.5, 3, 1))
+  r <- x$radii$radius[idx]
+  at <- x$radii$RR[idx]
+  old <- graphics::par(mar = c(4.5, 4.5, 3.6, 1))
   on.exit(graphics::par(old), add = TRUE, after = FALSE)
   graphics::plot(d, rr,
-    type = "s", col = .okabe_ito[5], lwd = 1.5,
-    xlab = "radius", ylab = "recurrence rate (%)", las = 1,
-    main = sprintf("Recurrence rate by radius: %s", x$radii$unit[idx])
+    type = "s", col = "#0072B2", lwd = 1.8,
+    xlab = "radius", ylab = "recurrence rate (%)", las = 1, main = ""
   )
-  r <- x$radii$radius[idx]
-  graphics::abline(h = x$radii$target[idx], v = r, lty = 2, col = .okabe_ito[8])
-  graphics::points(r, x$radii$RR[idx],
-    pch = 1, cex = 2, lwd = 2,
-    col = .okabe_ito[6]
-  )
-  graphics::text(r, x$radii$RR[idx],
-    pos = 4, col = .okabe_ito[6], cex = 0.85,
-    labels = sprintf(
-      "radius %s (RR %s%%)", .fmt_num(r, digits),
-      .fmt_num(x$radii$RR[idx], digits)
+  .plot_title(
+    sprintf("Recurrence rate by radius: %s", x$radii$unit[idx]),
+    sprintf(
+      "circled: radius %s gives RR %s%% (target %s%%)",
+      .fmt_num(r, digits), .fmt_num(at, digits),
+      .fmt_num(x$radii$target[idx], digits)
     )
   )
+  usr <- graphics::par("usr")
+  graphics::segments(r, usr[3L], r, at, lty = 2, col = "grey40")
+  graphics::segments(usr[1L], at, r, at, lty = 2, col = "grey40")
+  graphics::points(r, at, pch = 1, cex = 2.4, lwd = 2, col = "#D55E00")
   invisible(NULL)
 }
 
@@ -1029,7 +1032,7 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
 #' @description
 #' The recurrence rate of a continuous recurrence plot grows with the
 #' radius, in steps at the pairwise distances of the points (Marwan 2011;
-#' Kraemer et al. 2018). [choose_radius()] picks the smallest radius at
+#' Kraemer et al. 2018). [radius()] picks the smallest radius at
 #' which the rate reaches a target. `radius_curve()` returns the whole
 #' curve: the recurrence rate at each step, for every sequence, so
 #' that the chosen radius can be seen in the context of its neighbours.
@@ -1037,10 +1040,10 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
 #' The recurrent cells are counted as in the fit: a cell inside a Theiler
 #' window or with a missing value never recurs, and a distance is within a
 #' radius up to the relative rounding margin of [rqa()]. The denominator is
-#' every cell of the plot, as for `RR`. The recurrence rate at the radius of [choose_radius()]
+#' every cell of the plot, as for `RR`. The recurrence rate at the radius of [radius()]
 #' is therefore the `RR` of [rqa()] with that radius.
 #'
-#' @param x A result of [choose_radius()].
+#' @param x A result of [radius()].
 #' @param unit Optional. Unit labels from the `unit` column of `summary()`,
 #'   or row numbers. Default `NULL`, every unit.
 #' @param digits The number of decimals shown when the table is printed.
@@ -1065,7 +1068,7 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
 #'
 #' @section Conditions:
 #' \describe{
-#'   \item{`dynrqa_not_radius`}{`x` is not a result of [choose_radius()].}
+#'   \item{`dynrqa_not_radius`}{`x` is not a result of [radius()].}
 #'   \item{`dynrqa_unknown_unit`}{A unit does not exist.}
 #' }
 #'
@@ -1079,13 +1082,13 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
 #' based data analysis. *International Journal of Bifurcation and Chaos,
 #' 21*(4), 1003-1017. \doi{10.1142/S0218127411029008}
 #'
-#' @seealso [choose_radius()] for the chosen radius.
+#' @seealso [radius()] for the chosen radius.
 #'
 #' @examples
-#' r <- choose_radius(c(0, 1, 3), target = 50)
+#' r <- radius(c(0, 1, 3), target = 50)
 #' radius_curve(r)
 #'
-#' r <- choose_radius(sunspot.year,
+#' r <- radius(sunspot.year,
 #'   target = 5, embed = 2, delay = 3,
 #'   normalize = "zscore"
 #' )
@@ -1094,7 +1097,7 @@ plot.dynrqa_radius <- function(x, unit = NULL, digits = 2L, ...) {
 radius_curve <- function(x, unit = NULL, digits = 2L) {
   .check(
     inherits(x, "dynrqa_radius"),
-    "`x` must be a result of choose_radius().",
+    "`x` must be a result of radius().",
     class = "dynrqa_not_radius"
   )
   digits <- .check_digits(digits)
@@ -1122,7 +1125,11 @@ radius_curve <- function(x, unit = NULL, digits = 2L) {
       stringsAsFactors = FALSE
     )
   })
-  tab <- do.call(rbind, rows)
+  empty <- data.frame(
+    unit = character(0), radius = numeric(0), recurrent = integer(0),
+    cells = numeric(0), rr = numeric(0), stringsAsFactors = FALSE
+  )
+  tab <- if (length(rows) > 0L) do.call(rbind, rows) else empty
   rownames(tab) <- NULL
   attr(tab, "digits") <- digits
   class(tab) <- c("dynrqa_table", "data.frame")

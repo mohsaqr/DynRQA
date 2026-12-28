@@ -71,7 +71,7 @@ test_that("a missing team is rejected, not dropped with its pairs", {
     act = rep(c("a", "b", "a"), 4), stringsAsFactors = FALSE
   )
   expect_error(
-    cross_rqa(d, actor = "actor", action = "act", team = "team"),
+    cross(d, actor = "actor", action = "act", team = "team"),
     class = "dynrqa_bad_grouping"
   )
 })

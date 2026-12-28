@@ -45,7 +45,7 @@ test_that("team pairs stay within teams", {
     team = rep(c("T1", "T2"), each = 8),
     act = rep(c("a", "b", "a", "c"), 4), stringsAsFactors = FALSE
   )
-  s <- summary(cross_rqa(d, actor = "actor", action = "act", team = "team"))
+  s <- summary(cross(d, actor = "actor", action = "act", team = "team"))
   expect_equal(s$unit, c("T1 | p ~ q", "T2 | r ~ s"))
 })
 
@@ -59,14 +59,14 @@ test_that("tna objects are read through their sequence data", {
   expect_equal(summary(rqa(model))$RR, summary(rqa(wide))$RR)
 })
 
-test_that("saqrsteps is one complete daily series", {
-  expect_identical(dim(saqrsteps), c(861L, 4L))
-  expect_identical(names(saqrsteps), c("date", "Steps", "Seq", "ID"))
-  expect_false(anyNA(saqrsteps))
-  expect_identical(saqrsteps$Seq, seq_len(861L))
-  expect_true(all(diff(as.Date(saqrsteps$date)) == 1))
-  expect_identical(saqrsteps$Steps[1:3], c(4067, 8596, 8087))
-  expect_identical(unique(saqrsteps$ID), "Saqr")
+test_that("step_data is one complete daily series", {
+  expect_identical(dim(step_data), c(861L, 4L))
+  expect_identical(names(step_data), c("date", "Steps", "Seq", "ID"))
+  expect_false(anyNA(step_data))
+  expect_identical(step_data$Seq, seq_len(861L))
+  expect_true(all(diff(as.Date(step_data$date)) == 1))
+  expect_identical(step_data$Steps[1:3], c(4067, 8596, 8087))
+  expect_identical(unique(step_data$ID), "Saqr")
 })
 
 test_that("a sequence with no observed value is left out with a warning", {

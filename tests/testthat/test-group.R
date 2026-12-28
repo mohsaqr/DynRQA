@@ -51,7 +51,7 @@ test_that("a group value that returns within a sequence is an error", {
 
 test_that("pairs are not split: several group columns are refused", {
   expect_error(
-    cross_rqa(split_log,
+    cross(split_log,
       actor = "id", action = "state", order = "step",
       group = c("cohort", "phase")
     ),
@@ -108,7 +108,7 @@ test_that("group_measures summarises a windowed result per unit first", {
   fit <- rqa(split_log,
     actor = "id", action = "state", order = "step", group = "cohort"
   )
-  windows <- window_rqa(fit, window = 4, step = 4)
+  windows <- windowed(fit, window = 4, step = 4)
   tab <- group_measures(windows, measures = "RR")
   # each actor has one window at RR 50 and one at RR 100
   expect_equal(tab$mean, c(75, 75))
