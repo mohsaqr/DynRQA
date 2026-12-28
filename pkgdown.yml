@@ -1,0 +1,24 @@
+pandoc: '3.14'
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  articles/article-choosing: article-choosing.html
+  articles/article-validation: article-validation.html
+  articles/brief-analysis: brief-analysis.html
+  articles/ch14-rqa-reproduction: ch14-rqa-reproduction.html
+  articles/reproducing-the-chapter: reproducing-the-chapter.html
+  articles/rqa-categorical: rqa-categorical.html
+  articles/rqa-multivariate: rqa-multivariate.html
+  articles/rqa-results: rqa-results.html
+  articles/rqa-teams: rqa-teams.html
+  articles/rqa-timed-events: rqa-timed-events.html
+  articles/rqa-univariate: rqa-univariate.html
+  articles/vignette-categorical: vignette-categorical.html
+  articles/vignette-individual-series: vignette-individual-series.html
+  articles/vignette-long-series: vignette-long-series.html
+  articles/vignette-plot-structure: vignette-plot-structure.html
+  articles/vignette-several-series: vignette-several-series.html
+last_built: 2026-12-28T18:07Z
+urls:
+  reference: https://pak.dynasite.org/DynRQA/reference
+  article: https://pak.dynasite.org/DynRQA/articles
