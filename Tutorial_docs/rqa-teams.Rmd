@@ -1,5 +1,5 @@
 ---
-title: "Cross-recurrence analysis of the members of a team"
+title: "Cross-recurrence quantification analysis of regulation sequences within teams"
 author: "Written by [Mohammed Saqr](https://saqr.me)"
 output:
   html_document:
@@ -70,7 +70,7 @@ The ten members have between `r min(actions_per_student(team))` and
 `r max(actions_per_student(team))` actions each. In every other team the shortest
 sequence is shorter, and the length of the sequences limits what a pair can show.
 
-## Step 1. The pairs of a team
+## Step 1. Cross-recurrence of the pairs of a team
 
 `cross()` compares every action of one student with every action of another (Zbilut et
 al., 1998; Coco et al., 2021). With `team =` it takes all pairs within a team, 45 for
@@ -144,7 +144,7 @@ The points of `discuss` are almost all isolated, since student 1135 returned to 
 with another action in between each time. The lines lie among `plan`, `consensus` and
 `emotion`.
 
-## Step 3. Actions behind the recurrence
+## Step 3. Recurrence by state
 
 `state_measures()` divides the recurrent points among the actions. `points` is the
 number of points of an action and `share` its percentage of all points, and `DET`,
@@ -201,7 +201,7 @@ runs of two actions and
 vertical lines of three points come from the two runs of three equal actions of student
 1135, one of `emotion` and one of `plan`.
 
-## Step 5. Horizontal and vertical lines
+## Step 5. Anisotropy
 
 `anisotropy()` compares the horizontal with the vertical lines of each plot (Cox et
 al., 2016). Each column is a ratio from -1 to 1 for one property of the lines: the
@@ -239,7 +239,7 @@ Five pairs with student 1140 have the same ratio, -0.43. The longest run of one 
 has five actions in the sequence of student 1140 and two in that of the partner, and
 (2 - 5) / (2 + 5) is -0.43.
 
-## Step 6. Lead and lag
+## Step 6. Diagonal recurrence profile
 
 Each diagonal of the plot is one lag between the students. `diagonal_profile()`
 measures how often `y` does, `k` actions later, what `x` did, for every `k` up to
@@ -280,7 +280,7 @@ the largest lag, so the smallest possible `p` is 1 / 18. Over the 45 pairs of th
 smallest adjusted `p` is `r two(min(peaks$p_adjusted, na.rm = TRUE))`. The sequences are
 too short for this test to support a lead of any student.
 
-## Step 7. Lead and lag over the task
+## Step 7. Windowed diagonal recurrence profile
 
 `window_profile()` computes the profile inside windows of `window` consecutive actions,
 moved forward by `step` (Coco & Dale, 2014). It reports the pairs whose sequences are too
@@ -307,7 +307,7 @@ the whole sequence in Step 6 thus comes mainly from the beginning of the task, w
 students moved between `plan` and `consensus`. The last window holds only the four
 actions that remain, so its values rest on one to four cells each.
 
-## Step 8. Network of the team
+## Step 8. Synchrony network
 
 `sync_network()` combines the pairs into a directed network. The `weight` of the edge from
 one student to another is the largest excess recurrence over the lags 1 to `max_lag`: how
@@ -371,7 +371,7 @@ cograph package: the matrix of weights, a table of members and a table of edges.
 team_network(team_sync, team = "114")
 ```
 
-## Step 9. Test of the pairs
+## Step 9. Surrogate test of the pairs
 
 `surrogate()` with `method = "shift"` recomputes all measures of a `cross()` result after
 shifting one sequence against the other. Each student keeps the order of their own actions.
@@ -405,7 +405,7 @@ lags and keeps most of them, so these measures describe what the two students di
 little to when they did it. Over the 45 pairs the smallest `p` of `DET` is
 `r two(min(subset(tests, measure == "DET")$p), 3)`.
 
-## Step 10. All teams
+## Step 10. Comparison of groups of teams
 
 Without the `subset()` the same call analyses the pairs of all 200 teams. `group =` names the
 achievement level, which is the same for both members of a pair.

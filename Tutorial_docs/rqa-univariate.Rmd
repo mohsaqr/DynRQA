@@ -1,5 +1,5 @@
 ---
-title: "Univariate recurrence analysis of daily step counts"
+title: "Univariate recurrence quantification analysis of a daily step-count series"
 author: "Written by [Mohammed Saqr](https://saqr.me)"
 output:
   html_document:
@@ -43,7 +43,8 @@ persistence at one level.
 This page analyses one continuous series: the steps one person walked on each
 of 861 consecutive days. It follows the series from the choice of the delay,
 the embedding dimension and the radius to the fit and its plots, then
-describes the lines, the texture of the plot and its network, follows the
+describes the lines, the recurrence trend, the white lines, the lacunarity
+and the recurrence network, follows the
 measures over time, and ends with two surrogate tests, a bootstrap interval, a
 sensitivity analysis and a comparison of the calendar years. The analysis of
 coded actions is in the categorical page, and the analysis of several series at
@@ -70,7 +71,7 @@ The counts range from `r count(min(step_data$Steps))` to
 `r count(max(step_data$Steps))` steps, with a mean of
 `r count(round(mean(step_data$Steps)))`.
 
-## Step 1. Dependence in time
+## Step 1. Delay
 
 The delay is the lag at which a value carries little information about the
 values that follow it. `delay()` takes the first lag at which the average
@@ -335,7 +336,7 @@ lines reach greater lengths than the diagonal lines. Without the main diagonal
 `DET` is `r cell(summary(off_diagonal), "DET")` instead of
 `r cell(measures, "DET")`.
 
-## Step 7. Texture of the plot
+## Step 7. Recurrence trend, white lines and lacunarity
 
 Three functions describe the plot as a whole. `recurrence_trend()` fits a
 straight line to the percentage of recurrent points on each diagonal against
@@ -450,7 +451,7 @@ series compared one value at a time: two counts that are both within the
 radius of a third are often within the radius of each other. The days that
 reach 1 have few neighbours, all of them similar to one another.
 
-## Step 9. Change over time
+## Step 9. Windowed analysis
 
 `windowed()` recomputes the measures in windows of `window` consecutive days,
 moved forward by `step`, with the settings and the radius of the fit (Webber &
@@ -677,7 +678,7 @@ Embedded vectors of neighbouring days share values, so they form diagonal lines
 even in a random series, and a high `DET` after embedding is not evidence of
 determinism (Marwan, 2011).
 
-## Step 13. Years as groups
+## Step 13. Comparison of groups
 
 With `group =` a variable that divides the series gives one fit per group. Here
 each calendar year is one series, with its own mean, standard deviation and

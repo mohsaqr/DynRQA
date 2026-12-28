@@ -12,7 +12,7 @@
 <meta name="author" content="Written by Mohammed Saqr" />
 
 
-<title>Cross-recurrence analysis of the members of a team</title>
+<title>Cross-recurrence quantification analysis of regulation sequences within teams</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -1478,8 +1478,8 @@ border-radius: 0px;
 
 
 
-<h1 class="title toc-ignore">Cross-recurrence analysis of the members of
-a team</h1>
+<h1 class="title toc-ignore">Cross-recurrence quantification analysis of
+regulation sequences within teams</h1>
 <h4 class="author">Written by <a href="https://saqr.me">Mohammed
 Saqr</a></h4>
 
@@ -1535,8 +1535,8 @@ head(team)
 team the shortest sequence is shorter, and the length of the sequences
 limits what a pair can show.</p>
 </div>
-<div id="step-1.-the-pairs-of-a-team" class="section level2">
-<h2>Step 1. The pairs of a team</h2>
+<div id="step-1.-cross-recurrence-of-the-pairs-of-a-team" class="section level2">
+<h2>Step 1. Cross-recurrence of the pairs of a team</h2>
 <p><code>cross()</code> compares every action of one student with every
 action of another (Zbilut et al., 1998; Coco et al., 2021). With
 <code>team =</code> it takes all pairs within a team, 45 for ten
@@ -1606,8 +1606,8 @@ student 1135 returned to it with another action in between each time.
 The lines lie among <code>plan</code>, <code>consensus</code> and
 <code>emotion</code>.</p>
 </div>
-<div id="step-3.-actions-behind-the-recurrence" class="section level2">
-<h2>Step 3. Actions behind the recurrence</h2>
+<div id="step-3.-recurrence-by-state" class="section level2">
+<h2>Step 3. Recurrence by state</h2>
 <p><code>state_measures()</code> divides the recurrent points among the
 actions. <code>points</code> is the number of points of an action and
 <code>share</code> its percentage of all points, and <code>DET</code>,
@@ -1661,8 +1661,8 @@ lines of three points come from the two runs of three equal actions of
 student 1135, one of <code>emotion</code> and one of
 <code>plan</code>.</p>
 </div>
-<div id="step-5.-horizontal-and-vertical-lines" class="section level2">
-<h2>Step 5. Horizontal and vertical lines</h2>
+<div id="step-5.-anisotropy" class="section level2">
+<h2>Step 5. Anisotropy</h2>
 <p><code>anisotropy()</code> compares the horizontal with the vertical
 lines of each plot (Cox et al., 2016). Each column is a ratio from -1 to
 1 for one property of the lines: the recurrent points on them
@@ -1691,8 +1691,8 @@ direction only.</p>
 run of one action has five actions in the sequence of student 1140 and
 two in that of the partner, and (2 - 5) / (2 + 5) is -0.43.</p>
 </div>
-<div id="step-6.-lead-and-lag" class="section level2">
-<h2>Step 6. Lead and lag</h2>
+<div id="step-6.-diagonal-recurrence-profile" class="section level2">
+<h2>Step 6. Diagonal recurrence profile</h2>
 <p>Each diagonal of the plot is one lag between the students.
 <code>diagonal_profile()</code> measures how often <code>y</code> does,
 <code>k</code> actions later, what <code>x</code> did, for every
@@ -1735,8 +1735,8 @@ the 45 pairs of the team the smallest adjusted <code>p</code> is 0.60.
 The sequences are too short for this test to support a lead of any
 student.</p>
 </div>
-<div id="step-7.-lead-and-lag-over-the-task" class="section level2">
-<h2>Step 7. Lead and lag over the task</h2>
+<div id="step-7.-windowed-diagonal-recurrence-profile" class="section level2">
+<h2>Step 7. Windowed diagonal recurrence profile</h2>
 <p><code>window_profile()</code> computes the profile inside windows of
 <code>window</code> consecutive actions, moved forward by
 <code>step</code> (Coco &amp; Dale, 2014). It reports the pairs whose
@@ -1759,8 +1759,8 @@ task, where both students moved between <code>plan</code> and
 <code>consensus</code>. The last window holds only the four actions that
 remain, so its values rest on one to four cells each.</p>
 </div>
-<div id="step-8.-network-of-the-team" class="section level2">
-<h2>Step 8. Network of the team</h2>
+<div id="step-8.-synchrony-network" class="section level2">
+<h2>Step 8. Synchrony network</h2>
 <p><code>sync_network()</code> combines the pairs into a directed
 network. The <code>weight</code> of the edge from one student to another
 is the largest excess recurrence over the lags 1 to
@@ -1835,8 +1835,8 @@ matrix of weights, a table of members and a table of edges.</p>
 #&gt;  1131 1140  14.92   3      33.33  18.41          8 0.55555556          1
 #&gt; # ... 90 more rows: the element `edges` returns them all.</code></pre>
 </div>
-<div id="step-9.-test-of-the-pairs" class="section level2">
-<h2>Step 9. Test of the pairs</h2>
+<div id="step-9.-surrogate-test-of-the-pairs" class="section level2">
+<h2>Step 9. Surrogate test of the pairs</h2>
 <p><code>surrogate()</code> with <code>method = &quot;shift&quot;</code>
 recomputes all measures of a <code>cross()</code> result after shifting
 one sequence against the other. Each student keeps the order of their
@@ -1862,8 +1862,8 @@ measures describe what the two students did and respond little to when
 they did it. Over the 45 pairs the smallest <code>p</code> of
 <code>DET</code> is 0.059.</p>
 </div>
-<div id="step-10.-all-teams" class="section level2">
-<h2>Step 10. All teams</h2>
+<div id="step-10.-comparison-of-groups-of-teams" class="section level2">
+<h2>Step 10. Comparison of groups of teams</h2>
 <p>Without the <code>subset()</code> the same call analyses the pairs of
 all 200 teams. <code>group =</code> names the achievement level, which
 is the same for both members of a pair.</p>

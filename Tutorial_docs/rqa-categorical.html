@@ -12,7 +12,7 @@
 <meta name="author" content="Written by Mohammed Saqr" />
 
 
-<title>Categorical recurrence analysis of team regulation sequences</title>
+<title>Categorical recurrence quantification analysis of regulation sequences in teams</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -1478,8 +1478,8 @@ border-radius: 0px;
 
 
 
-<h1 class="title toc-ignore">Categorical recurrence analysis of team
-regulation sequences</h1>
+<h1 class="title toc-ignore">Categorical recurrence quantification
+analysis of regulation sequences in teams</h1>
 <h4 class="author">Written by <a href="https://saqr.me">Mohammed
 Saqr</a></h4>
 
@@ -1674,8 +1674,8 @@ at the right.</p>
 to <code>consensus</code> after 3. The longest absence is 53 actions,
 for <code>synthesis</code> and <code>adapt</code>.</p>
 </div>
-<div id="step-5.-lines-and-blocks" class="section level2">
-<h2>Step 5. Lines and blocks</h2>
+<div id="step-5.-line-lengths-and-block-entropy" class="section level2">
+<h2>Step 5. Line lengths and block entropy</h2>
 <p><code>line_lengths()</code> tabulates the lines behind
 <code>DET</code> and <code>LAM</code>. The column <code>count</code> is
 the number of lines of each <code>length</code>, and
@@ -1754,8 +1754,8 @@ depend on the order in which the states are coded, by default their
 order of first appearance, and the nine actions have no natural order,
 so the distances hold for this coding.</p>
 </div>
-<div id="step-7.-texture-of-the-plot" class="section level2">
-<h2>Step 7. Texture of the plot</h2>
+<div id="step-7.-recurrence-trend-white-lines-and-lacunarity" class="section level2">
+<h2>Step 7. Recurrence trend, white lines and lacunarity</h2>
 <p><code>recurrence_trend()</code> describes how recurrence changes with
 the distance between two positions. The recurrence rate is computed on
 each diagonal of the plot, and <code>TREND</code> is the slope of a line
@@ -1810,8 +1810,8 @@ two positions to 1.06 with boxes of 16, and for team 20 from 2.17 to
 1.04. At the scale of 16 actions the points of both teams are spread
 almost evenly.</p>
 </div>
-<div id="step-8.-change-over-the-session" class="section level2">
-<h2>Step 8. Change over the session</h2>
+<div id="step-8.-windowed-analysis" class="section level2">
+<h2>Step 8. Windowed analysis</h2>
 <p><code>windowed()</code> recomputes the measures in windows of
 <code>window</code> consecutive actions, moved forward by
 <code>step</code>. The columns <code>start</code> and <code>end</code>

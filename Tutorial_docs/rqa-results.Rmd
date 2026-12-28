@@ -1,5 +1,5 @@
 ---
-title: "Results and their tables: the motivation of ten learners"
+title: "Result objects and tables in recurrence quantification analysis"
 author: "Written by [Mohammed Saqr](https://saqr.me)"
 output:
   html_document:
@@ -37,19 +37,20 @@ shows its main table, `summary()` returns that table as a data frame, `plot()` d
 the result, and `get_results()` returns any of the tables the object holds by its name.
 
 This page shows the tables of each kind of result while it analyses ten learners at
-once. The series are their ratings of motivation, and one learner, Tariq, is followed
+once. The series are the motivation ratings of the learners, and one learner, Tariq, is followed
 through every step, because the ratings of Tariq change from wide swings to a narrow
 band within the study. The methods are explained at more length in the univariate and
 multivariate pages.
 
 ## Data
 
-`regulation_diary` is included in the package. Ten learners, listed under pseudonyms,
-rated six scales on 78 or 79 occasions, each from 0 to 100.
+`regulation_diary` is included in the package. It holds experience sampling data: ten
+learners, listed under pseudonyms, rated six variables on 78 or 79 occasions, each from
+0 to 100.
 
 - **Person:** `name`. Each person gives one series.
 - **Order:** `occasion` numbers the occasions of a person.
-- **Value:** `Motivation`. Step 9 uses the other scales as well.
+- **Value:** `Motivation`. Step 9 uses the other variables as well.
 
 ```{r setup, eval = FALSE}
 library(DynRQA)
@@ -69,7 +70,7 @@ The motivation of Tariq has a mean of `r two(mean(early))` and a standard deviat
 `r two(sd(early))` over the first 29 occasions, and of `r two(mean(late))` and
 `r two(sd(late))` over the last 50.
 
-## Step 1. A fit and its tables
+## Step 1. Tables of a fit
 
 `rqa()` analyses every person of the data as one series (Marwan et al., 2007). Each
 series is standardized with its own mean and standard deviation
@@ -123,7 +124,7 @@ One diagonal line has 79 points. This is the main diagonal, on which every occas
 compared with itself. The other lines have at most seven points, seven occasions whose
 ratings recur elsewhere in the same order.
 
-## Step 2. Views of one plot
+## Step 2. Styles of the recurrence plot
 
 `plot()` of a fit draws the recurrence plot of one person. The default,
 `style = "clean"`, shows the recurrent points alone.
@@ -235,7 +236,7 @@ up to 8, which the warning reports, and `NA` stands in their rows. The `E1` of T
 comes near 1 at dimension 5 and falls again. The dimension of these short series thus
 remains open, and the fit of Step 1 uses no embedding (`embed = 1`).
 
-## Step 5. The table of the windows
+## Step 5. Table of a windowed analysis
 
 `windowed()` recomputes the measures in windows of consecutive occasions, with the radius
 of the fit (Webber & Zbilut, 2005). It has one table, `windows`, with one row per person and
@@ -367,7 +368,7 @@ average over the first 29 occasions, where `r sum(nodes$degree[1:29] == 0)` have
 all, and with `r span(nodes, "degree", 30:79, mean)` over the last 50. An occasion without links counts
 as a part of its own.
 
-## Step 8. The table of settings
+## Step 8. Table of a sensitivity analysis
 
 `varied()` repeats the fit over every combination of the settings named. Its table,
 `settings`, has one row per person and combination.
@@ -392,24 +393,24 @@ fit. The value of Tariq is highest among the ten at
 `r sum(vapply(split(settings, settings$setting), \(rows) rows$unit[which.max(rows$LAM)] == "Tariq", logical(1)))`
 of the 8 settings.
 
-## Step 9. Tables for several series
+## Step 9. Tables of analyses of several series
 
-The functions for several series take one row per rating. Here the six scales of Tariq are
-stacked, with the scale as the actor and the person as the team.
+The functions for several series take one row per rating. Here the six variables of Tariq are
+stacked, with the variable as the actor and the person as the team.
 
 ```{r long}
-scales <- c("Motivation", "Enjoyment", "Anxiety", "Efficacy", "Effort", "Regulation")
+variables <- c("Motivation", "Enjoyment", "Anxiety", "Efficacy", "Effort", "Regulation")
 person <- subset(regulation_diary, name == "Tariq")
-ratings <- reshape(person, direction = "long", varying = scales, v.names = "score",
-                   timevar = "scale", times = scales, idvar = "occasion")
+ratings <- reshape(person, direction = "long", varying = variables, v.names = "score",
+                   timevar = "variable", times = variables, idvar = "occasion")
 ```
 
 A `joint()` result (Romano et al., 2004) has the tables of a fit and `radii`, the radius of
 each variable.
 
 ```{r joint}
-three <- subset(ratings, scale %in% c("Motivation", "Enjoyment", "Effort"))
-together <- joint(three, actor = "scale", value = "score", order = "occasion",
+three <- subset(ratings, variable %in% c("Motivation", "Enjoyment", "Effort"))
+together <- joint(three, actor = "variable", value = "score", order = "occasion",
                   team = "name", normalize = "zscore", target_rr = 10)
 get_results(together)
 ```
@@ -422,15 +423,15 @@ get_results(together, what = "radii")
 plot(together)
 ```
 
-In all three scales together, `r cell(summary(together), "RR")`% of the pairs of occasions recur.
+In all three variables together, `r cell(summary(together), "RR")`% of the pairs of occasions recur.
 Away from the main diagonal nearly all of these points join two occasions after about 30, so
-the three scales were steady in the same part of the study.
+the three variables were steady in the same part of the study.
 
 A `diagonal_profile()` result has `peaks`, one row per pair with the test of its highest lag,
 and `profile`, one row per pair and lag (Wallot & Leonardi, 2018).
 
 ```{r profile}
-profiles <- diagonal_profile(ratings, actor = "scale", value = "score", order = "occasion",
+profiles <- diagonal_profile(ratings, actor = "variable", value = "score", order = "occasion",
                              team = "name", normalize = "zscore", target_rr = 10,
                              max_lag = 5, iter = 199, seed = 1)
 peaks <- get_results(profiles, what = "peaks")
@@ -457,7 +458,7 @@ A `sync_network()` result has `edges`, one row per ordered pair, and `nodes`, on
 member.
 
 ```{r sync}
-scale_network <- sync_network(ratings, actor = "scale", value = "score", order = "occasion",
+scale_network <- sync_network(ratings, actor = "variable", value = "score", order = "occasion",
                               team = "name", normalize = "zscore", target_rr = 10,
                               max_lag = 3, iter = 199, seed = 1)
 edges <- get_results(scale_network, what = "edges")
@@ -474,12 +475,12 @@ plot(scale_network, type = "heatmap")
 ```
 
 The two largest weights lie on the diagonal, from `Motivation` and from `Regulation` to
-themselves, both at lag 2: two occasions later these scales were at a similar level more often
+themselves, both at lag 2: two occasions later these variables were at a similar level more often
 than over the whole plot. The lowest adjusted `p` of the 36 edges is
-`r two(min(edges$p_adjusted), 3)`, so the network gives no support for a lead of one scale over
+`r two(min(edges$p_adjusted), 3)`, so the network gives no support for a lead of one variable over
 another.
 
-## Step 10. Tables of each result
+## Step 10. Tables by type of result
 
 The names below are those `get_results(x, what = "all")` returns for the objects of this page.
 The first table of each is its main one.

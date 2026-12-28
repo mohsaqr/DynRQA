@@ -12,7 +12,7 @@
 <meta name="author" content="Written by Mohammed Saqr" />
 
 
-<title>Univariate recurrence analysis of daily step counts</title>
+<title>Univariate recurrence quantification analysis of a daily step-count series</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -1478,8 +1478,8 @@ border-radius: 0px;
 
 
 
-<h1 class="title toc-ignore">Univariate recurrence analysis of daily
-step counts</h1>
+<h1 class="title toc-ignore">Univariate recurrence quantification
+analysis of a daily step-count series</h1>
 <h4 class="author">Written by <a href="https://saqr.me">Mohammed
 Saqr</a></h4>
 
@@ -1498,12 +1498,12 @@ repeated sequences or persistence at one level.</p>
 <p>This page analyses one continuous series: the steps one person walked
 on each of 861 consecutive days. It follows the series from the choice
 of the delay, the embedding dimension and the radius to the fit and its
-plots, then describes the lines, the texture of the plot and its
-network, follows the measures over time, and ends with two surrogate
-tests, a bootstrap interval, a sensitivity analysis and a comparison of
-the calendar years. The analysis of coded actions is in the categorical
-page, and the analysis of several series at once in the multivariate
-page.</p>
+plots, then describes the lines, the recurrence trend, the white lines,
+the lacunarity and the recurrence network, follows the measures over
+time, and ends with two surrogate tests, a bootstrap interval, a
+sensitivity analysis and a comparison of the calendar years. The
+analysis of coded actions is in the categorical page, and the analysis
+of several series at once in the multivariate page.</p>
 <div id="data" class="section level2">
 <h2>Data</h2>
 <p><code>step_data</code> is included in the package. It holds the daily
@@ -1528,8 +1528,8 @@ that day.</li>
 #&gt; 6 2020-11-23  9891   6 Saqr</code></pre>
 <p>The counts range from 120 to 25,096 steps, with a mean of 13,807.</p>
 </div>
-<div id="step-1.-dependence-in-time" class="section level2">
-<h2>Step 1. Dependence in time</h2>
+<div id="step-1.-delay" class="section level2">
+<h2>Step 1. Delay</h2>
 <p>The delay is the lag at which a value carries little information
 about the values that follow it. <code>delay()</code> takes the first
 lag at which the average mutual information stops decreasing (Fraser
@@ -1783,8 +1783,8 @@ off_diagonal
 vertical lines reach greater lengths than the diagonal lines. Without
 the main diagonal <code>DET</code> is 11.17 instead of 13.01.</p>
 </div>
-<div id="step-7.-texture-of-the-plot" class="section level2">
-<h2>Step 7. Texture of the plot</h2>
+<div id="step-7.-recurrence-trend-white-lines-and-lacunarity" class="section level2">
+<h2>Step 7. Recurrence trend, white lines and lacunarity</h2>
 <p>Three functions describe the plot as a whole.
 <code>recurrence_trend()</code> fits a straight line to the percentage
 of recurrent points on each diagonal against its distance from the main
@@ -1887,8 +1887,8 @@ both within the radius of a third are often within the radius of each
 other. The days that reach 1 have few neighbours, all of them similar to
 one another.</p>
 </div>
-<div id="step-9.-change-over-time" class="section level2">
-<h2>Step 9. Change over time</h2>
+<div id="step-9.-windowed-analysis" class="section level2">
+<h2>Step 9. Windowed analysis</h2>
 <p><code>windowed()</code> recomputes the measures in windows of
 <code>window</code> consecutive days, moved forward by
 <code>step</code>, with the settings and the radius of the fit (Webber
@@ -2121,8 +2121,8 @@ share values, so they form diagonal lines even in a random series, and a
 high <code>DET</code> after embedding is not evidence of determinism
 (Marwan, 2011).</p>
 </div>
-<div id="step-13.-years-as-groups" class="section level2">
-<h2>Step 13. Years as groups</h2>
+<div id="step-13.-comparison-of-groups" class="section level2">
+<h2>Step 13. Comparison of groups</h2>
 <p>With <code>group =</code> a variable that divides the series gives
 one fit per group. Here each calendar year is one series, with its own
 mean, standard deviation and radius. The main diagonal is a larger share

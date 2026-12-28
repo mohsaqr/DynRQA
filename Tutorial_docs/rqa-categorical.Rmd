@@ -1,5 +1,5 @@
 ---
-title: "Categorical recurrence analysis of team regulation sequences"
+title: "Categorical recurrence quantification analysis of regulation sequences in teams"
 author: "Written by [Mohammed Saqr](https://saqr.me)"
 output:
   html_document:
@@ -231,7 +231,7 @@ The team returns to `plan` after a median of
 The longest absence is `r two(max(returns$max), 0)` actions, for
 `r paste0("\x60", returns$state[returns$max == max(returns$max)], "\x60", collapse = " and ")`.
 
-## Step 5. Lines and blocks
+## Step 5. Line lengths and block entropy
 
 `line_lengths()` tabulates the lines behind `DET` and `LAM`. The column
 `count` is the number of lines of each `length`, and `counted` marks the
@@ -304,7 +304,7 @@ addresses depend on the order in which the states are coded, by default
 their order of first appearance, and the nine actions have no natural order,
 so the distances hold for this coding.
 
-## Step 7. Texture of the plot
+## Step 7. Recurrence trend, white lines and lacunarity
 
 `recurrence_trend()` describes how recurrence changes with the distance
 between two positions. The recurrence rate is computed on each diagonal of
@@ -377,7 +377,7 @@ from `r cell(gaps_20, "lacunarity", box = 2)` to
 `r cell(gaps_20, "lacunarity", box = 16)`. At the scale of 16 actions the
 points of both teams are spread almost evenly.
 
-## Step 8. Change over the session
+## Step 8. Windowed analysis
 
 `windowed()` recomputes the measures in windows of `window` consecutive
 actions, moved forward by `step`. The columns `start` and `end` give the
