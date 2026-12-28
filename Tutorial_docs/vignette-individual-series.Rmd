@@ -11,7 +11,7 @@ output:
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5,
                       fig.height = 6, fig.align = "center", dpi = 96)
 old_options <- options(width = 130)
-pkgload::load_all("..", quiet = TRUE)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
 
 # Numbers quoted in the text are read from the printed tables.
 cell <- function(table, who, column) {

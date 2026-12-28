@@ -16,7 +16,7 @@ pre, pre code { white-space: pre; overflow-x: auto; font-size: 12px; }
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
                       fig.height = 5, fig.align = "center", dpi = 110)
 old_options <- options(width = 160)
-pkgload::load_all("..", quiet = TRUE)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
 
 # Numbers quoted in the text are read from the printed tables.
 two <- function(value, digits = 2) formatC(value, format = "f", digits = digits)

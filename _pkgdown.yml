@@ -1,0 +1,132 @@
+url: https://pak.dynasite.org/DynRQA/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+authors:
+  Mohammed Saqr:
+    href: https://saqr.me
+
+reference:
+  - title: Recurrence analyses
+    desc: The recurrence measures of sequences, of pairs and of several variables
+    contents:
+      - rqa
+      - cross
+      - md
+      - joint
+      - joint_radii
+
+  - title: Lead, lag and team networks
+    desc: Who repeats whom, how many steps later, and the network this gives in a team
+    contents:
+      - diagonal_profile
+      - lags
+      - window_profile
+      - sync_network
+      - team_network
+
+  - title: Change along a sequence
+    desc: The measures in sliding windows and the trend of the plot
+    contents:
+      - windowed
+      - recurrence_trend
+
+  - title: Structure of the recurrence plot
+    desc: Lines, states, blocks and gaps of the plot
+    contents:
+      - line_lengths
+      - white_lines
+      - state_measures
+      - recurrence_times
+      - heterogeneous
+      - block_entropy
+      - lacunarity
+      - anisotropy
+
+  - title: Recurrence networks
+    desc: The recurrence plot read as a network of time points
+    contents:
+      - recurrence_network
+      - recurrence_nodes
+
+  - title: Tests, intervals and groups
+    desc: Surrogate tests, bootstrap intervals, comparisons of groups, relations with an outcome and sensitivity to the settings
+    contents:
+      - surrogate
+      - surrogate_draws
+      - bootstrapped
+      - group_measures
+      - compared
+      - outcome_correlations
+      - varied
+
+  - title: Choosing the settings
+    desc: Delay, embedding dimension and radius
+    contents:
+      - delay
+      - mutual_information
+      - autocorrelation
+      - embedding
+      - cao_statistics
+      - false_neighbors
+      - shared_embedding
+      - radius
+      - radius_curve
+
+  - title: Preparing data
+    desc: Series of states from timed events and from the order of values
+    contents:
+      - event_series
+      - order_patterns
+
+  - title: Result tables
+    desc: The tables of a result as data frames
+    contents:
+      - get_results
+
+  - title: Data
+    desc: Example datasets
+    contents:
+      - group_regulation_long
+      - step_data
+      - regulation_diary
+      - meeting_turns
+
+articles:
+- title: Start here
+  navbar: Start here
+  contents:
+  - articles/brief-analysis
+  - articles/article-choosing
+
+- title: Tutorials
+  navbar: Tutorials
+  contents:
+  - articles/rqa-categorical
+  - articles/rqa-teams
+  - articles/rqa-timed-events
+  - articles/rqa-univariate
+  - articles/rqa-multivariate
+  - articles/rqa-results
+
+- title: Topics
+  navbar: Topics
+  contents:
+  - articles/vignette-categorical
+  - articles/vignette-individual-series
+  - articles/vignette-long-series
+  - articles/vignette-several-series
+  - articles/vignette-plot-structure
+
+- title: Reproduction and validation
+  navbar: Reproduction and validation
+  contents:
+  - articles/reproducing-the-chapter
+  - articles/ch14-rqa-reproduction
+  - articles/article-validation

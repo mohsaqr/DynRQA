@@ -15,3 +15,5 @@ AGENT-NOTE-*.md
 codex_docs/
 cran-comments.md
 README.html
+docs/
+vignettes/articles/

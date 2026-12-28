@@ -22,3 +22,8 @@
 ^\.mini-ci$
 ^\.ci$
 ^audit$
+^_pkgdown\.yml$
+^\.github$
+^pkgdown$
+^docs$
+^vignettes/articles$

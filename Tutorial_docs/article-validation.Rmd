@@ -10,7 +10,7 @@ output:
 ```{r options, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 old_options <- options(width = 130)
-pkgload::load_all("..", quiet = TRUE)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
 ```
 
 Validation in DynRQA means numerical agreement. Each estimator and test is run

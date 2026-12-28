@@ -10,7 +10,7 @@ output:
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 6.5,
                       fig.height = 6, comment = "")
-pkgload::load_all("..", quiet = TRUE)
+if (file.exists("../DESCRIPTION")) pkgload::load_all("..", quiet = TRUE) else library(DynRQA)
 ```
 
 This document follows the tutorial code of the chapter in its own order. For
